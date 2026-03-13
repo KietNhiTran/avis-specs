@@ -1,0 +1,698 @@
+openapi: "3.1.0"
+info:
+  title: AVIS Platform Health API
+  version: "1.0.0"
+  description: |
+    REST API exposed by the AVIS platform health aggregator. Provides real-time health status
+    for all registered agents and platform infrastructure components, message throughput metrics,
+    queue depth monitoring, and operations team alerting visibility.
+
+    This API is the primary interface for the operations team health dashboard (User Story 3)
+    and satisfies the observability functional requirements FR-013–FR-016.
+
+    **Data sources**:
+    - Agent status: Azure Container Apps health probes + Application Insights custom events
+    - Messaging metrics: Azure Service Bus native metrics via Azure Monitor
+    - Platform metrics: Azure Monitor composite metrics aggregated by this service
+
+    **Authentication**: Read-only access for all authenticated principals (AVIS Health Reader role).
+    No write operations — alerting rules are managed via Azure Monitor (Bicep / IaC).
+
+    **Functional requirements covered**: FR-013, FR-014, FR-015, FR-016
+
+servers:
+  - url: https://avis-platform-{env}-health.{region}.azurecontainerapps.io
+    description: Azure Container Apps deployment
+    variables:
+      env:
+        enum: [dev, staging, prod]
+        default: dev
+      region:
+        default: eastasia
+
+security:
+  - BearerAuth: []
+
+tags:
+  - name: agents
+    description: Agent health status and resource utilization
+  - name: messaging
+    description: Service Bus topic and queue health metrics
+  - name: platform
+    description: Overall platform health summary
+  - name: logs
+    description: Structured log and trace search (Application Insights passthrough)
+
+paths:
+
+  /health:
+    get:
+      summary: Platform-wide health summary
+      description: |
+        Returns a top-level summary of the entire AVIS platform health: number of agents
+        by status, messaging layer status, platform uptime, and any active alerts.
+        This is the primary endpoint for the operations team dashboard overview card.
+      operationId: getPlatformHealth
+      tags: [platform]
+      security: []
+      responses:
+        "200":
+          description: Platform health summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlatformHealthSummary"
+              example:
+                platform: "avis-platform-dev"
+                timestamp: "2026-03-13T14:30:00Z"
+                overallStatus: "healthy"
+                uptime:
+                  since: "2026-03-01T00:00:00Z"
+                  uptimePct: 99.97
+                agents:
+                  total: 10
+                  active: 9
+                  inactive: 0
+                  error: 1
+                  starting: 0
+                  stopped: 0
+                messaging:
+                  status: "healthy"
+                  totalTopics: 8
+                  topicsWithAlerts: 1
+                activeAlerts:
+                  - alertId: "climate-risk-advisory-queue-80pct"
+                    severity: "warning"
+                    message: "Topic climate-risk-advisory queue utilization at 83%"
+                    firedAt: "2026-03-13T14:25:00Z"
+
+  /health/agents:
+    get:
+      summary: List all agents with current health status
+      description: |
+        Returns health status for every registered agent: lifecycle status, uptime,
+        CPU/memory utilization, and last heartbeat timestamp (FR-013).
+        Supports filtering by status for the operations team to quickly identify
+        agents in error or inactive state.
+      operationId: getAgentsHealth
+      tags: [agents]
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [STARTING, ACTIVE, INACTIVE, ERROR, STOPPED]
+          description: Filter agents by lifecycle status
+        - name: includeMetrics
+          in: query
+          schema:
+            type: boolean
+            default: true
+          description: Include resource utilization metrics (CPU, memory) in response
+      responses:
+        "200":
+          description: Agent health status list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  agents:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/AgentHealthStatus"
+                  total:
+                    type: integer
+                  queriedAt:
+                    type: string
+                    format: date-time
+
+  /health/agents/{agentId}:
+    get:
+      summary: Get health status for a specific agent
+      description: Returns detailed health status, resource utilization, and recent error events for a single agent.
+      operationId: getAgentHealth
+      tags: [agents]
+      parameters:
+        - $ref: "#/components/parameters/AgentId"
+      responses:
+        "200":
+          description: Agent health details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentHealthDetail"
+        "404":
+          description: Agent not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /health/messaging:
+    get:
+      summary: Service Bus messaging layer health and metrics
+      description: |
+        Returns health and throughput metrics for all Service Bus topics (FR-013, FR-014):
+        - Message throughput (messages/second)
+        - Active message count (queue depth)
+        - Dead-letter count
+        - Consumer lag per subscription
+        - Queue utilization percentage vs. configured maximum size
+        Topics with utilization ≥ 80% are flagged with a warning (FR-009a).
+      operationId: getMessagingHealth
+      tags: [messaging]
+      parameters:
+        - name: topicName
+          in: query
+          schema:
+            type: string
+          description: Filter to a specific topic
+        - name: timeRange
+          in: query
+          schema:
+            type: string
+            enum: [1h, 6h, 24h, 7d]
+            default: 1h
+          description: Time range for throughput metrics
+      responses:
+        "200":
+          description: Messaging metrics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessagingHealthResponse"
+              example:
+                messagingStatus: "healthy"
+                namespace: "avis-platform-dev-sb"
+                queriedAt: "2026-03-13T14:30:00Z"
+                topics:
+                  - topicName: "climate-risk-advisory"
+                    status: "warning"
+                    activeMessages: 820
+                    maxSizeGb: 1
+                    utilizationPct: 83
+                    deadLetterCount: 2
+                    throughputPerSec: 0.5
+                    subscriptions:
+                      - subscriptionName: "orchestration-agent-sub"
+                        consumerLag: 820
+                        status: "warning"
+                  - topicName: "normalized-weather"
+                    status: "healthy"
+                    activeMessages: 5
+                    maxSizeGb: 1
+                    utilizationPct: 0.5
+                    deadLetterCount: 0
+                    throughputPerSec: 2.1
+                    subscriptions:
+                      - subscriptionName: "climate-risk-agent-sub"
+                        consumerLag: 2
+                        status: "healthy"
+
+  /health/messaging/{topicName}/dlq:
+    get:
+      summary: Inspect dead-letter queue for a topic subscription
+      description: |
+        Returns messages currently in the dead-letter queue (DLQ) for a topic subscription.
+        Operations team uses this to investigate undeliverable messages after repeated
+        delivery failures.
+      operationId: getDeadLetterMessages
+      tags: [messaging]
+      parameters:
+        - name: topicName
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: subscriptionName
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: maxMessages
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+      responses:
+        "200":
+          description: Dead-letter queue messages (peek, not consume)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeadLetterResponse"
+
+  /health/logs/trace:
+    get:
+      summary: Search structured logs by correlation ID (FR-015)
+      description: |
+        Returns all log entries associated with a correlation ID (W3C traceparent),
+        ordered by timestamp. Enables operations team to trace a request or workflow
+        across multiple agents using Application Insights (FR-015).
+        Results are retrieved from the Log Analytics workspace.
+      operationId: traceByCorrelationId
+      tags: [logs]
+      parameters:
+        - name: correlationId
+          in: query
+          required: true
+          schema:
+            type: string
+            pattern: "^00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$"
+          description: W3C traceparent correlation ID
+        - name: from
+          in: query
+          schema:
+            type: string
+            format: date-time
+          description: Start of search window (default 24 hours ago)
+        - name: to
+          in: query
+          schema:
+            type: string
+            format: date-time
+          description: End of search window (default now)
+      responses:
+        "200":
+          description: Ordered log entries for the correlation ID
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TraceResponse"
+              example:
+                correlationId: "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"
+                entries:
+                  - timestamp: "2026-03-13T14:30:00.001Z"
+                    agentId: "data-aggregation-agent"
+                    level: "INFO"
+                    message: "Published normalized-weather message"
+                    properties:
+                      messageId: "f47ac10b-58cc-4372-a567-0e02b2c3d479"
+                      topicName: "normalized-weather"
+                  - timestamp: "2026-03-13T14:30:00.250Z"
+                    agentId: "climate-risk-agent"
+                    level: "INFO"
+                    message: "Received normalized-weather message, processing"
+                    properties:
+                      messageId: "f47ac10b-58cc-4372-a567-0e02b2c3d479"
+                  - timestamp: "2026-03-13T14:30:02.800Z"
+                    agentId: "climate-risk-agent"
+                    level: "INFO"
+                    message: "Published climate-risk-advisory"
+                    properties:
+                      advisoryRiskLevel: "HIGH"
+                total: 3
+
+  /health/alerts:
+    get:
+      summary: List active Azure Monitor alerts (FR-016)
+      description: |
+        Returns currently active Azure Monitor alert instances for the AVIS platform.
+        Includes agent error alerts, queue utilization alerts, and custom threshold alerts.
+        Enables the operations team to see active alerts without opening the Azure Portal.
+      operationId: getActiveAlerts
+      tags: [platform]
+      parameters:
+        - name: severity
+          in: query
+          schema:
+            type: string
+            enum: [critical, error, warning, informational]
+          description: Filter by alert severity
+        - name: includeResolved
+          in: query
+          schema:
+            type: boolean
+            default: false
+          description: Include recently resolved alerts (last 24 hours)
+      responses:
+        "200":
+          description: Active alerts list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AlertsResponse"
+
+  /health/platform:
+    get:
+      summary: Platform infrastructure component health
+      description: Returns health status for all underlying Azure platform services (Service Bus, Cosmos DB, App Configuration, Blob Storage, Key Vault).
+      operationId: getPlatformComponentHealth
+      tags: [platform]
+      responses:
+        "200":
+          description: Platform component health
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlatformComponentHealth"
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Azure Entra ID JWT bearer token for a principal with AVIS Health Reader role.
+
+  parameters:
+    AgentId:
+      name: agentId
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: "^[a-z0-9-]{3,64}$"
+
+  schemas:
+
+    PlatformHealthSummary:
+      type: object
+      properties:
+        platform:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+        overallStatus:
+          type: string
+          enum: [healthy, degraded, unhealthy]
+        uptime:
+          type: object
+          properties:
+            since:
+              type: string
+              format: date-time
+            uptimePct:
+              type: number
+              description: Rolling 30-day uptime percentage
+        agents:
+          type: object
+          properties:
+            total:
+              type: integer
+            active:
+              type: integer
+            inactive:
+              type: integer
+            error:
+              type: integer
+            starting:
+              type: integer
+            stopped:
+              type: integer
+        messaging:
+          type: object
+          properties:
+            status:
+              type: string
+              enum: [healthy, degraded, unhealthy]
+            totalTopics:
+              type: integer
+            topicsWithAlerts:
+              type: integer
+        activeAlerts:
+          type: array
+          items:
+            $ref: "#/components/schemas/AlertSummary"
+
+    AgentHealthStatus:
+      type: object
+      properties:
+        agentId:
+          type: string
+        displayName:
+          type: string
+        status:
+          type: string
+          enum: [STARTING, ACTIVE, INACTIVE, ERROR, STOPPED]
+        lastHeartbeatAt:
+          type: string
+          format: date-time
+          nullable: true
+        uptimeSince:
+          type: string
+          format: date-time
+          nullable: true
+        resourceUtilization:
+          $ref: "#/components/schemas/ResourceUtilization"
+        recentErrorCount:
+          type: integer
+          description: Number of errors in the last 15 minutes
+
+    AgentHealthDetail:
+      allOf:
+        - $ref: "#/components/schemas/AgentHealthStatus"
+        - type: object
+          properties:
+            errorHistory:
+              type: array
+              items:
+                $ref: "#/components/schemas/AgentErrorEvent"
+            authorizedTopics:
+              type: array
+              items:
+                type: string
+
+    ResourceUtilization:
+      type: object
+      properties:
+        cpuUsagePct:
+          type: number
+          minimum: 0
+          maximum: 100
+          description: Current CPU usage as percentage of allocated quota
+        memoryUsagePct:
+          type: number
+          minimum: 0
+          maximum: 100
+          description: Current memory usage as percentage of allocated quota
+        cpuCoresAllocated:
+          type: number
+        memoryGbAllocated:
+          type: number
+
+    AgentErrorEvent:
+      type: object
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        errorType:
+          type: string
+          description: Machine-readable error category (e.g., PayloadValidationError, MessagingUnavailable)
+        message:
+          type: string
+        correlationId:
+          type: string
+          nullable: true
+
+    MessagingHealthResponse:
+      type: object
+      properties:
+        messagingStatus:
+          type: string
+          enum: [healthy, degraded, unhealthy]
+        namespace:
+          type: string
+        queriedAt:
+          type: string
+          format: date-time
+        topics:
+          type: array
+          items:
+            $ref: "#/components/schemas/TopicHealthStatus"
+
+    TopicHealthStatus:
+      type: object
+      properties:
+        topicName:
+          type: string
+        status:
+          type: string
+          enum: [healthy, warning, critical]
+          description: healthy = <80% utilization; warning = 80–99%; critical = 100% or DLQ growing
+        activeMessages:
+          type: integer
+          description: Current active message count (queue depth)
+        maxSizeGb:
+          type: integer
+          description: Configured maximum topic storage size
+        utilizationPct:
+          type: number
+          description: Current queue utilization as percentage of max size
+        deadLetterCount:
+          type: integer
+          description: Messages currently in dead-letter queue
+        throughputPerSec:
+          type: number
+          description: Recent message throughput (messages/second, averaged over last 5 minutes)
+        subscriptions:
+          type: array
+          items:
+            $ref: "#/components/schemas/SubscriptionHealthStatus"
+
+    SubscriptionHealthStatus:
+      type: object
+      properties:
+        subscriptionName:
+          type: string
+        consumerLag:
+          type: integer
+          description: Number of messages not yet consumed by this subscription
+        status:
+          type: string
+          enum: [healthy, warning, critical]
+
+    DeadLetterResponse:
+      type: object
+      properties:
+        topicName:
+          type: string
+        subscriptionName:
+          type: string
+        deadLetterCount:
+          type: integer
+        messages:
+          type: array
+          items:
+            type: object
+            properties:
+              messageId:
+                type: string
+              enqueuedAt:
+                type: string
+                format: date-time
+              deadLetterReason:
+                type: string
+              deadLetterDescription:
+                type: string
+              deliveryCount:
+                type: integer
+              envelopePreview:
+                type: object
+                description: First 1KB of the message envelope (sourceAgentId, correlationId, schemaId)
+
+    TraceResponse:
+      type: object
+      properties:
+        correlationId:
+          type: string
+        entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/LogEntry"
+        total:
+          type: integer
+
+    LogEntry:
+      type: object
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        agentId:
+          type: string
+        level:
+          type: string
+          enum: [DEBUG, INFO, WARNING, ERROR, CRITICAL]
+        message:
+          type: string
+        properties:
+          type: object
+          additionalProperties: true
+          description: Structured key-value properties attached to this log entry
+
+    AlertSummary:
+      type: object
+      properties:
+        alertId:
+          type: string
+        severity:
+          type: string
+          enum: [critical, error, warning, informational]
+        message:
+          type: string
+        affectedResource:
+          type: string
+        firedAt:
+          type: string
+          format: date-time
+        resolvedAt:
+          type: string
+          format: date-time
+          nullable: true
+        status:
+          type: string
+          enum: [active, resolved]
+
+    AlertsResponse:
+      type: object
+      properties:
+        alerts:
+          type: array
+          items:
+            $ref: "#/components/schemas/AlertSummary"
+        total:
+          type: integer
+        activeCount:
+          type: integer
+        queriedAt:
+          type: string
+          format: date-time
+
+    PlatformComponentHealth:
+      type: object
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        components:
+          type: object
+          properties:
+            containerAppsEnvironment:
+              $ref: "#/components/schemas/ComponentStatus"
+            serviceBus:
+              $ref: "#/components/schemas/ComponentStatus"
+            cosmosDb:
+              $ref: "#/components/schemas/ComponentStatus"
+            appConfiguration:
+              $ref: "#/components/schemas/ComponentStatus"
+            blobStorage:
+              $ref: "#/components/schemas/ComponentStatus"
+            keyVault:
+              $ref: "#/components/schemas/ComponentStatus"
+            applicationInsights:
+              $ref: "#/components/schemas/ComponentStatus"
+
+    ComponentStatus:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [ok, degraded, down]
+        latencyMs:
+          type: integer
+          nullable: true
+          description: Recent health-check round-trip latency in milliseconds
+        message:
+          type: string
+          nullable: true
+
+    ErrorResponse:
+      type: object
+      required: [error, message]
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+        details:
+          type: object
+          additionalProperties: true
+        correlationId:
+          type: string
+          nullable: true

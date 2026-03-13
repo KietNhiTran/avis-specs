@@ -1,0 +1,516 @@
+openapi: "3.1.0"
+info:
+  title: AVIS Agent Registry API
+  version: "1.0.0"
+  description: |
+    REST API exposed by the AVIS Agent Registry microservice. Provides A2A-compliant
+    agent registration, discovery, and lifecycle management for all AVIS platform agents.
+
+    **Authentication**: All endpoints require a valid Azure Entra ID bearer token issued
+    to a Managed Identity or user principal with the `AVIS Registry Reader` or
+    `AVIS Registry Writer` role. See `security` section.
+
+    **Functional requirements covered**: FR-001, FR-002, FR-003, FR-003a, FR-004
+
+servers:
+  - url: https://avis-platform-{env}-registry.{region}.azurecontainerapps.io
+    description: Azure Container Apps deployment
+    variables:
+      env:
+        enum: [dev, staging, prod]
+        default: dev
+      region:
+        default: eastasia
+
+security:
+  - BearerAuth: []
+
+tags:
+  - name: agents
+    description: Agent lifecycle registration and management
+  - name: discovery
+    description: A2A runtime discovery of agents and capabilities
+  - name: health
+    description: Registry service health and readiness
+
+paths:
+
+  /agents:
+    post:
+      summary: Register a new agent
+      description: |
+        Registers a new agent with the platform. Creates the agent's Container App on
+        Azure Container Apps, assigns a Managed Identity, provisions RBAC roles on
+        the declared Service Bus topics, and stores the Agent Card in Cosmos DB.
+
+        The agent transitions to STARTING status immediately; it becomes ACTIVE
+        once the Container App liveness probe passes (typically within 30–60 seconds).
+
+        **FR-001**: Agent Card is validated against the A2A Agent Card JSON Schema.
+        **FR-003a**: Resource limits are enforced as Container App CPU/memory quotas.
+      operationId: registerAgent
+      tags: [agents]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AgentRegistrationRequest"
+            example:
+              agentCard:
+                id: "climate-risk-agent@1.0.0"
+                agentId: "climate-risk-agent"
+                version: "1.0.0"
+                name: "Climate Risk & Early Alert Agent"
+                description: "Produces 5-day localized climate risk advisories."
+                endpoint: "https://climate-risk-agent.internal.avis.example.com"
+                capabilities: ["climate-risk", "flood-alert"]
+                protocolVersion: "a2a/1.0"
+                inputSchemas:
+                  - schemaId: "normalized-weather"
+                    schemaVersion: "1.0.0"
+                outputSchemas:
+                  - schemaId: "climate-advisory"
+                    schemaVersion: "1.0.0"
+                supportedTopics:
+                  - topicName: "normalized-weather"
+                    role: "subscriber"
+                    subscriptionName: "climate-risk-agent-sub"
+                  - topicName: "climate-risk-advisory"
+                    role: "publisher"
+                publishedAt: "2026-03-13T10:00:00Z"
+              containerImage: "avisplatformdevacr.azurecr.io/climate-risk-agent:1.0.0"
+              resourceLimits:
+                cpuCores: 0.5
+                memoryGb: 1.0
+      responses:
+        "201":
+          description: Agent registered successfully; status is STARTING
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentRegistrationResponse"
+        "400":
+          description: Invalid Agent Card or resource limits out of range
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                error: "VALIDATION_ERROR"
+                message: "Agent Card validation failed: inputSchemas must have at least 1 entry"
+                details:
+                  field: "agentCard.inputSchemas"
+                  constraint: "minItems: 1"
+        "409":
+          description: Agent ID already registered (use PUT /agents/{agentId} to update)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Topic authorization failed — declared topics do not exist in Service Bus
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    get:
+      summary: List all registered agents
+      description: |
+        Returns all agents currently in the registry. Supports filtering by status,
+        capability, and schema compatibility for A2A runtime discovery (FR-002).
+      operationId: listAgents
+      tags: [agents, discovery]
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [STARTING, ACTIVE, INACTIVE, ERROR, STOPPED]
+          description: Filter by agent lifecycle status
+        - name: capability
+          in: query
+          schema:
+            type: string
+          description: Filter agents that declare this capability tag (e.g., climate-risk)
+        - name: inputSchema
+          in: query
+          schema:
+            type: string
+          description: Filter agents that consume this schemaId (e.g., normalized-weather)
+        - name: outputSchema
+          in: query
+          schema:
+            type: string
+          description: Filter agents that produce this schemaId
+        - name: topic
+          in: query
+          schema:
+            type: string
+          description: Filter agents that publish or subscribe to this topic
+      responses:
+        "200":
+          description: List of agents matching the filter criteria
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  agents:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/AgentSummary"
+                  total:
+                    type: integer
+
+  /agents/{agentId}:
+    get:
+      summary: Get agent details and current status
+      description: Returns the full Agent record including current lifecycle status, resource allocation, and the latest Agent Card.
+      operationId: getAgent
+      tags: [agents]
+      parameters:
+        - $ref: "#/components/parameters/AgentId"
+      responses:
+        "200":
+          description: Agent details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentDetail"
+        "404":
+          description: Agent not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    put:
+      summary: Update agent (rolling update / new version)
+      description: |
+        Updates an existing agent with a new container image or Agent Card version.
+        Performs a rolling update on the Azure Container App without platform restart (FR-004).
+        The agent transitions through STARTING → ACTIVE on the new revision.
+      operationId: updateAgent
+      tags: [agents]
+      parameters:
+        - $ref: "#/components/parameters/AgentId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AgentUpdateRequest"
+      responses:
+        "200":
+          description: Update accepted; agent transitioning to new revision
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentRegistrationResponse"
+        "400":
+          description: Invalid update request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Agent not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Incompatible Agent Card schema version — breaking change detected
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    delete:
+      summary: Deregister and remove an agent
+      description: |
+        Removes an agent from the registry, stops its Container App, and revokes its
+        RBAC topic authorizations. The agent transitions to STOPPED state.
+        In-flight messages on the agent's subscriptions are allowed to drain for a
+        configurable grace period (default: 60 seconds) before the Container App is stopped.
+      operationId: deregisterAgent
+      tags: [agents]
+      parameters:
+        - $ref: "#/components/parameters/AgentId"
+        - name: gracePeriodSeconds
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 300
+            default: 60
+          description: Seconds to wait for in-flight message drain before stopping the Container App
+      responses:
+        "204":
+          description: Agent deregistered and stopped successfully
+        "404":
+          description: Agent not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /agents/{agentId}/card:
+    get:
+      summary: Get Agent Card (.well-known A2A discovery)
+      description: |
+        Returns the current A2A Agent Card for this agent. This endpoint implements the
+        A2A `.well-known/agent.json` discovery pattern. Consuming agents call this endpoint
+        to retrieve the full Agent Card for schema compatibility negotiation (FR-002).
+      operationId: getAgentCard
+      tags: [discovery]
+      parameters:
+        - $ref: "#/components/parameters/AgentId"
+        - name: version
+          in: query
+          schema:
+            type: string
+          description: Specific agent version to retrieve (defaults to latest active version)
+      responses:
+        "200":
+          description: Agent Card conforming to agent-card.schema.json
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentCard"
+        "404":
+          description: Agent not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /registry/health:
+    get:
+      summary: Registry service health check
+      description: Returns the health status of the Agent Registry microservice itself.
+      operationId: registryHealth
+      tags: [health]
+      security: []
+      responses:
+        "200":
+          description: Registry is healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ServiceHealth"
+        "503":
+          description: Registry is unhealthy (e.g., Cosmos DB unreachable)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ServiceHealth"
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Azure Entra ID JWT bearer token for a Managed Identity or user principal with AVIS Registry Reader/Writer role assignment.
+
+  parameters:
+    AgentId:
+      name: agentId
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: "^[a-z0-9-]{3,64}$"
+      description: Stable agent identifier (e.g., climate-risk-agent)
+
+  schemas:
+
+    AgentRegistrationRequest:
+      type: object
+      required: [agentCard, containerImage, resourceLimits]
+      properties:
+        agentCard:
+          $ref: "#/components/schemas/AgentCard"
+        containerImage:
+          type: string
+          description: Fully qualified Azure Container Registry image reference (e.g., avisacr.azurecr.io/agent:1.0.0)
+          pattern: "^[a-z0-9./:-]+$"
+        resourceLimits:
+          $ref: "#/components/schemas/ResourceLimits"
+        metadata:
+          type: object
+          additionalProperties:
+            type: string
+          description: Optional custom labels (e.g., region, tier)
+
+    AgentUpdateRequest:
+      type: object
+      properties:
+        agentCard:
+          $ref: "#/components/schemas/AgentCard"
+        containerImage:
+          type: string
+          pattern: "^[a-z0-9./:-]+$"
+        resourceLimits:
+          $ref: "#/components/schemas/ResourceLimits"
+
+    AgentRegistrationResponse:
+      type: object
+      properties:
+        agentId:
+          type: string
+        status:
+          type: string
+          enum: [STARTING, ACTIVE, INACTIVE, ERROR, STOPPED]
+        containerAppName:
+          type: string
+        managedIdentityId:
+          type: string
+        registeredAt:
+          type: string
+          format: date-time
+        message:
+          type: string
+
+    AgentSummary:
+      type: object
+      properties:
+        agentId:
+          type: string
+        version:
+          type: string
+        displayName:
+          type: string
+        status:
+          type: string
+          enum: [STARTING, ACTIVE, INACTIVE, ERROR, STOPPED]
+        capabilities:
+          type: array
+          items:
+            type: string
+        lastHeartbeatAt:
+          type: string
+          format: date-time
+
+    AgentDetail:
+      allOf:
+        - $ref: "#/components/schemas/AgentSummary"
+        - type: object
+          properties:
+            agentCardUrl:
+              type: string
+            containerAppName:
+              type: string
+            registeredAt:
+              type: string
+              format: date-time
+            resourceLimits:
+              $ref: "#/components/schemas/ResourceLimits"
+            authorizedTopics:
+              type: array
+              items:
+                type: string
+            metadata:
+              type: object
+              additionalProperties:
+                type: string
+
+    AgentCard:
+      description: A2A Agent Card. Full schema defined in contracts/agent-card.schema.json.
+      type: object
+      required: [id, agentId, version, name, description, endpoint, capabilities, protocolVersion, inputSchemas, outputSchemas, supportedTopics, publishedAt]
+      properties:
+        id:
+          type: string
+        agentId:
+          type: string
+        version:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        endpoint:
+          type: string
+          format: uri
+        capabilities:
+          type: array
+          items:
+            type: string
+        protocolVersion:
+          type: string
+        inputSchemas:
+          type: array
+          items:
+            type: object
+        outputSchemas:
+          type: array
+          items:
+            type: object
+        supportedTopics:
+          type: array
+          items:
+            type: object
+        publishedAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+
+    ResourceLimits:
+      type: object
+      required: [cpuCores, memoryGb]
+      properties:
+        cpuCores:
+          type: number
+          minimum: 0.25
+          maximum: 4.0
+          description: Max vCPU allocated to this agent's Container App
+        memoryGb:
+          type: number
+          minimum: 0.5
+          maximum: 8.0
+          description: Max memory (GiB) allocated to this agent's Container App
+
+    ServiceHealth:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [healthy, degraded, unhealthy]
+        version:
+          type: string
+        dependencies:
+          type: object
+          properties:
+            cosmosDb:
+              type: string
+              enum: [ok, degraded, down]
+            serviceBus:
+              type: string
+              enum: [ok, degraded, down]
+        timestamp:
+          type: string
+          format: date-time
+
+    ErrorResponse:
+      type: object
+      required: [error, message]
+      properties:
+        error:
+          type: string
+          description: Machine-readable error code (e.g., VALIDATION_ERROR, NOT_FOUND, CONFLICT)
+        message:
+          type: string
+          description: Human-readable error description
+        details:
+          type: object
+          additionalProperties: true
+          description: Additional structured context (e.g., failing field, constraint)
+        correlationId:
+          type: string
+          description: W3C traceparent for support investigation

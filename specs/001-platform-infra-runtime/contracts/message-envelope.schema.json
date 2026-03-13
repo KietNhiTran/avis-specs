@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://avis-asia.example.com/schemas/message-envelope/1.0.0",
+  "title": "AVIS Inter-Agent Message Envelope",
+  "description": "Standard message envelope for all inter-agent communication on the AVIS platform Service Bus messaging layer. Every message published to a Service Bus topic MUST conform to this schema (FR-006). The payload field must additionally conform to the JSON Schema identified by schemaId + schemaVersion.",
+  "type": "object",
+  "required": [
+    "messageId",
+    "sourceAgentId",
+    "correlationId",
+    "timestamp",
+    "schemaVersion",
+    "schemaId",
+    "topicName",
+    "sessionId",
+    "payload"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "messageId": {
+      "type": "string",
+      "description": "Globally unique message identifier. UUID v4 format. Set by the publishing agent SDK; the Service Bus also assigns its own message ID, but this field travels inside the payload for end-to-end correlation.",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "examples": ["f47ac10b-58cc-4372-a567-0e02b2c3d479"]
+    },
+    "sourceAgentId": {
+      "type": "string",
+      "description": "Identifier of the agent that published this message. Matches Agent.agentId in the registry.",
+      "pattern": "^[a-z0-9-]{3,64}$",
+      "examples": ["climate-risk-agent", "data-aggregation-agent"]
+    },
+    "correlationId": {
+      "type": "string",
+      "description": "W3C Trace Context traceparent value used to correlate this message across agents and log entries in Application Insights (FR-015). Must be propagated unchanged by intermediate agents that transform and re-publish this message. Format: 00-{trace-id}-{parent-id}-{trace-flags} where trace-id is a 32-character hex string identifying the distributed trace, parent-id is a 16-character hex string identifying the parent span, and trace-flags is a 2-character hex byte (01 = sampled). Example: 00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+      "pattern": "^00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$",
+      "examples": ["00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"]
+    },
+    "timestamp": {
+      "type": "string",
+      "description": "ISO 8601 UTC timestamp of when the publishing agent created this message.",
+      "format": "date-time",
+      "examples": ["2026-03-13T14:30:00.000Z"]
+    },
+    "schemaId": {
+      "type": "string",
+      "description": "Stable identifier of the data contract schema that governs the payload field. Consumers use this + schemaVersion to validate the payload and negotiate compatibility via A2A.",
+      "pattern": "^[a-z0-9-]{3,64}$",
+      "examples": ["climate-advisory", "normalized-weather", "echo-payload"]
+    },
+    "schemaVersion": {
+      "type": "string",
+      "description": "Semantic version of the payload schema. Consumers check this against their declared inputSchemas for compatibility before processing.",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+      "examples": ["1.0.0", "2.1.0"]
+    },
+    "topicName": {
+      "type": "string",
+      "description": "Service Bus topic name on which this message was published. Matches a provisioned topic in the platform.",
+      "pattern": "^[a-z0-9-/]{3,128}$",
+      "examples": ["climate-risk-advisory", "normalized-weather", "echo-in"]
+    },
+    "sessionId": {
+      "type": "string",
+      "description": "Service Bus session identifier used for ordered delivery within a topic partition (FR-008). Set to the topic name for ordered topics, or to the message ID for unordered delivery. The agent SDK sets this automatically based on the topic's sessionEnabled configuration.",
+      "minLength": 1,
+      "maxLength": 128,
+      "examples": ["climate-risk-advisory", "f47ac10b-58cc-4372-a567-0e02b2c3d479"]
+    },
+    "payload": {
+      "type": "object",
+      "description": "Message content. Must conform to the JSON Schema identified by schemaId + schemaVersion. The agent SDK validates the payload against the registered contract schema before publishing and rejects non-conforming payloads with a PayloadValidationError.",
+      "additionalProperties": true
+    },
+    "traceContext": {
+      "type": "object",
+      "description": "Optional W3C Trace Context headers for distributed tracing propagation. The agent SDK automatically injects and extracts these from the Service Bus message application properties.",
+      "additionalProperties": false,
+      "properties": {
+        "traceparent": {
+          "type": "string",
+          "description": "W3C traceparent header value. Must match correlationId.",
+          "pattern": "^00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$"
+        },
+        "tracestate": {
+          "type": "string",
+          "description": "Optional W3C tracestate header for vendor-specific trace data.",
+          "maxLength": 512
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "messageId": "f47ac10b-58cc-4372-a567-0e02b2c3d479",
+      "sourceAgentId": "climate-risk-agent",
+      "correlationId": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+      "timestamp": "2026-03-13T14:30:00.000Z",
+      "schemaId": "climate-advisory",
+      "schemaVersion": "1.0.0",
+      "topicName": "climate-risk-advisory",
+      "sessionId": "climate-risk-advisory",
+      "payload": {
+        "villageId": "V001",
+        "regionId": "SEA",
+        "riskLevel": "HIGH",
+        "riskType": "flood",
+        "advisoryText": "Heavy rainfall expected in next 48 hours. Delay planting.",
+        "validFrom": "2026-03-13T00:00:00Z",
+        "validUntil": "2026-03-15T00:00:00Z"
+      },
+      "traceContext": {
+        "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"
+      }
+    }
+  ]
+}

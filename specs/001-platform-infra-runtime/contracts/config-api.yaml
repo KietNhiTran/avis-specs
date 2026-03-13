@@ -1,0 +1,512 @@
+openapi: "3.1.0"
+info:
+  title: AVIS Configuration Gateway API
+  version: "1.0.0"
+  description: |
+    REST API exposed by the AVIS Configuration Gateway microservice. Provides hierarchical
+    runtime configuration management for all AVIS agents and platform components.
+
+    Configuration is scoped at three levels (system → region → village) with the most
+    specific level taking precedence. Changes take effect for running agents within 60 seconds
+    without requiring restart or redeployment (FR-011). All changes are audit-logged (FR-012).
+
+    **Backed by**: Azure App Configuration (Standard tier) with Azure Key Vault references
+    for secret values. The gateway enforces hierarchy resolution and audit logging that are
+    not natively provided by App Configuration alone.
+
+    **Authentication**: All write operations require the `AVIS Config Writer` role.
+    Read operations require `AVIS Config Reader` or `AVIS Config Writer`.
+
+    **Functional requirements covered**: FR-010, FR-011, FR-012
+
+servers:
+  - url: https://avis-platform-{env}-config.{region}.azurecontainerapps.io
+    description: Azure Container Apps deployment
+    variables:
+      env:
+        enum: [dev, staging, prod]
+        default: dev
+      region:
+        default: eastasia
+
+security:
+  - BearerAuth: []
+
+tags:
+  - name: config
+    description: Configuration CRUD with hierarchical resolution
+  - name: audit
+    description: Configuration change audit log (FR-012)
+  - name: health
+    description: Config Gateway service health
+
+paths:
+
+  /config/{key}:
+    get:
+      summary: Read a configuration value (with hierarchical resolution)
+      description: |
+        Reads a configuration value for the given key, resolving hierarchy in descending
+        specificity: village → region → system. Returns the most specific value available
+        and indicates which scope it was resolved from.
+
+        If `villageId` is provided, the gateway attempts village → region → system resolution.
+        If `regionId` only is provided, region → system resolution is used.
+        If neither is provided, the system-level value is returned.
+
+        **FR-010**: Three-level hierarchy (system, region, village).
+        **FR-011**: Values are always current (App Configuration SDK with 60-second refresh
+        sentinel cache ensures agents see updates within 60 seconds of write).
+      operationId: getConfig
+      tags: [config]
+      parameters:
+        - $ref: "#/components/parameters/ConfigKey"
+        - name: villageId
+          in: query
+          schema:
+            type: string
+          description: Village identifier for village-level resolution (e.g., V001)
+        - name: regionId
+          in: query
+          schema:
+            type: string
+          description: Region identifier for region-level resolution (e.g., SEA)
+      responses:
+        "200":
+          description: Configuration value resolved successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConfigValueResponse"
+              examples:
+                village_override:
+                  summary: Village-level override found
+                  value:
+                    key: "weather/normalization-threshold"
+                    value: "18.0"
+                    scope: "village"
+                    scopeId: "V001"
+                    resolvedFrom: "village:V001"
+                    label: "village:V001"
+                system_fallback:
+                  summary: Village not set, fell back to system default
+                  value:
+                    key: "weather/normalization-threshold"
+                    value: "22.5"
+                    scope: "system"
+                    resolvedFrom: "system"
+                    label: "system"
+        "404":
+          description: Key not found at any scope level
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    put:
+      summary: Set a configuration value
+      description: |
+        Creates or updates a configuration value at the specified scope.
+        Triggers the App Configuration sentinel key update so running agents
+        refresh their configuration within 60 seconds (FR-011).
+        Writes an AuditLogEntry to Cosmos DB and Azure Activity Log (FR-012).
+      operationId: setConfig
+      tags: [config]
+      parameters:
+        - $ref: "#/components/parameters/ConfigKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConfigSetRequest"
+            examples:
+              system_default:
+                summary: Set a system-level default
+                value:
+                  value: "72"
+                  scope: "system"
+              village_override:
+                summary: Set a village-level override
+                value:
+                  value: "48"
+                  scope: "village"
+                  scopeId: "V001"
+      responses:
+        "200":
+          description: Configuration value set; running agents will refresh within 60 seconds
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConfigSetResponse"
+        "400":
+          description: Invalid request (missing scopeId for village/region scope, or invalid key format)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Caller does not have AVIS Config Writer role
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    delete:
+      summary: Delete a configuration value at a specific scope
+      description: |
+        Deletes the configuration value at the specified scope. After deletion, agents
+        querying this key at the deleted scope will receive the next-higher scope value
+        (region → system fallback). Writes a config.deleted AuditLogEntry (FR-012).
+      operationId: deleteConfig
+      tags: [config]
+      parameters:
+        - $ref: "#/components/parameters/ConfigKey"
+        - name: scope
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [system, region, village]
+        - name: scopeId
+          in: query
+          schema:
+            type: string
+          description: Required for region and village scope
+      responses:
+        "204":
+          description: Configuration value deleted; agents will fall back to higher scope on next refresh
+        "400":
+          description: scopeId required for region/village scope
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Key not found at the specified scope
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /config:
+    get:
+      summary: List configuration entries
+      description: Returns all configuration keys visible at the requested scope, with resolution metadata.
+      operationId: listConfig
+      tags: [config]
+      parameters:
+        - name: scope
+          in: query
+          schema:
+            type: string
+            enum: [system, region, village]
+          description: Scope level to list (defaults to all scopes)
+        - name: scopeId
+          in: query
+          schema:
+            type: string
+          description: Region or village ID filter (required for region/village scope)
+        - name: keyPrefix
+          in: query
+          schema:
+            type: string
+          description: Filter keys by prefix (e.g., messaging/ returns all messaging/* keys)
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: pageToken
+          in: query
+          schema:
+            type: string
+          description: Pagination token from previous response
+      responses:
+        "200":
+          description: List of configuration entries
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConfigListResponse"
+
+  /config/audit:
+    get:
+      summary: Query the configuration audit log (FR-012)
+      description: |
+        Returns a paginated list of configuration change events from the audit log.
+        Each entry records who changed what, when, and the previous and new values (FR-012).
+        Audit log entries are retained indefinitely in Cosmos DB (beyond Azure Activity Log's
+        90-day retention).
+      operationId: getAuditLog
+      tags: [audit]
+      parameters:
+        - name: key
+          in: query
+          schema:
+            type: string
+          description: Filter audit events for a specific configuration key
+        - name: actor
+          in: query
+          schema:
+            type: string
+          description: Filter by actor identity (Entra ID UPN or Managed Identity object ID)
+        - name: from
+          in: query
+          schema:
+            type: string
+            format: date-time
+          description: Start of time range (ISO 8601 UTC)
+        - name: to
+          in: query
+          schema:
+            type: string
+            format: date-time
+          description: End of time range (ISO 8601 UTC)
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: pageToken
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Audit log entries
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuditLogResponse"
+              example:
+                entries:
+                  - id: "550e8400-e29b-41d4-a716-446655440000"
+                    eventType: "config.updated"
+                    key: "messaging/default-ttl-hours"
+                    label: "village:V001"
+                    actorIdentity: "admin@avis-asia.example.com"
+                    actorType: "user"
+                    previousValue: "72"
+                    newValue: "48"
+                    timestamp: "2026-03-13T14:30:00Z"
+                total: 1
+                nextPageToken: null
+
+  /config/health:
+    get:
+      summary: Config Gateway service health check
+      description: Returns the health status of the Configuration Gateway microservice.
+      operationId: configHealth
+      tags: [health]
+      security: []
+      responses:
+        "200":
+          description: Config Gateway is healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ServiceHealth"
+        "503":
+          description: Config Gateway is unhealthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ServiceHealth"
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Azure Entra ID JWT bearer token for a principal with AVIS Config Reader or Writer role.
+
+  parameters:
+    ConfigKey:
+      name: key
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: "^[a-z0-9-/]{3,128}$"
+        description: Hierarchical configuration key (e.g., messaging/default-ttl-hours, climate/alert-threshold)
+      examples:
+        ttl:
+          value: "messaging/default-ttl-hours"
+        threshold:
+          value: "climate/alert-threshold"
+
+  schemas:
+
+    ConfigValueResponse:
+      type: object
+      required: [key, value, scope, resolvedFrom, label]
+      properties:
+        key:
+          type: string
+          description: Configuration key
+        value:
+          type: string
+          description: Resolved configuration value (always a string; parse JSON for structured values)
+        scope:
+          type: string
+          enum: [system, region, village]
+          description: Scope at which the value was found
+        scopeId:
+          type: string
+          description: Region or village ID at which the value was found (absent for system scope)
+        resolvedFrom:
+          type: string
+          description: Human-readable resolution path (e.g., village:V001, region:SEA, system)
+        label:
+          type: string
+          description: App Configuration label used to retrieve the value
+        isKeyVaultRef:
+          type: boolean
+          description: True if the value was resolved from a Key Vault reference (secret)
+
+    ConfigSetRequest:
+      type: object
+      required: [value, scope]
+      properties:
+        value:
+          type: string
+          description: New configuration value (strings; JSON-encode structured values)
+          minLength: 1
+          maxLength: 8192
+        scope:
+          type: string
+          enum: [system, region, village]
+          description: Scope level at which to set the value
+        scopeId:
+          type: string
+          description: Required for region and village scope; the region or village identifier
+
+    ConfigSetResponse:
+      type: object
+      properties:
+        key:
+          type: string
+        scope:
+          type: string
+        scopeId:
+          type: string
+        value:
+          type: string
+        label:
+          type: string
+        updatedAt:
+          type: string
+          format: date-time
+        auditLogId:
+          type: string
+          description: ID of the AuditLogEntry written for this change
+        message:
+          type: string
+          example: "Configuration updated. Running agents will refresh within 60 seconds."
+
+    ConfigListResponse:
+      type: object
+      properties:
+        entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/ConfigValueResponse"
+        total:
+          type: integer
+        nextPageToken:
+          type: string
+          nullable: true
+
+    AuditLogEntry:
+      type: object
+      required: [id, eventType, key, label, actorIdentity, actorType, timestamp]
+      properties:
+        id:
+          type: string
+          description: UUID v4 audit entry identifier
+        eventType:
+          type: string
+          enum: [config.created, config.updated, config.deleted]
+        key:
+          type: string
+        label:
+          type: string
+        actorIdentity:
+          type: string
+          description: Entra ID UPN (for users) or Managed Identity object ID (for services)
+        actorType:
+          type: string
+          enum: [user, service-principal, managed-identity]
+        previousValue:
+          type: string
+          nullable: true
+          description: Value before the change (null for config.created events)
+        newValue:
+          type: string
+          nullable: true
+          description: Value after the change (null for config.deleted events)
+        timestamp:
+          type: string
+          format: date-time
+        correlationId:
+          type: string
+          nullable: true
+
+    AuditLogResponse:
+      type: object
+      properties:
+        entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/AuditLogEntry"
+        total:
+          type: integer
+        nextPageToken:
+          type: string
+          nullable: true
+
+    ServiceHealth:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [healthy, degraded, unhealthy]
+        version:
+          type: string
+        dependencies:
+          type: object
+          properties:
+            appConfiguration:
+              type: string
+              enum: [ok, degraded, down]
+            keyVault:
+              type: string
+              enum: [ok, degraded, down]
+            cosmosDb:
+              type: string
+              enum: [ok, degraded, down]
+        timestamp:
+          type: string
+          format: date-time
+
+    ErrorResponse:
+      type: object
+      required: [error, message]
+      properties:
+        error:
+          type: string
+          description: Machine-readable error code
+        message:
+          type: string
+          description: Human-readable error description
+        details:
+          type: object
+          additionalProperties: true
+        correlationId:
+          type: string
