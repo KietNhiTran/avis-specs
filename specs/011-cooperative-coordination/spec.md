@@ -81,7 +81,7 @@ When a coordinated selling opportunity is approaching, the cooperative leader re
 
 ### Edge Cases
 
-- What happens when only one village in a cooperative has submitted supply data — is a coordinated signal still meaningful?
+- ~~What happens when only one village in a cooperative has submitted supply data — is a coordinated signal still meaningful?~~ → Resolved: Minimum 2 villages with supply data required for coordinated selling signals.
 - How does the system handle a cooperative spanning villages with different crop calendars (e.g., early vs. late planting)?
 - What happens when a cooperative leader disagrees with a coordinated selling signal and wants to override it?
 - How does the system handle supply data that changes significantly after a coordinated signal was issued (e.g., crop loss reduces supply by 50%)?
@@ -99,6 +99,7 @@ When a coordinated selling opportunity is approaching, the cooperative leader re
 
 **Coordinated Selling**
 - **FR-005**: The agent MUST generate coordinated selling signals by combining market intelligence (S10 selling windows, price trends) with the cooperative's aggregated supply position.
+- **FR-005a**: Coordinated selling signals MUST only be generated when at least 2 villages in the cooperative have submitted supply data. A single village's supply does not constitute meaningful coordination.
 - **FR-006**: Coordinated selling signals MUST include: recommended timeframe, total supply volume, price context, and estimated advantage of collective selling.
 - **FR-007**: All coordinated signals MUST be explicitly labeled as informational guidance with no binding commitments.
 - **FR-008**: When conditions change after a signal is issued, an updated signal MUST be generated referencing the original.
@@ -140,3 +141,9 @@ When a coordinated selling opportunity is approaching, the cooperative leader re
 - Coordinated selling and input purchase guidance are informational only — the system does not execute transactions, issue purchase orders, or create binding commitments.
 - Negotiation preparation benchmarks are based on publicly available or system-observed market data; proprietary transaction data from traders is not used.
 - "Bulk savings estimates" are based on historical price differentials between bulk and individual purchases where data is available; otherwise they are omitted.
+
+## Clarifications
+
+### Session 2026-03-13
+
+- Q: What is the minimum number of villages with supply data before a coordinated selling signal is generated? → A: Minimum 2 villages with submitted supply data. Single-village supply does not constitute meaningful coordination.

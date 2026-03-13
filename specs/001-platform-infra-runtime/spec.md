@@ -102,7 +102,7 @@ The platform enforces baseline security for all communication and data at rest. 
 ### Edge Cases
 
 - What happens when the platform runs out of compute resources for new agent registrations?
-- How does the system behave when the messaging layer is unavailable but agents are still running?
+- ~~How does the system behave when the messaging layer is unavailable but agents are still running?~~ → Resolved: Agents fail fast (error state + alert). *Future enhancement: local message queuing with retry on recovery.*
 - What happens when two agents register with conflicting data contract versions for the same topic?
 - How does the platform handle a sudden spike in message volume that exceeds normal throughput?
 - What happens when configuration storage becomes temporarily unreachable?
@@ -113,9 +113,10 @@ The platform enforces baseline security for all communication and data at rest. 
 ### Functional Requirements
 
 **Agent Lifecycle**
-- **FR-001**: The platform MUST provide an agent registry where agents are registered with a unique identifier, version, and declared data contracts (input/output schemas).
-- **FR-002**: The platform MUST validate agent data contracts at registration time and reject incompatible or malformed contracts with a descriptive error.
+- **FR-001**: The platform MUST provide an agent registry based on the A2A (Agent-to-Agent) protocol where each agent publishes an Agent Card declaring its unique identifier, version, capabilities, supported input/output schemas, and endpoint.
+- **FR-002**: The platform MUST support runtime contract discovery via A2A — consuming agents query the registry to discover available Agent Cards and negotiate schema compatibility before establishing communication.
 - **FR-003**: The platform MUST allocate compute resources to registered agents and track their lifecycle state (starting, active, inactive, error, stopped).
+- **FR-003a**: Each agent MUST run in its own container with enforced resource limits (CPU, memory), providing fault isolation, security boundaries, and independent lifecycle management.
 - **FR-004**: The platform MUST support deploying, updating, and removing agents without requiring a full platform restart.
 
 **Inter-Agent Messaging**
@@ -124,6 +125,8 @@ The platform enforces baseline security for all communication and data at rest. 
 - **FR-007**: The messaging layer MUST guarantee at-least-once delivery with configurable retry policy for transient consumer failures.
 - **FR-008**: The messaging layer MUST preserve message ordering within a single topic partition.
 - **FR-009**: Undelivered messages MUST be retained for a configurable retention period (default: 72 hours).
+- **FR-009a**: Each topic queue MUST have a configurable maximum size limit. The platform MUST alert the operations team when queue utilization reaches 80% and MUST NOT drop messages until the hard limit is reached.
+- **FR-009b**: When the messaging layer becomes unavailable, agents MUST immediately transition to error state, raise an alert to the operations team, and cease processing until messaging is restored.
 
 **Configuration Management**
 - **FR-010**: The platform MUST provide a hierarchical configuration system with three levels: system-wide defaults, region-level overrides, and village-level overrides.
@@ -149,12 +152,13 @@ The platform enforces baseline security for all communication and data at rest. 
 
 ### Key Entities
 
-- **Agent**: A deployable unit of intelligence with a unique ID, version, declared data contracts, lifecycle state, and resource allocation. Each agent performs a single defined role.
-- **Data Contract**: A versioned schema defining the structure of messages an agent produces or consumes. Used for compatibility validation at registration time.
+- **Agent**: A deployable unit of intelligence with a unique ID, version, A2A Agent Card (capabilities, input/output schemas, endpoint), lifecycle state, and resource allocation. Each agent performs a single defined role.
+- **Agent Card**: An A2A protocol artifact published by each agent describing its capabilities, supported input/output schemas, version, and endpoint. Used by other agents for discovery and compatibility negotiation at runtime.
+- **Data Contract**: A versioned schema defining the structure of messages an agent produces or consumes. Declared within the agent's A2A Agent Card and validated through runtime discovery.
 - **Topic**: A named channel on the messaging layer. Agents publish to and subscribe from topics. Topics have configurable retention and partitioning.
 - **Message**: A unit of inter-agent communication containing a standard envelope (source, timestamp, correlation ID, schema version) and a payload conforming to a data contract.
 - **Configuration Entry**: A key-value setting scoped to system, region, or village level. Supports hierarchical override (village > region > system).
-- **Agent Registry**: The catalog of all registered agents, their contracts, states, and topic authorizations.
+- **Agent Registry**: The A2A-compliant catalog of all registered agents and their Agent Cards, enabling runtime discovery of capabilities, contracts, and topic authorizations.
 
 ## Success Criteria *(mandatory)*
 
@@ -168,6 +172,7 @@ The platform enforces baseline security for all communication and data at rest. 
 - **SC-006**: The platform supports at least 10 concurrently running agents without performance degradation.
 - **SC-007**: Zero successful unauthorized topic access attempts (100% enforcement of topic-level authorization).
 - **SC-008**: Platform recovers from a full restart with all agent registrations and subscriptions restored within 10 minutes.
+- **SC-009**: The platform MUST maintain 99.9% uptime (~8.7 hours maximum downtime per year), achieved via single-region deployment with redundancy.
 
 ## Assumptions
 
@@ -176,3 +181,13 @@ The platform enforces baseline security for all communication and data at rest. 
 - The 10-agent concurrency target (SC-006) reflects the known agent count from the AVIS roadmap (7 domain agents + orchestration + potential test/staging agents).
 - Village-level configuration assumes the Village Identity model from S02 is available; until S02 is built, system-level and region-level configuration are sufficient.
 - Data sovereignty requirements (per-country storage) are addressed in detail by S02 (Village Identity & Data Governance); this spec provides the storage layer hooks but defers policy enforcement to S02.
+
+## Clarifications
+
+### Session 2026-03-13
+
+- Q: What is the target platform availability SLA? → A: 99.9% uptime (single-region with redundancy)
+- Q: What isolation model should agents use? → A: Container-per-agent with enforced resource limits
+- Q: What should happen when a consumer agent cannot keep up with message volume? → A: Buffer with configurable queue size limit + alert ops at 80% capacity. *Future enhancement: adopt auto-scaling of consumer instances to match incoming volume.*
+- Q: What contract versioning/discovery strategy should agents use? → A: A2A (Agent-to-Agent) protocol — agents publish Agent Cards for runtime discovery and capability negotiation; schema compatibility is resolved through the A2A discovery mechanism rather than static registration-time validation.
+- Q: What should agents do when the messaging layer becomes unavailable? → A: Fail fast — immediately enter error state and alert ops team. *Future enhancement: local queuing with automatic retry on messaging recovery.*

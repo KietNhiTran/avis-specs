@@ -102,7 +102,7 @@ Different villages use different delivery channels. One village may rely primari
 - What happens when translation is unavailable for a specific language — is the advisory delivered in the fallback language or held?
 - How does the system handle voice delivery to villages with no phone coverage at all?
 - What happens when the SMS gateway is down for an extended period?
-- How does the system manage delivery to a village that has no channels configured?
+- ~~How does the system manage delivery to a village that has no channels configured?~~ → Resolved: Log failure, alert ops, retain advisory for delivery once channels are configured. No silent drops.
 - What happens when an advisory is too complex to fit any single delivery format well?
 
 ## Requirements *(mandatory)*
@@ -142,6 +142,7 @@ Different villages use different delivery channels. One village may rely primari
 **Delivery Tracking**
 - **FR-019**: Every delivery attempt MUST be logged with: advisory reference, channel, recipient, status, timestamp, and retry count.
 - **FR-020**: Persistent delivery failures (all channels exhausted) MUST raise an alert for the operations team.
+- **FR-020a**: When an advisory targets a village with no delivery channels configured, the system MUST log the delivery failure, alert the operations team, and retain the advisory for delivery once channels are configured. Advisories MUST NOT be silently dropped.
 
 ### Key Entities
 
@@ -171,3 +172,9 @@ Different villages use different delivery channels. One village may rely primari
 - The dashboard is a web-based interface accessible on shared devices (tablets, computers at cooperative offices); native mobile app is Phase 2.
 - Noticeboard output format in Phase 1 is a printable document (PDF or similar); integration with digital noticeboard hardware is Phase 2.
 - Translation quality for local languages depends on available language models; human review of translations is encouraged but not enforced by the system in Phase 1.
+
+## Clarifications
+
+### Session 2026-03-13
+
+- Q: What should happen when an advisory targets a village with no delivery channels configured? → A: Log failure, alert ops, retain advisory for delivery once channels are configured. No silent drops.

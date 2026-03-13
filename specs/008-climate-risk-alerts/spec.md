@@ -80,8 +80,8 @@ In coastal and delta regions, farmers receive warnings when conditions indicate 
 
 ### Edge Cases
 
-- What happens when weather data quality flags indicate the input data is stale or anomalous — should an alert still be generated with a confidence caveat?
-- How does the system handle conflicting signals (e.g., flood risk from one source and drought from another for the same area)?
+- ~~What happens when weather data quality flags indicate the input data is stale or anomalous — should an alert still be generated with a confidence caveat?~~ → Resolved: Alert is generated with lowered confidence + quality caveat for HITL review, plus a safe default precautionary recommendation so farmers receive basic alertness guidance.
+- ~~How does the system handle conflicting signals (e.g., flood risk from one source and drought from another for the same area)?~~ → Resolved: Assess data recency and quality to eliminate false alarms; if genuine conflict persists, suppress farmer alerts and raise detailed conflict report to ops team.
 - What happens when an alert is generated but the HITL reviewer is unavailable for more than 24 hours?
 - How does the system handle rapid escalation (e.g., a moderate alert upgrading to critical within hours)?
 - What happens when preventive guidance for a specific crop is not available in the knowledge base?
@@ -95,7 +95,9 @@ In coastal and delta regions, farmers receive warnings when conditions indicate 
 - **FR-002**: Risk detection MUST be localized to the village's geographic area, not just regional averages.
 - **FR-003**: Each risk detection MUST produce a severity classification: low, moderate, high, or critical.
 - **FR-004**: Each alert MUST include a confidence level reflecting the quality and consistency of the input data (informed by S04 quality flags).
+- **FR-004a**: When input data is stale or quality-flagged (anomalous, incomplete, or unassessed), the agent MUST still generate the alert with a lowered confidence level and an explicit data quality caveat for the HITL reviewer. The alert MUST include a safe default recommendation (general precautionary advisory such as "stay alert and monitor conditions") so farmers receive basic safety guidance even when data certainty is low.
 - **FR-005**: The agent MUST NOT generate alerts when conditions are within normal ranges for the region and season (false alert prevention).
+- **FR-005a**: When conflicting climate signals are detected from different sources for the same area (e.g., flood risk from one source, drought from another), the agent MUST: (1) compare data recency and eliminate stale signals, (2) assess data quality flags to discard anomalous or low-confidence sources, (3) if a genuine conflict persists after filtering, suppress farmer-facing alerts for the conflicting risk types and raise a detailed conflict report to the operations team containing both signals, their sources, timestamps, quality flags, and the nature of the conflict. The ops team resolves the conflict before any alert is delivered.
 
 **Preventive Guidance**
 - **FR-006**: Each alert MUST include at least 2 specific, actionable preventive recommendations.
@@ -140,3 +142,10 @@ In coastal and delta regions, farmers receive warnings when conditions indicate 
 - The agent consumes quality-flagged data from S04 and uses confidence levels to moderate alert certainty — it does not independently validate data quality.
 - "Localized to village area" means within the geographic bounds associated with the village registration (S02); fine-grained field-level localization is Phase 2.
 - Salinity intrusion detection requires tidal and upstream flow data sources that may not be available for all coastal regions at launch; the feature is enabled only where data is available.
+
+## Clarifications
+
+### Session 2026-03-13
+
+- Q: Should the agent generate climate alerts from stale or quality-flagged data? → A: Yes — generate with lowered confidence + quality caveat for HITL review. Include a safe default precautionary recommendation (e.g., "stay alert and monitor conditions") so farmers always receive basic safety guidance even when data certainty is low.
+- Q: How should the agent handle conflicting climate signals from different sources? → A: Assess data recency and quality to eliminate false alarms first. If genuine conflict persists, suppress farmer-facing alerts and raise a detailed conflict report (both signals, sources, timestamps, quality flags) to ops team for resolution.

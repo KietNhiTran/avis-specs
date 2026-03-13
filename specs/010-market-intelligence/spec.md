@@ -98,7 +98,7 @@ An exporter or trader accesses a read-only portal showing aggregate supply indic
 ### Edge Cases
 
 - What happens when price feeds from a market are stale (e.g., no update for 3+ days)?
-- How does the system handle conflicting price signals from different market levels (local price rising, regional price falling)?
+- ~~How does the system handle conflicting price signals from different market levels (local price rising, regional price falling)?~~ → Resolved: Base selling signals on local market price; present all levels transparently with regional divergence noted as context.
 - What happens when a crop is traded at a market not in the configured price feeds?
 - How does the system handle cross-border price differences for the same commodity?
 - What happens when a selling window signal was issued but the farmer cannot physically access the market in time?
@@ -116,6 +116,7 @@ An exporter or trader accesses a read-only portal showing aggregate supply indic
 
 **Selling Window Signals**
 - **FR-006**: The agent MUST detect favorable selling opportunities by comparing current prices against seasonal averages and configurable thresholds.
+- **FR-006a**: Selling window signals MUST be based primarily on the local market price (the market the farmer can physically access). When price trends diverge across market levels (local rising, regional falling or vice versa), all market levels MUST be presented transparently with the regional divergence noted as context. Selling signals MUST NOT be suppressed due to cross-level divergence.
 - **FR-007**: Selling window signals MUST include the recommended timeframe, supporting price context, and a confidence level.
 - **FR-008**: All selling window signals MUST be clearly labeled as informational with no implied commitment or guarantee.
 - **FR-009**: When conditions change after a selling signal was issued, the agent MUST generate an update.
@@ -160,3 +161,9 @@ An exporter or trader accesses a read-only portal showing aggregate supply indic
 - The trader portal is a minimal read-only view in Phase 1; enhanced trader features (e.g., intent-to-buy signals) are Phase 2.
 - "Informational only" means the system never executes transactions, commits quantities, or makes price guarantees on behalf of farmers.
 - Local currency and units are configured per region during deployment (S07); the system does not perform real-time currency conversion.
+
+## Clarifications
+
+### Session 2026-03-13
+
+- Q: How should the agent handle conflicting price signals across market levels? → A: Base selling signals on local market price (the market the farmer can access); present all levels transparently with regional divergence noted as context.
