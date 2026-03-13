@@ -176,8 +176,8 @@ The platform enforces baseline security for all communication and data at rest. 
 
 ## Assumptions
 
-- The platform targets cloud-hosted deployment for Phase 1; specific cloud provider and services will be selected during the planning phase.
-- Agent packaging format and container runtime will be determined during planning; this spec is agnostic to those choices.
+- The platform targets Azure cloud for hosting per Constitution Principle VIII (Azure-First Platform Strategy). Azure PaaS and SaaS services MUST be preferred; specific Azure services will be selected during the planning phase.
+- Agent packaging format and container runtime will be determined during planning, preferring Azure-managed container services (e.g., Azure Container Apps, AKS) over self-managed alternatives per Principle VIII.
 - The 10-agent concurrency target (SC-006) reflects the known agent count from the AVIS roadmap (7 domain agents + orchestration + potential test/staging agents).
 - Village-level configuration assumes the Village Identity model from S02 is available; until S02 is built, system-level and region-level configuration are sufficient.
 - Data sovereignty requirements (per-country storage) are addressed in detail by S02 (Village Identity & Data Governance); this spec provides the storage layer hooks but defers policy enforcement to S02.

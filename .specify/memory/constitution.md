@@ -1,14 +1,11 @@
 <!--
   Sync Impact Report
   ==================
-  Version change: N/A → 1.0.0 (initial adoption)
-  Modified principles: N/A (initial)
+  Version change: 1.0.0 → 1.1.0 (MINOR — new principle added)
+  Modified principles: None renamed or redefined
   Added sections:
-    - Core Principles (7 principles)
-    - Development & Quality Standards
-    - Review & Compliance Process
-    - Governance
-  Removed sections: N/A
+    - Principle VIII. Azure-First Platform Strategy (new)
+  Removed sections: None
   Templates requiring updates:
     - .specify/templates/plan-template.md ✅ no changes needed
       (Constitution Check section dynamically references this file)
@@ -97,6 +94,24 @@
 - Agro-ecological zone diversity (monsoon, delta, highland)
   MUST be reflected in climate and agronomic advisory logic.
 
+### VIII. Azure-First Platform Strategy
+- All technical decisions MUST prefer Azure PaaS and SaaS
+  services over IaaS or self-managed alternatives unless the
+  Azure service is deprecated, scheduled for retirement, or
+  does not meet a functional requirement.
+- Solutions MUST minimize operational maintenance effort;
+  managed services, serverless compute, and platform-managed
+  scaling are preferred over custom-hosted equivalents.
+- Azure cloud MUST be the primary hosting platform for all
+  AVIS Asia workloads, data stores, and integration services.
+- When multiple Azure services can fulfill a requirement, the
+  option with lower operational overhead and higher platform
+  abstraction MUST be selected.
+- Exceptions to Azure-first selection MUST be documented with
+  a rationale explaining why the Azure alternative was
+  rejected (e.g., regional unavailability, cost
+  disproportionality, missing capability).
+
 ## Development & Quality Standards
 
 - Agent data contracts MUST be defined and versioned before
@@ -144,4 +159,4 @@ documents where conflicts arise.
   verify compliance with this constitution. Non-compliance
   MUST be flagged and resolved before merge.
 
-**Version**: 1.0.0 | **Ratified**: 2026-03-12 | **Last Amended**: 2026-03-12
+**Version**: 1.1.0 | **Ratified**: 2026-03-12 | **Last Amended**: 2026-03-13
