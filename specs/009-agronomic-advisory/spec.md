@@ -81,7 +81,7 @@ A village facilitator receives a consolidated view of all agronomic guidance iss
 
 ### Edge Cases
 
-- What happens when soil data and weather data suggest conflicting advice (e.g., soil says "plant now" but weather says "delay")?
+- ~~What happens when soil data and weather data suggest conflicting advice (e.g., soil says "plant now" but weather says "delay")?~~ → Resolved: Prioritize weather for time-sensitive decisions (planting/harvest); note soil context transparently; HITL reviewer validates.
 - How does the system handle crops or varieties not in the advisory knowledge base?
 - What happens when a government advisory contradicts the agent's recommendation?
 - How does the system handle mid-season crop switching (e.g., farmer planted a different crop than registered)?
@@ -93,6 +93,7 @@ A village facilitator receives a consolidated view of all agronomic guidance iss
 
 **Advisory Generation**
 - **FR-001**: The agent MUST generate crop-specific agronomic guidance for planting timing, input use, and harvest timing based on weather, soil, season, and crop data.
+- **FR-001a**: When weather data and soil data suggest conflicting advice for time-sensitive decisions (planting, harvest), the agent MUST prioritize weather-driven recommendations (as weather is more immediate and variable). The soil context MUST be noted transparently in the guidance rationale so the HITL reviewer can validate the recommendation.
 - **FR-002**: Guidance MUST be localized to the village's agro-ecological zone and primary crops.
 - **FR-003**: Each piece of guidance MUST include a rationale explaining why the recommendation is made, in plain language.
 - **FR-004**: The agent MUST support generating guidance for multiple crops per village when the village has more than one primary crop.
@@ -143,3 +144,9 @@ A village facilitator receives a consolidated view of all agronomic guidance iss
 - Soil data may not be available for all villages at launch; the agent degrades gracefully by using regional averages and disclosing the gap.
 - Government agricultural advisories are available in a structured or semi-structured format that can be ingested via S03.
 - "Locally understood units" are defined per region during deployment configuration (e.g., bigha, rai, hectare) and are not dynamically detected.
+
+## Clarifications
+
+### Session 2026-03-13
+
+- Q: How should the agent handle conflicting data signals (soil vs weather) for agronomic advice? → A: Prioritize weather for time-sensitive decisions (planting/harvest); note soil context transparently in rationale; HITL reviewer validates.

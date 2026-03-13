@@ -100,7 +100,7 @@ The operations team views a central dashboard showing the status of all deployed
 
 ### Edge Cases
 
-- What happens during onboarding if the village identity creation (S02) succeeds but the agent activation fails — is the village left in a partial state?
+- ~~What happens during onboarding if the village identity creation (S02) succeeds but the agent activation fails — is the village left in a partial state?~~ → Resolved: Village is marked "onboarding-incomplete" (non-operational); operator resumes from the failed step.
 - How does the system handle a village that has been onboarded but has no farmers registered yet?
 - What happens when a rollback is initiated while a village is mid-workflow (advisory in HITL review)?
 - How does the system handle updates to critical agents (e.g., Climate Risk) during an active weather event?
@@ -113,6 +113,7 @@ The operations team views a central dashboard showing the status of all deployed
 - **FR-001**: The system MUST provide a guided onboarding workflow that tracks completion of steps: village registration, agent activation, delivery channel configuration, and facilitator assignment.
 - **FR-002**: The system MUST run a readiness check before finalizing onboarding, verifying all prerequisites are met.
 - **FR-003**: Partially completed onboarding MUST be resumable — progress is saved between sessions.
+- **FR-003a**: When an onboarding step fails (e.g., agent activation fails after village registration succeeds), the village MUST be marked as "onboarding-incomplete" and remain non-operational (no advisories flow). The operator MUST be able to resume onboarding from the specific failed step without repeating completed steps.
 - **FR-004**: Onboarding completion MUST be logged with the onboarding operator, village, timestamp, and configuration summary.
 
 **Facilitator Tools**
@@ -163,3 +164,9 @@ The operations team views a central dashboard showing the status of all deployed
 - Canary deployments target 10% of villages by default; the percentage is configurable.
 - The deployment pipeline assumes container-based agent packaging (per S01 planning decisions); the exact mechanism is technology-agnostic in this spec.
 - Central monitoring dashboard is used by a small operations team (5–10 users); scaling for large ops teams is Phase 2.
+
+## Clarifications
+
+### Session 2026-03-13
+
+- Q: How should the system handle a partial onboarding failure? → A: Village is marked "onboarding-incomplete" and remains non-operational; operator resumes from the specific failed step.

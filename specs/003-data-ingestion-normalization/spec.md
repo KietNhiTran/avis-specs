@@ -98,9 +98,9 @@ A platform administrator needs to add a new data source (e.g., a new weather pro
 
 ### Edge Cases
 
-- What happens when a data source fundamentally changes its schema without warning (e.g., a weather API changes its response format)?
-- How does the system handle data sources that return data in local time zones with no timezone indicator?
-- What happens when two different sources provide conflicting data for the same geographic area and time window?
+- ~~What happens when a data source fundamentally changes its schema without warning (e.g., a weather API changes its response format)?~~ → Resolved: System attempts best-effort auto-adapt field mapping; successfully mapped records are published with a "schema-adapted" flag; ops team is alerted to update connector.
+- ~~How does the system handle data sources that return data in local time zones with no timezone indicator?~~ → Resolved: Configurable default timezone per source connector; converted to UTC during normalization.
+- ~~What happens when two different sources provide conflicting data for the same geographic area and time window?~~ → Resolved: All source records are kept and published with source tags; conflict resolution is deferred to S04 and downstream agents.
 - How does the system behave during extended outages of a critical data source (days, not minutes)?
 - What happens when the ingestion schedule overlaps with a still-running previous ingestion for the same source?
 
@@ -121,11 +121,13 @@ A platform administrator needs to add a new data source (e.g., a new weather pro
 
 **Normalization**
 - **FR-008**: Weather data MUST be normalized to standard units (Celsius for temperature, millimeters for rainfall, km/h for wind speed, percentage for humidity) with UTC timestamps and geographic coordinates.
+- **FR-008a**: When source data lacks timezone information, the system MUST apply a configurable default timezone per source connector and convert all timestamps to UTC during normalization.
 - **FR-009**: Market price data MUST be normalized with a standard commodity taxonomy, consistent currency representation, market location identifier, and timestamp.
 - **FR-010**: Satellite data MUST be normalized with geographic coordinates, observation date, indicator type, and spatial resolution.
 - **FR-011**: Soil data MUST be normalized with geographic coordinates, sampling date, and standard nutrient/salinity indicators.
 - **FR-012**: Government advisories MUST be normalized with advisory type, applicable region(s), effective dates, severity, and source attribution.
 - **FR-013**: All normalized datasets MUST include metadata: source attribution, ingestion timestamp, normalization version, and a unique record identifier.
+- **FR-013a**: When multiple sources provide data for the same geographic area and time window, all source records MUST be published with source provenance tags. The ingestion layer MUST NOT discard, merge, or select between conflicting sources — conflict resolution is deferred to the quality layer (S04) and downstream agents.
 
 **Raw Data Retention**
 - **FR-014**: Raw source data MUST be stored before normalization, enabling re-processing if normalization rules are updated.
@@ -133,6 +135,7 @@ A platform administrator needs to add a new data source (e.g., a new weather pro
 
 **Error Handling**
 - **FR-016**: When a source returns an error or times out, the system MUST retry according to a configurable retry policy (default: 3 retries with exponential backoff).
+- **FR-016a**: When a source's response schema does not match the expected format, the system MUST attempt best-effort field mapping to the new schema. Successfully mapped records are published with a "schema-adapted" flag. Unmappable fields are logged, and the operations team is alerted to update the connector configuration.
 - **FR-017**: Failed ingestions MUST NOT publish partial or corrupt data to downstream agents.
 - **FR-018**: Persistent source failures (exceeding the retry limit) MUST raise an alert visible to the operations team.
 
@@ -167,3 +170,11 @@ A platform administrator needs to add a new data source (e.g., a new weather pro
 - Satellite data sources provide pre-processed indicators (e.g., NDVI), not raw imagery. Raw image processing is out of scope for Phase 1.
 - Government advisories may be semi-structured (PDF, HTML, bulletin text); a basic text extraction and structuring pipeline is in scope, but advanced NLP is not required in Phase 1.
 - Geographic coordinate systems are standardized to WGS84 (latitude/longitude); coordinate system conversion from source-specific formats is in scope.
+
+## Clarifications
+
+### Session 2026-03-13
+
+- Q: How should the system handle conflicting data from multiple sources for the same area/time? → A: Keep all sources with source provenance tags; let S04 quality layer and downstream agents handle conflict resolution.
+- Q: How should the system handle unexpected source schema changes? → A: Auto-adapt — attempt best-effort field mapping to the new schema; publish with "schema-adapted" flag; alert ops team for connector update.
+- Q: How should the system handle source data with no timezone information? → A: Configurable default timezone per source connector; convert to UTC during normalization.

@@ -83,7 +83,7 @@ An insurer or financial institution partner receives anonymized, aggregated regi
 
 - What happens when a farmer's village has high climate risk but strong preparedness — does the summary reflect the net improved position?
 - How does the system handle villages where income stability indicators are unavailable?
-- What happens when a farmer begins to follow preparedness guidance — is there a way to track progress or update their readiness posture?
+- ~~What happens when a farmer begins to follow preparedness guidance — is there a way to track progress or update their readiness posture?~~ → Resolved: Phase 1 generates static snapshots only; progress tracking deferred to Phase 2.
 - How does the system ensure that readiness summaries are not misinterpreted as credit ratings or insurance eligibility determinations?
 - What happens when financial partners request more granular data than the system is designed to share?
 
@@ -93,6 +93,7 @@ An insurer or financial institution partner receives anonymized, aggregated regi
 
 **Readiness Assessment**
 - **FR-001**: The agent MUST generate village-level risk and readiness summaries using climate risk data (from S08) and income stability indicators.
+- **FR-001a**: Readiness summaries in Phase 1 are static point-in-time snapshots, regenerated each assessment cycle with the latest available data. The system does not track individual farmer preparedness progress over time. Progress tracking is deferred to Phase 2.
 - **FR-002**: Risk exposure MUST be categorized as high, moderate, or low based on the village's climate risk profile.
 - **FR-003**: Readiness summaries MUST NOT include credit scores, credit ratings, insurance eligibility determinations, or any language that could be construed as a financial assessment.
 - **FR-004**: When climate risk data or income indicators are unavailable, the agent MUST generate a general awareness summary and disclose the data gaps.
@@ -144,3 +145,9 @@ An insurer or financial institution partner receives anonymized, aggregated regi
 - "Anonymized regional aggregates" means data is aggregated across a minimum number of villages (configurable, default: 10) before sharing with partners, to prevent re-identification.
 - Financial partner engagement in Phase 1 is limited to demonstrating data availability; no data-sharing agreements or live integrations with financial platforms are in scope.
 - The system explicitly does NOT function as a credit bureau, insurance underwriter, or financial advisor — all outputs are educational and informational.
+
+## Clarifications
+
+### Session 2026-03-13
+
+- Q: Should the system track farmer preparedness progress over time? → A: No — Phase 1 generates static point-in-time snapshots, regenerated each cycle with latest data. Progress tracking deferred to Phase 2.

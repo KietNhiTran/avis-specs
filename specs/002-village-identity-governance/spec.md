@@ -102,9 +102,9 @@ AVIS operates across multiple Asian countries, each with different data sovereig
 
 ### Edge Cases
 
-- What happens when a farmer moves from one village to another — is their historical data migrated or retained at the original village?
-- How does the system handle a cooperative that spans villages in different countries with conflicting sovereignty rules?
-- What happens when a village is deactivated — is its data archived, deleted, or frozen?
+- ~~What happens when a farmer moves from one village to another — is their historical data migrated or retained at the original village?~~ → Resolved: Data stays at original village; farmer re-registers in the new village with a fresh record.
+- ~~How does the system handle a cooperative that spans villages in different countries with conflicting sovereignty rules?~~ → Resolved: Not applicable — cooperatives operate within a single country boundary.
+- ~~What happens when a village is deactivated — is its data archived, deleted, or frozen?~~ → Resolved: Data is frozen (read-only), retained indefinitely for audit and lineage queries. No new writes.
 - How does the system behave when sovereignty rules conflict with a regional aggregation request?
 - What happens when an administrator attempts to assign a role that does not exist in the system?
 
@@ -114,14 +114,16 @@ AVIS operates across multiple Asian countries, each with different data sovereig
 
 **Village Identity**
 - **FR-001**: The platform MUST maintain a village registry where each village has a unique identifier, name, geographic location, region, associated crops, active languages, and governance structure.
-- **FR-002**: Villages MUST support lifecycle states: active, suspended, and archived.
+- **FR-002**: Villages MUST support lifecycle states: active (fully operational), suspended (temporarily inactive, no new data/advisories but data is retained and editable), and archived (read-only, all data frozen, no new writes, retained indefinitely for audit and lineage).
 - **FR-003**: Village profile updates MUST be recorded in an audit log with actor identity, timestamp, old value, and new value.
 - **FR-004**: The platform MUST support querying villages by region, country, or status.
 
 **Farmer & Cooperative Identity**
 - **FR-005**: Farmers MUST be registered under a village with a unique platform-assigned ID, name, role (individual farmer, lead farmer, facilitator), crops grown, and language preference.
+- **FR-005a**: The platform MUST use phone number (when available) as a deduplication key to detect potential duplicate farmer registrations. Potential duplicates MUST be flagged for facilitator review but MUST NOT block registration.
 - **FR-006**: Cooperatives MUST be registered with a unique ID, name, member count, and associations to one or more villages.
 - **FR-007**: The platform MUST support querying all farmers or cooperatives associated with a given village.
+- **FR-007a**: When a farmer moves to a different village, a new farmer record MUST be created in the destination village. Historical data MUST remain with the originating village and is not migrated or copied, respecting village-level data ownership.
 
 **Role-Based Access Control**
 - **FR-008**: The platform MUST define and enforce the following access roles: farmer, cooperative administrator, village facilitator, government stakeholder, exporter/trader, platform administrator.
@@ -132,6 +134,7 @@ AVIS operates across multiple Asian countries, each with different data sovereig
 **Data Ownership & Provenance**
 - **FR-012**: All locally generated data MUST be tagged with the originating village ID, data producer identity, and timestamp at the point of creation.
 - **FR-013**: Raw village-level data MUST NOT be exposed to stakeholders outside the village's governance scope without explicit aggregation.
+- **FR-013a**: External-facing aggregated views (regional, market) MUST NOT be generated unless the aggregation includes data from a minimum of 5 villages, to ensure meaningful anonymity.
 - **FR-014**: The platform MUST maintain a data access audit log recording: requestor, requested data scope, timestamp, and access decision (granted/denied).
 
 **Data Sovereignty**
@@ -168,3 +171,14 @@ AVIS operates across multiple Asian countries, each with different data sovereig
 - Data sovereignty rules are configured manually by platform administrators; automated compliance detection based on storage provider metadata is a Phase 2 enhancement.
 - The "individual farmer data" protection (FR-010) applies to queryable data; anonymized and aggregated statistical outputs are not considered individual data.
 - Village geographic location is captured as coordinates and administrative region name; GIS polygon boundaries are not required in Phase 1.
+- Cooperatives operate within a single country boundary; cross-country cooperatives are not a supported scenario.
+
+## Clarifications
+
+### Session 2026-03-13
+
+- Q: What happens to a farmer's data when they move to a different village? → A: Data stays at the original village (respects village data ownership); farmer re-registers in the new village with a new record.
+- Q: What happens to a village's data when it is archived? → A: Data is frozen (read-only), retained indefinitely for audit and lineage queries. No new writes or advisories.
+- Q: Do cooperatives span multiple countries? → A: No — cooperatives operate within a single country boundary. Cross-country sovereignty conflicts are not applicable.
+- Q: How should the platform prevent duplicate farmer registrations? → A: Use phone number (when available) as a deduplication key; flag potential duplicates for facilitator review but don't block registration.
+- Q: What is the minimum aggregation threshold for external data views? → A: Minimum 5 villages before data can be aggregated for external stakeholders (government, traders), ensuring meaningful anonymity.

@@ -84,9 +84,9 @@ Before an advisory or data output is delivered, the orchestrator applies role-ba
 
 ### Edge Cases
 
-- What happens when a HITL reviewer is unavailable for an extended period and no secondary reviewer is configured?
+- ~~What happens when a HITL reviewer is unavailable for an extended period and no secondary reviewer is configured?~~ → Resolved: Advisory is held indefinitely; alert escalated to ops team. No advisory ever bypasses human review.
 - How does the system handle a workflow where two steps could logically run in parallel — does Phase 1 support parallel steps?
-- What happens when a workflow is triggered while a previous instance for the same village/data type is still running?
+- ~~What happens when a workflow is triggered while a previous instance for the same village/data type is still running?~~ → Resolved: New trigger is queued and processed after the current workflow completes.
 - How does the system behave when the orchestrator itself restarts mid-workflow?
 
 ## Requirements *(mandatory)*
@@ -99,6 +99,7 @@ Before an advisory or data output is delivered, the orchestrator applies role-ba
 - **FR-003**: The orchestrator MUST track workflow execution state: pending, running, waiting-for-review, completed, failed.
 - **FR-004**: When an agent step fails, the orchestrator MUST halt the workflow, log the failure context, and raise an alert.
 - **FR-005**: The orchestrator MUST support concurrent execution of multiple independent workflows (e.g., different villages, different data types).
+- **FR-005a**: When a workflow is triggered while a previous instance for the same village and data type is still running, the new trigger MUST be queued and processed after the current workflow completes. Concurrent duplicate workflows for the same village/data type MUST NOT run in parallel.
 - **FR-006**: In-progress workflows MUST be recoverable after an orchestrator restart — state must not be lost.
 
 **Human-in-the-Loop**
@@ -107,6 +108,7 @@ Before an advisory or data output is delivered, the orchestrator applies role-ba
 - **FR-009**: The review queue MUST present: advisory content, source data quality flags, originating agent, target audience, and workflow context.
 - **FR-010**: Reviewers MUST be able to approve (resume workflow) or reject (halt workflow with feedback).
 - **FR-011**: Unapproved advisories that exceed a configurable timeout MUST be escalated to a secondary reviewer with an alert.
+- **FR-011a**: When no secondary reviewer is configured or available, the advisory MUST remain queued indefinitely (never auto-approved or auto-rejected). The system MUST escalate an alert to the operations team for manual resolution. No advisory bypasses human review.
 - **FR-012**: All review decisions (approve/reject, reviewer identity, timestamp, feedback) MUST be logged.
 
 **Workflow Configuration**
@@ -148,3 +150,10 @@ Before an advisory or data output is delivered, the orchestrator applies role-ba
 - Role-based filtering rules re-use the access role definitions from S02 — no separate role system is created.
 - Workflow definitions are expected to be relatively simple in Phase 1 (3–5 steps); complex branching/conditional workflows are Phase 2.
 - The orchestrator relies on S01's messaging layer for inter-agent communication — it does not implement its own transport.
+
+## Clarifications
+
+### Session 2026-03-13
+
+- Q: How should the orchestrator handle a new workflow trigger when a previous instance for the same village/data type is still running? → A: Queue the new trigger; process after the current workflow completes. No concurrent duplicates.
+- Q: What happens when no HITL reviewer is available and the review timeout expires? → A: Advisory is held indefinitely; alert escalated to ops team. No advisory ever bypasses human review (Constitution Principle III).

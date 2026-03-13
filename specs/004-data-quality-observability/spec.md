@@ -82,9 +82,9 @@ When a farmer or facilitator questions an advisory (e.g., "Why did the system sa
 
 ### Edge Cases
 
-- What happens when the quality assessment service itself is unavailable — should data flow through without flags or be held?
+- ~~What happens when the quality assessment service itself is unavailable — should data flow through without flags or be held?~~ → Resolved: Data passes through with an explicit "quality-unassessed" flag; downstream agents decide their own tolerance.
 - How does the system handle a source that consistently produces borderline values (just within range) that accumulate into a misleading trend?
-- What happens when expected ranges have not been configured for a new data type or region?
+- ~~What happens when expected ranges have not been configured for a new data type or region?~~ → Resolved: Anomaly detection is skipped; data is flagged with "no-thresholds-configured" and ops is alerted.
 - How does the system behave when an anomaly is detected in a critical field (e.g., flood warning threshold) vs. a non-critical field?
 
 ## Requirements *(mandatory)*
@@ -93,12 +93,14 @@ When a farmer or facilitator questions an advisory (e.g., "Why did the system sa
 
 **Quality Flags**
 - **FR-001**: Every normalized dataset MUST be assessed for quality before being published to downstream agents.
+- **FR-001a**: When the quality assessment service is unavailable, data MUST still be published to downstream agents with an explicit "quality-unassessed" flag, allowing each consuming agent to decide its own tolerance for unassessed data.
 - **FR-002**: Quality assessment MUST produce flags for: completeness (percentage of expected fields present), freshness (age relative to a configurable threshold), and anomaly status.
 - **FR-003**: Quality flags MUST be attached to the dataset as metadata and travel with it through the messaging layer.
 - **FR-004**: Freshness thresholds MUST be configurable per data type (e.g., weather data: 1 hour, market prices: 4 hours, soil data: 7 days).
 
 **Anomaly Detection**
 - **FR-005**: The system MUST detect numeric values outside configurable expected ranges per data type, field, and region.
+- **FR-005a**: When expected ranges are not configured for a data type, field, or region, anomaly detection MUST be skipped for that data. The record MUST be flagged with "no-thresholds-configured" and an alert MUST be raised for the operations team to configure thresholds.
 - **FR-006**: The system MUST detect price anomalies by comparing against a configurable multiplier of the recent historical average for the same commodity and market.
 - **FR-007**: Anomaly flags MUST include: field name, observed value, expected range, and severity (warning or critical).
 - **FR-008**: Anomaly detection thresholds MUST be configurable by the operations team without code changes.
@@ -140,3 +142,10 @@ When a farmer or facilitator questions an advisory (e.g., "Why did the system sa
 - Anomaly detection in Phase 1 uses range-based and ratio-based methods; machine-learning-based anomaly detection is a Phase 2 enhancement.
 - Data lineage storage grows with data volume; retention policy for lineage records matches the raw data retention period (default: 90 days per S03).
 - The quality assessment runs synchronously in the data pipeline (after normalization, before publishing); asynchronous quality assessment is not required for Phase 1 throughput.
+
+## Clarifications
+
+### Session 2026-03-13
+
+- Q: What should happen when the quality assessment service is unavailable? → A: Data passes through with an explicit "quality-unassessed" flag; downstream agents decide their own tolerance for unassessed data.
+- Q: What should happen when anomaly thresholds are not configured for a data type or region? → A: Skip anomaly detection; flag data with "no-thresholds-configured" and alert ops team to configure thresholds.
