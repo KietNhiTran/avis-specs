@@ -1,0 +1,29 @@
+{
+  "servers": {
+    "Azure": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@azure/mcp@latest",
+        "server",
+        "start"
+       ],
+      "tools": ["*"]
+     },
+
+    "fabric-mcp-server": {
+        "type": "stdio",
+        "command": "npx",
+        "args": [
+            "-y",
+            "@microsoft/fabric-mcp@latest",
+            "server",
+            "start",
+            "--mode",
+            "all"
+            ],
+        "tools": ["*"]
+    }
+  }
+}

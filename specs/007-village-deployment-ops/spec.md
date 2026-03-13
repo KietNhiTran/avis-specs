@@ -162,7 +162,7 @@ The operations team views a central dashboard showing the status of all deployed
 - Facilitators access the status view through a web interface on a shared device; a native app is Phase 2.
 - Offline advisory caching stores the last 50 advisories per village by default; storage limits are configurable.
 - Canary deployments target 10% of villages by default; the percentage is configurable.
-- The deployment pipeline assumes container-based agent packaging (per S01 planning decisions); the exact mechanism is technology-agnostic in this spec.
+- The deployment pipeline assumes container-based agent packaging (per S01 planning decisions) hosted on Azure per Constitution Principle VIII (Azure-First Platform Strategy). Specific Azure services for deployment pipeline, container hosting, and offline caching will be selected during planning, preferring managed PaaS over self-managed alternatives.
 - Central monitoring dashboard is used by a small operations team (5–10 users); scaling for large ops teams is Phase 2.
 
 ## Clarifications
