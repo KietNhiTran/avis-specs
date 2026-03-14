@@ -1,0 +1,975 @@
+openapi: "3.1.0"
+info:
+  title: AVIS Agent Registry API
+  description: |
+    A2A-compliant REST API for the AVIS platform agent registry.
+    
+    Agents register their Agent Cards here, enabling runtime discovery 
+    of capabilities, data contracts, and topic authorizations by other 
+    agents and the orchestration layer (FR-001, FR-002).
+
+    **Authentication**: All endpoints require a valid Microsoft Entra ID 
+    Bearer token obtained via managed identity or client credentials flow.
+    
+    **Base URL**: Served by the `registry-api` Container App in the AVIS 
+    Azure Container Apps environment.
+    
+    **A2A Compatibility**: Conforms to A2A protocol v0.2.x agent discovery 
+    patterns. AgentCard schema defined in `agent-card.schema.json`.
+  version: "1.0.0"
+  contact:
+    name: AVIS Asia Platform Team
+    url: https://avis.asia
+
+servers:
+  - url: https://registry-api.internal.azurecontainerapps.io
+    description: Platform-internal registry (Azure Container Apps)
+  - url: https://registry-api.{environment}.azurecontainerapps.io
+    description: Environment-specific registry
+    variables:
+      environment:
+        default: dev
+        enum: [dev, staging, prod]
+
+security:
+  - entraId: []
+
+tags:
+  - name: agents
+    description: Agent lifecycle management — registration, discovery, deregistration
+  - name: agent-cards
+    description: A2A Agent Card retrieval — capability and contract discovery
+  - name: topics
+    description: Topic configuration management
+  - name: health
+    description: Platform health and agent status endpoints
+
+paths:
+
+  # ─────────────────────────────────────────────────────────────────
+  # Agent Registration & Lifecycle
+  # ─────────────────────────────────────────────────────────────────
+
+  /agents:
+    get:
+      operationId: listAgents
+      tags: [agents]
+      summary: List all registered agents
+      description: |
+        Returns a paginated list of all agents registered with the platform.
+        Supports filtering by state and capability tags.
+        Used by the orchestration layer and monitoring dashboards.
+      parameters:
+        - name: state
+          in: query
+          required: false
+          description: Filter by agent lifecycle state
+          schema:
+            $ref: "#/components/schemas/AgentState"
+        - name: tags
+          in: query
+          required: false
+          description: Filter by skill tags (comma-separated). Returns agents with at least one matching tag.
+          schema:
+            type: string
+            example: "climate,risk"
+        - name: pageToken
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Continuation token for pagination (from previous response's `nextPageToken`)
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        "200":
+          description: Paginated list of agents
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentListResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+    post:
+      operationId: registerAgent
+      tags: [agents]
+      summary: Register a new agent
+      description: |
+        Registers a new agent with the platform. The request body must include
+        the agent's metadata and a valid A2A Agent Card. The platform validates
+        the Agent Card schema and data contract compatibility before accepting
+        the registration (FR-001, FR-002).
+        
+        On success, the platform allocates a Container App for the agent and
+        transitions it to `starting` state (FR-003).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterAgentRequest"
+      responses:
+        "201":
+          description: Agent registered successfully
+          headers:
+            Location:
+              description: URL of the newly registered agent resource
+              schema:
+                type: string
+                format: uri
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Agent"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          description: Agent with this ID already exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "422":
+          description: Agent Card validation failed (schema incompatibility or invalid contract)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationProblemDetails"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /agents/{agentId}:
+    parameters:
+      - $ref: "#/components/parameters/AgentIdParam"
+
+    get:
+      operationId: getAgent
+      tags: [agents]
+      summary: Get agent details
+      description: Returns full details for a specific registered agent, including current lifecycle state and resource allocation.
+      responses:
+        "200":
+          description: Agent details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Agent"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+    patch:
+      operationId: updateAgent
+      tags: [agents]
+      summary: Update agent version or Agent Card
+      description: |
+        Updates an existing agent's version and/or Agent Card. Used for rolling
+        agent updates without platform restart (FR-004). The platform validates
+        the new Agent Card for schema compatibility before applying the update.
+        State transitions from `active` to `starting` during update.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateAgentRequest"
+      responses:
+        "200":
+          description: Agent updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Agent"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          description: Updated Agent Card failed schema validation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationProblemDetails"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+    delete:
+      operationId: deregisterAgent
+      tags: [agents]
+      summary: Deregister and remove an agent
+      description: |
+        Deregisters the agent from the platform. Transitions to `stopped` state,
+        removes the Container App, and revokes topic authorizations (FR-004).
+        In-flight messages from this agent are not affected.
+      responses:
+        "204":
+          description: Agent deregistered successfully
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: Agent cannot be deregistered in its current state (e.g., processing critical workflow)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /agents/{agentId}/state:
+    parameters:
+      - $ref: "#/components/parameters/AgentIdParam"
+
+    put:
+      operationId: updateAgentState
+      tags: [agents]
+      summary: Transition agent lifecycle state
+      description: |
+        Manually triggers an agent lifecycle state transition (e.g., admin restart
+        after error, or platform-internal health probe state updates).
+        Valid transitions are enforced by the state machine defined in data-model.md.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AgentStateTransitionRequest"
+      responses:
+        "200":
+          description: State transition applied
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Agent"
+        "400":
+          description: Invalid state transition
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  # ─────────────────────────────────────────────────────────────────
+  # A2A Agent Card Discovery
+  # ─────────────────────────────────────────────────────────────────
+
+  /agents/{agentId}/agent-card:
+    parameters:
+      - $ref: "#/components/parameters/AgentIdParam"
+
+    get:
+      operationId: getAgentCard
+      tags: [agent-cards]
+      summary: Retrieve an agent's A2A Agent Card
+      description: |
+        Returns the A2A Agent Card for the specified agent. Used by consuming 
+        agents to discover capabilities, data contracts, and topic authorizations
+        before establishing communication (FR-002, runtime contract discovery).
+      responses:
+        "200":
+          description: A2A Agent Card (conforms to agent-card.schema.json)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentCard"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /agent-cards:
+    get:
+      operationId: listAgentCards
+      tags: [agent-cards]
+      summary: Discover Agent Cards by capability tags
+      description: |
+        Returns Agent Cards for all active agents matching the specified capability
+        tags. The primary A2A discovery endpoint — used by agents and the
+        orchestration layer to find compatible partners at runtime (FR-002).
+      parameters:
+        - name: tags
+          in: query
+          required: false
+          description: Filter by skill tags (comma-separated). Returns cards with at least one matching skill tag.
+          schema:
+            type: string
+            example: "climate,advisory"
+        - name: state
+          in: query
+          required: false
+          description: Filter by agent state (default 'active' for discovery use cases)
+          schema:
+            $ref: "#/components/schemas/AgentState"
+          example: active
+      responses:
+        "200":
+          description: List of matching Agent Cards
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, total]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/AgentCard"
+                  total:
+                    type: integer
+                    description: Total number of matching cards
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  # ─────────────────────────────────────────────────────────────────
+  # Topic Configuration
+  # ─────────────────────────────────────────────────────────────────
+
+  /topics:
+    get:
+      operationId: listTopics
+      tags: [topics]
+      summary: List all configured topics
+      description: Returns all Service Bus topics configured on the platform with their retention, partitioning, and authorization settings.
+      responses:
+        "200":
+          description: List of topics
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Topic"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+    post:
+      operationId: createTopic
+      tags: [topics]
+      summary: Create a new topic
+      description: |
+        Creates a new Azure Service Bus topic with the specified configuration.
+        Requires platform-admin role. Agents must be authorized on topics via
+        their Agent Card registration (FR-018).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTopicRequest"
+      responses:
+        "201":
+          description: Topic created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Topic"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          description: Topic with this name already exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /topics/{topicName}:
+    parameters:
+      - name: topicName
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: "^[a-z][a-z0-9-]{0,49}$"
+
+    get:
+      operationId: getTopic
+      tags: [topics]
+      summary: Get topic details
+      responses:
+        "200":
+          description: Topic details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Topic"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  # ─────────────────────────────────────────────────────────────────
+  # Platform Health
+  # ─────────────────────────────────────────────────────────────────
+
+  /health:
+    get:
+      operationId: getPlatformHealth
+      tags: [health]
+      summary: Platform health summary
+      description: |
+        Returns aggregate health status for the platform — agent states, messaging 
+        layer status, and configuration store availability (FR-013).
+        Suitable for dashboard polling and external health checks.
+      security: []
+      responses:
+        "200":
+          description: Platform is healthy or degraded (details in body)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlatformHealthResponse"
+        "503":
+          description: Platform is in a critical failure state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlatformHealthResponse"
+
+  /health/agents/{agentId}:
+    parameters:
+      - $ref: "#/components/parameters/AgentIdParam"
+
+    get:
+      operationId: getAgentHealth
+      tags: [health]
+      summary: Get health status for a specific agent
+      description: Returns the current state, uptime, and resource utilization for a registered agent (FR-013).
+      responses:
+        "200":
+          description: Agent health details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentHealthResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+# ─────────────────────────────────────────────────────────────────
+# Components
+# ─────────────────────────────────────────────────────────────────
+
+components:
+
+  securitySchemes:
+    entraId:
+      type: oauth2
+      description: Microsoft Entra ID OAuth2. Use client credentials flow with managed identity for service-to-service calls.
+      flows:
+        clientCredentials:
+          tokenUrl: "https://login.microsoftonline.com/{tenant-id}/oauth2/v2.0/token"
+          scopes:
+            "https://avis.asia/registry/.default": "Full access to the Agent Registry API"
+
+  parameters:
+    AgentIdParam:
+      name: agentId
+      in: path
+      required: true
+      description: Agent unique identifier (UUID v4)
+      schema:
+        type: string
+        format: uuid
+
+  responses:
+    BadRequest:
+      description: Invalid request parameters or body
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    Unauthorized:
+      description: Missing or invalid Entra ID Bearer token
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    NotFound:
+      description: Requested resource not found
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    InternalError:
+      description: Unexpected platform error
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+
+  schemas:
+
+    AgentState:
+      type: string
+      enum: [registered, starting, active, inactive, error, stopped]
+      description: |
+        Agent lifecycle state:
+        - registered: Agent record created; Container App not yet provisioned
+        - starting: Container App being provisioned; health probe not yet passing
+        - active: Agent running and healthy
+        - inactive: Agent container running but messaging layer unavailable (FR-009b)
+        - error: Agent has crashed or health probe failed
+        - stopped: Agent intentionally deregistered (FR-004)
+
+    ResourceLimits:
+      type: object
+      required: [cpu, memoryGiB]
+      properties:
+        cpu:
+          type: number
+          minimum: 0.25
+          maximum: 4.0
+          description: CPU cores allocated to this agent's Container App replica
+        memoryGiB:
+          type: number
+          minimum: 0.5
+          maximum: 8.0
+          description: Memory GiB allocated to this agent's Container App replica
+      additionalProperties: false
+
+    Agent:
+      type: object
+      required:
+        - agentId
+        - name
+        - version
+        - state
+        - containerImageUri
+        - resourceLimits
+        - registeredAt
+        - updatedAt
+        - authorizedTopics
+      properties:
+        agentId:
+          type: string
+          format: uuid
+          description: Globally unique agent identifier (UUID v4)
+        name:
+          type: string
+          maxLength: 100
+          description: Human-readable agent name
+        version:
+          type: string
+          pattern: "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*).*$"
+          description: Agent image version (semver)
+        state:
+          $ref: "#/components/schemas/AgentState"
+        containerImageUri:
+          type: string
+          format: uri
+          description: Full ACR image reference (e.g., 'avisacr.azurecr.io/climate-agent:1.2.0')
+        resourceLimits:
+          $ref: "#/components/schemas/ResourceLimits"
+        registeredAt:
+          type: string
+          format: date-time
+          description: UTC timestamp of first registration (immutable)
+        updatedAt:
+          type: string
+          format: date-time
+          description: UTC timestamp of last state change
+        authorizedTopics:
+          type: array
+          minItems: 1
+          items:
+            type: string
+          description: Topic names this agent is authorized to publish/subscribe
+        containerAppUrl:
+          type: string
+          format: uri
+          description: Azure Container Apps FQDN for this agent (populated after provisioning)
+      additionalProperties: false
+
+    RegisterAgentRequest:
+      type: object
+      required:
+        - name
+        - version
+        - containerImageUri
+        - resourceLimits
+        - agentCard
+      properties:
+        name:
+          type: string
+          maxLength: 100
+        version:
+          type: string
+          pattern: "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*).*$"
+        containerImageUri:
+          type: string
+          format: uri
+        resourceLimits:
+          $ref: "#/components/schemas/ResourceLimits"
+        agentCard:
+          $ref: "#/components/schemas/AgentCard"
+      additionalProperties: false
+
+    UpdateAgentRequest:
+      type: object
+      properties:
+        version:
+          type: string
+          pattern: "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*).*$"
+        containerImageUri:
+          type: string
+          format: uri
+        resourceLimits:
+          $ref: "#/components/schemas/ResourceLimits"
+        agentCard:
+          $ref: "#/components/schemas/AgentCard"
+      additionalProperties: false
+
+    AgentStateTransitionRequest:
+      type: object
+      required: [targetState]
+      properties:
+        targetState:
+          $ref: "#/components/schemas/AgentState"
+        reason:
+          type: string
+          maxLength: 500
+          description: Optional human-readable reason for the manual state transition
+      additionalProperties: false
+
+    AgentCard:
+      type: object
+      description: "A2A protocol v0.2.x Agent Card. Full schema: contracts/agent-card.schema.json"
+      required:
+        - name
+        - description
+        - version
+        - provider
+        - supportedInterfaces
+        - skills
+        - securitySchemes
+        - securityRequirements
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        version:
+          type: string
+        provider:
+          type: object
+          required: [organization]
+          properties:
+            organization:
+              type: string
+            url:
+              type: string
+              format: uri
+        supportedInterfaces:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [protocol, baseUrl]
+            properties:
+              protocol:
+                type: string
+                enum: [http, grpc]
+              baseUrl:
+                type: string
+                format: uri
+              description:
+                type: string
+        capabilities:
+          type: object
+          properties:
+            streaming:
+              type: boolean
+              default: false
+            pushNotifications:
+              type: boolean
+              default: false
+        skills:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [id, name, description, tags]
+            properties:
+              id:
+                type: string
+              name:
+                type: string
+              description:
+                type: string
+              tags:
+                type: array
+                minItems: 1
+                items:
+                  type: string
+              inputSchema:
+                type: object
+              outputSchema:
+                type: object
+              publishedTopics:
+                type: array
+                items:
+                  type: string
+              subscribedTopics:
+                type: array
+                items:
+                  type: string
+        securitySchemes:
+          type: object
+          additionalProperties:
+            type: object
+        securityRequirements:
+          type: array
+          items:
+            type: object
+
+    Topic:
+      type: object
+      required:
+        - name
+        - retentionHours
+        - maxSizeMb
+        - alertThresholdPercent
+        - partitionCount
+        - createdAt
+      properties:
+        name:
+          type: string
+          pattern: "^[a-z][a-z0-9-]{0,49}$"
+        description:
+          type: string
+        retentionHours:
+          type: integer
+          minimum: 1
+          maximum: 168
+          default: 72
+        maxSizeMb:
+          type: integer
+          minimum: 1024
+          maximum: 81920
+        alertThresholdPercent:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 80
+        partitionCount:
+          type: integer
+          enum: [1, 16]
+        authorizedPublishers:
+          type: array
+          items:
+            type: string
+            format: uuid
+        authorizedSubscribers:
+          type: array
+          items:
+            type: string
+            format: uuid
+        createdAt:
+          type: string
+          format: date-time
+        currentUtilizationPercent:
+          type: number
+          minimum: 0
+          maximum: 100
+          description: Current queue utilization (populated in GET responses)
+      additionalProperties: false
+
+    CreateTopicRequest:
+      type: object
+      required: [name, retentionHours, maxSizeMb]
+      properties:
+        name:
+          type: string
+          pattern: "^[a-z][a-z0-9-]{0,49}$"
+        description:
+          type: string
+        retentionHours:
+          type: integer
+          minimum: 1
+          maximum: 168
+          default: 72
+        maxSizeMb:
+          type: integer
+          minimum: 1024
+          maximum: 81920
+        alertThresholdPercent:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 80
+        partitionCount:
+          type: integer
+          enum: [1, 16]
+          default: 1
+      additionalProperties: false
+
+    AgentListResponse:
+      type: object
+      required: [items, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Agent"
+        total:
+          type: integer
+          description: Total count of agents matching the filter
+        nextPageToken:
+          type: string
+          description: Continuation token for the next page; absent if this is the last page
+      additionalProperties: false
+
+    PlatformHealthResponse:
+      type: object
+      required: [status, timestamp, agents, messagingLayer, configStore]
+      properties:
+        status:
+          type: string
+          enum: [healthy, degraded, critical]
+          description: "healthy: all components up; degraded: non-critical component issue; critical: messaging or registry unavailable"
+        timestamp:
+          type: string
+          format: date-time
+        agents:
+          type: object
+          required: [total, byState]
+          properties:
+            total:
+              type: integer
+            byState:
+              type: object
+              additionalProperties:
+                type: integer
+              description: Count of agents per state (e.g., {"active": 8, "error": 1, "stopped": 1})
+        messagingLayer:
+          type: object
+          required: [status]
+          properties:
+            status:
+              type: string
+              enum: [available, unavailable, degraded]
+            serviceNamespace:
+              type: string
+        configStore:
+          type: object
+          required: [status]
+          properties:
+            status:
+              type: string
+              enum: [available, unavailable, degraded]
+      additionalProperties: false
+
+    AgentHealthResponse:
+      type: object
+      required: [agentId, state, uptimeSeconds, resourceUtilization]
+      properties:
+        agentId:
+          type: string
+          format: uuid
+        state:
+          $ref: "#/components/schemas/AgentState"
+        uptimeSeconds:
+          type: integer
+          minimum: 0
+          description: Seconds since the agent last transitioned to 'active' state
+        resourceUtilization:
+          type: object
+          required: [cpuPercent, memoryPercent]
+          properties:
+            cpuPercent:
+              type: number
+              minimum: 0
+              maximum: 100
+            memoryPercent:
+              type: number
+              minimum: 0
+              maximum: 100
+        lastStateChange:
+          type: string
+          format: date-time
+        lastError:
+          type: string
+          description: Most recent error message if state is 'error'
+      additionalProperties: false
+
+    ProblemDetails:
+      type: object
+      description: RFC 7807 Problem Details
+      required: [type, title, status]
+      properties:
+        type:
+          type: string
+          format: uri
+          default: "about:blank"
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+          format: uri
+        correlationId:
+          type: string
+          format: uuid
+          description: Request correlation ID for tracing in Log Analytics
+      additionalProperties: true
+
+    ValidationProblemDetails:
+      allOf:
+        - $ref: "#/components/schemas/ProblemDetails"
+        - type: object
+          properties:
+            errors:
+              type: object
+              additionalProperties:
+                type: array
+                items:
+                  type: string
+              description: Field-level validation errors (field path → list of error messages)

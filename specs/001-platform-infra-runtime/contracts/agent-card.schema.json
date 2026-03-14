@@ -1,0 +1,282 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://avis.asia/schemas/platform/agent-card/v1.0.0",
+  "title": "AVIS AgentCard",
+  "description": "A2A protocol v0.2.x Agent Card published by each AVIS agent to declare capabilities, skills, interfaces, and security requirements. Stored in the Agent Registry and served via the Registry API.",
+  "type": "object",
+  "required": [
+    "name",
+    "description",
+    "version",
+    "provider",
+    "supportedInterfaces",
+    "skills",
+    "securitySchemes",
+    "securityRequirements"
+  ],
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100,
+      "description": "Human-readable display name of the agent (e.g., 'Climate Risk Agent')."
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Plain-language description of the agent's role and capabilities."
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-((?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\\.(?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\\+([0-9a-zA-Z-]+(?:\\.[0-9a-zA-Z-]+)*))?$",
+      "description": "Agent version in semver format (e.g., '1.2.0'). Must match the registered Agent entity version."
+    },
+    "provider": {
+      "type": "object",
+      "required": ["organization"],
+      "properties": {
+        "organization": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Organization publishing this agent (e.g., 'AVIS Asia')."
+        },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "description": "Optional URL for the provider organization."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Provider / publisher metadata."
+    },
+    "supportedInterfaces": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/Interface"
+      },
+      "description": "One or more transport interfaces exposed by the agent. At least one HTTP interface is required."
+    },
+    "capabilities": {
+      "type": "object",
+      "properties": {
+        "streaming": {
+          "type": "boolean",
+          "default": false,
+          "description": "True if the agent supports Server-Sent Events (SSE) streaming responses."
+        },
+        "pushNotifications": {
+          "type": "boolean",
+          "default": false,
+          "description": "True if the agent supports push notification callbacks."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Optional capability flags for the agent."
+    },
+    "skills": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/Skill"
+      },
+      "description": "Array of skills (capabilities) this agent exposes. Each skill maps to a callable function or workflow step."
+    },
+    "securitySchemes": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "$ref": "#/$defs/SecurityScheme"
+      },
+      "description": "Named security scheme definitions (OpenAPI 3.1 pattern). Must include the platform Entra ID OAuth2 scheme."
+    },
+    "securityRequirements": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      },
+      "description": "Security requirements (OpenAPI 3.1 pattern) applying to this agent's interfaces. References names defined in securitySchemes."
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "Interface": {
+      "type": "object",
+      "required": ["protocol", "baseUrl"],
+      "properties": {
+        "protocol": {
+          "type": "string",
+          "enum": ["http", "grpc"],
+          "description": "Transport protocol for this interface."
+        },
+        "baseUrl": {
+          "type": "string",
+          "format": "uri",
+          "description": "Base URL of the agent's Container App endpoint for this interface (e.g., 'https://climate-agent.azurecontainerapps.io')."
+        },
+        "description": {
+          "type": "string",
+          "description": "Optional description of this interface."
+        }
+      },
+      "additionalProperties": false
+    },
+    "Skill": {
+      "type": "object",
+      "required": ["id", "name", "description", "tags"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Unique skill identifier within this agent card, kebab-case (e.g., 'analyze-crop-risk')."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Human-readable skill name."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Description of what this skill does."
+        },
+        "tags": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 50
+          },
+          "description": "Discovery tags for capability filtering in the registry (e.g., ['climate', 'risk', 'crop']). Required by A2A v0.2.x."
+        },
+        "inputSchema": {
+          "type": "object",
+          "description": "JSON Schema Draft 2020-12 definition of the skill's input payload. Must include '$id' with pattern 'https://avis.asia/schemas/{name}/v{semver}'.",
+          "properties": {
+            "$schema": {
+              "type": "string",
+              "const": "https://json-schema.org/draft/2020-12/schema"
+            },
+            "$id": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        },
+        "outputSchema": {
+          "type": "object",
+          "description": "JSON Schema Draft 2020-12 definition of the skill's output payload. Must include '$id' with pattern 'https://avis.asia/schemas/{name}/v{semver}'.",
+          "properties": {
+            "$schema": {
+              "type": "string",
+              "const": "https://json-schema.org/draft/2020-12/schema"
+            },
+            "$id": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        },
+        "publishedTopics": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Topic names this skill publishes output to on the Azure Service Bus messaging layer."
+        },
+        "subscribedTopics": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Topic names this skill subscribes to for input."
+        }
+      },
+      "additionalProperties": false
+    },
+    "SecurityScheme": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["oauth2", "http", "apiKey", "openIdConnect"],
+          "description": "OpenAPI 3.1 security scheme type."
+        },
+        "description": {
+          "type": "string"
+        },
+        "scheme": {
+          "type": "string",
+          "description": "For 'http' type: 'bearer', 'basic', etc."
+        },
+        "bearerFormat": {
+          "type": "string",
+          "description": "For 'http bearer': token format hint (e.g., 'JWT')."
+        },
+        "flows": {
+          "type": "object",
+          "description": "For 'oauth2' type: OAuth2 flow definitions."
+        },
+        "openIdConnectUrl": {
+          "type": "string",
+          "format": "uri",
+          "description": "For 'openIdConnect' type: OIDC discovery URL."
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "name": "Climate Risk Agent",
+      "description": "Analyses seasonal climate data and produces crop-level risk scores for AVIS villages.",
+      "version": "1.0.0",
+      "provider": {
+        "organization": "AVIS Asia"
+      },
+      "supportedInterfaces": [
+        {
+          "protocol": "http",
+          "baseUrl": "https://climate-risk-agent.internal.azurecontainerapps.io",
+          "description": "Primary HTTP interface"
+        }
+      ],
+      "capabilities": {
+        "streaming": false,
+        "pushNotifications": false
+      },
+      "skills": [
+        {
+          "id": "analyze-crop-risk",
+          "name": "Analyse Crop Risk",
+          "description": "Produces a crop risk score and advisory for a given village and crop type based on seasonal climate data.",
+          "tags": ["climate", "risk", "crop", "advisory"],
+          "publishedTopics": ["crop-risk-reports"],
+          "subscribedTopics": ["normalized-climate-data"]
+        }
+      ],
+      "securitySchemes": {
+        "entraId": {
+          "type": "oauth2",
+          "description": "Microsoft Entra ID OAuth2 with managed identity",
+          "flows": {
+            "clientCredentials": {
+              "tokenUrl": "https://login.microsoftonline.com/{tenant-id}/oauth2/v2.0/token",
+              "scopes": {
+                "https://servicebus.azure.net/.default": "Azure Service Bus access"
+              }
+            }
+          }
+        }
+      },
+      "securityRequirements": [
+        { "entraId": ["https://servicebus.azure.net/.default"] }
+      ]
+    }
+  ]
+}
