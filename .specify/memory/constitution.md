@@ -95,9 +95,14 @@
   MUST be reflected in climate and agronomic advisory logic.
 
 ### VIII. Azure and Microsoft ecosystem and services First Platform Strategy
-- All technical decisions MUST prefer Azure and Microsoft PaaS and SaaS
+- Generative and Agentic first design.
+- Consider Microsoft Foundry for model and agent hosting
+- Consider Agent Framework for agent implementation
+- Consider Microsoft Fabric as unified data platform
+- Consider M365, M365 copilot, copilot studio as collaboration tool and channels for delivery too.
+- All technical decisions MUST prefer Azure and Microsoft eco system serice, PaaS and SaaS
   services over IaaS or self-managed alternatives unless the
-  Azure service is deprecated, scheduled for retirement, or
+  intented service is deprecated, scheduled for retirement, or
   does not meet a functional requirement.
 - Solutions MUST minimize operational maintenance effort;
   managed services, serverless compute, and platform-managed
