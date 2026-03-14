@@ -96,6 +96,40 @@ A platform administrator needs to add a new data source (e.g., a new weather pro
 
 ---
 
+### User Story 6 — Real-Time Data Streams Are Ingested for Time-Sensitive Sources (Priority: P2)
+
+Certain data sources — such as market price tickers, weather station sensor networks, and emergency alert feeds — produce data continuously or at sub-minute frequencies. For these sources, waiting for the next scheduled poll introduces unacceptable latency. The system supports event-driven, streaming ingestion that processes data as it arrives, normalizes it through the same pipeline, and forwards it immediately to downstream agents and the quality layer (S04) for real-time assessment.
+
+**Why this priority**: Time-sensitive data like market prices and severe weather alerts lose value rapidly. Streaming ingestion ensures downstream agents (S08 Climate Risk, S10 Market Intelligence) can act on the freshest data available. However, Phase 1 can launch with scheduled ingestion alone; streaming enhances responsiveness.
+
+**Independent Test**: Configure a streaming market price source that pushes price updates every 5 seconds. Verify that each update is normalized and published to the platform within 10 seconds of receipt with correct schema and metadata.
+
+**Acceptance Scenarios**:
+
+1. **Given** a configured streaming data source, **When** the source pushes a new data record, **Then** the system receives, normalizes, and publishes the record without waiting for the next scheduled poll.
+2. **Given** a streaming source producing data at high frequency (e.g., every 5 seconds), **When** the system processes the stream, **Then** normalized datasets are published within 10 seconds of receipt for 99% of records.
+3. **Given** a streaming source that disconnects unexpectedly, **When** the disconnection is detected, **Then** the system attempts automatic reconnection according to the configured reconnection policy and logs the disconnection event.
+4. **Given** a burst of data from a streaming source that exceeds the processing rate, **When** the backpressure limit is approached, **Then** incoming data is buffered without loss up to the configured buffer limit, and an alert is raised if the buffer exceeds 80% capacity.
+5. **Given** streaming data, **When** it is published to the platform, **Then** it is also forwarded in real time to the quality layer (S04), enabling continuous adaptive observation rather than batch-only assessment.
+
+---
+
+### User Story 7 — Adaptive Observation Is Enabled for Streaming Data (Priority: P3)
+
+As data volume and source diversity grow, static condition-based monitoring (fixed thresholds for anomalies, fixed schedules for staleness) becomes insufficient. The ingestion layer supports continuous real-time forwarding of streaming data to the quality and observability layer (S04), enabling S04 to apply adaptive, pattern-aware observation — such as detecting trends, seasonality deviations, and correlation-based anomalies — rather than relying solely on pre-defined static rules.
+
+**Why this priority**: Adaptive observation improves data reliability over time by learning from patterns rather than relying on manually configured thresholds. However, it requires streaming ingestion (User Story 6) as a prerequisite and can be adopted incrementally.
+
+**Independent Test**: Configure a streaming weather source. Feed 1 week of simulated historical data followed by an anomalous pattern (e.g., sudden temperature swing outside seasonal norms but within configured static thresholds). Verify the system forwards data to S04 in real time and that S04 can flag the pattern-based anomaly (when adaptive detection is enabled in S04).
+
+**Acceptance Scenarios**:
+
+1. **Given** streaming data being ingested in real time, **When** the data is normalized, **Then** it is forwarded to S04 as a continuous stream (not only on scheduled batch boundaries).
+2. **Given** real-time data forwarding to S04, **When** the quality layer applies adaptive observation rules (e.g., trend detection, seasonality deviation), **Then** alerts can be raised within seconds of the anomalous data arriving, without waiting for the next batch assessment cycle.
+3. **Given** both streaming and scheduled data sources, **When** the quality layer receives data, **Then** it can apply the same adaptive observation logic regardless of the ingestion mode (streaming or scheduled).
+
+---
+
 ### Edge Cases
 
 - ~~What happens when a data source fundamentally changes its schema without warning (e.g., a weather API changes its response format)?~~ → Resolved: System attempts best-effort auto-adapt field mapping; successfully mapped records are published with a "schema-adapted" flag; ops team is alerted to update connector.
@@ -103,6 +137,9 @@ A platform administrator needs to add a new data source (e.g., a new weather pro
 - ~~What happens when two different sources provide conflicting data for the same geographic area and time window?~~ → Resolved: All source records are kept and published with source tags; conflict resolution is deferred to S04 and downstream agents.
 - How does the system behave during extended outages of a critical data source (days, not minutes)?
 - What happens when the ingestion schedule overlaps with a still-running previous ingestion for the same source?
+- What happens when a streaming source produces a data burst that exceeds the configured buffer capacity?
+- How does the system handle streaming sources that disconnect and reconnect frequently (flapping connections)?
+- How does the system transition a source from scheduled to streaming mode (or vice versa) without data loss or duplication?
 
 ## Requirements *(mandatory)*
 
@@ -143,13 +180,24 @@ A platform administrator needs to add a new data source (e.g., a new weather pro
 - **FR-019**: Normalized datasets MUST be published to the platform messaging layer (S01) using the standard message envelope with schema version and source metadata.
 - **FR-020**: Each data type (weather, prices, satellite, soil, advisories) MUST be published to a dedicated topic so downstream agents can subscribe selectively.
 
+**Streaming / Real-Time Ingestion**
+- **FR-021**: The system MUST support event-driven, streaming ingestion for data sources that push data continuously or at sub-minute frequencies, in addition to scheduled polling.
+- **FR-022**: Streaming source connectors MUST be configurable with: endpoint, connection protocol, reconnection policy (including maximum retries and backoff intervals), and field mapping to the standard schema.
+- **FR-023**: Data received via streaming MUST pass through the same normalization pipeline as scheduled data, producing normalized datasets with identical schema and metadata.
+- **FR-024**: Streaming ingestion MUST support backpressure — when downstream processing cannot keep up, the system MUST buffer incoming data without data loss up to a configurable buffer limit. An alert MUST be raised when buffer utilization exceeds 80%.
+- **FR-025**: Streaming ingestion MUST log per-source metrics compatible with pipeline monitoring (S04): records received, processing rate, buffer utilization, and connection status.
+- **FR-026**: The system MUST support real-time forwarding of streaming data to the quality and observability layer (S04) as a continuous data flow, enabling adaptive observation and time-sensitive alerting without waiting for batch cycles.
+- **FR-027**: Streaming source disconnections MUST be detected within 30 seconds, and automatic reconnection MUST be attempted according to the configured reconnection policy.
+- **FR-028**: The system MUST support configuring a source as either scheduled, streaming, or both (dual-mode), allowing a source to be polled on a schedule while also receiving real-time push updates. Deduplication MUST prevent the same record from being published twice when using dual-mode.
+
 ### Key Entities
 
-- **Data Source**: A configured external provider of raw data. Has a type (weather, price, satellite, soil, advisory), endpoint, credentials, ingestion schedule, field mapping, and status.
-- **Ingestion Run**: A single execution of data retrieval from a source. Has a source reference, start/end timestamps, record counts (retrieved, normalized, errored), and status (success, partial, failed).
-- **Raw Record**: The original data as retrieved from a source, stored before normalization. Includes source, retrieval timestamp, and raw payload.
-- **Normalized Dataset**: Processed data conforming to the standard schema for its type. Includes standard fields, metadata (source attribution, ingestion timestamp, normalization version), and a unique record ID.
-- **Source Connector Configuration**: The settings defining how to connect to and ingest from a data source: type, endpoint, credentials, schedule, field mapping, retry policy.
+- **Data Source**: A configured external provider of raw data. Has a type (weather, price, satellite, soil, advisory), endpoint, credentials, ingestion mode (scheduled, streaming, or dual-mode), ingestion schedule (for scheduled mode), reconnection policy (for streaming mode), field mapping, and status.
+- **Ingestion Run**: A single execution of data retrieval from a source (for scheduled ingestion). Has a source reference, start/end timestamps, record counts (retrieved, normalized, errored), and status (success, partial, failed).
+- **Streaming Session**: A continuous connection to a streaming data source. Has a source reference, connection start time, records received, processing rate, buffer utilization, connection status (connected, reconnecting, disconnected), and last record timestamp.
+- **Raw Record**: The original data as retrieved from a source, stored before normalization. Includes source, retrieval timestamp, ingestion mode (scheduled or streaming), and raw payload.
+- **Normalized Dataset**: Processed data conforming to the standard schema for its type. Includes standard fields, metadata (source attribution, ingestion timestamp, ingestion mode, normalization version), and a unique record ID.
+- **Source Connector Configuration**: The settings defining how to connect to and ingest from a data source: type, endpoint, credentials, ingestion mode, schedule (for scheduled), reconnection policy (for streaming), field mapping, retry policy, and buffer limit (for streaming).
 
 ## Success Criteria *(mandatory)*
 
@@ -162,6 +210,9 @@ A platform administrator needs to add a new data source (e.g., a new weather pro
 - **SC-005**: Raw data is retained and re-processable for at least 90 days.
 - **SC-006**: The system supports at least 20 concurrent source connectors without ingestion schedule delays.
 - **SC-007**: Operations team is alerted within 15 minutes of a persistent source failure.
+- **SC-008**: Streaming data is normalized and published to downstream agents within 10 seconds of receipt for 99% of records.
+- **SC-009**: Streaming source disconnections are detected and reconnection is attempted within 30 seconds.
+- **SC-010**: Streaming data is forwarded to the quality layer (S04) in real time, enabling adaptive observation alerts within 60 seconds of the anomalous data arriving.
 
 ## Assumptions
 
@@ -170,8 +221,16 @@ A platform administrator needs to add a new data source (e.g., a new weather pro
 - Satellite data sources provide pre-processed indicators (e.g., NDVI), not raw imagery. Raw image processing is out of scope for Phase 1.
 - Government advisories may be semi-structured (PDF, HTML, bulletin text); a basic text extraction and structuring pipeline is in scope, but advanced NLP is not required in Phase 1.
 - Geographic coordinate systems are standardized to WGS84 (latitude/longitude); coordinate system conversion from source-specific formats is in scope.
+- Phase 1 streaming ingestion targets market price tickers and weather station push feeds as the primary real-time sources. Additional streaming sources (e.g., IoT sensor networks, satellite downlink feeds) may be added in Phase 2.
+- Streaming connectors use common push protocols (e.g., WebSocket, server-sent events, message broker subscriptions); custom streaming adapters may be needed for some providers.
+- Real-time intelligent/adaptive observation (pattern-based anomaly detection, seasonality deviation, trend analysis) is the responsibility of the quality layer (S04); the ingestion layer (S03) is responsible for providing S04 with continuous real-time data flow to enable adaptive observation.
 
 ## Clarifications
+
+### Session 2026-03-14
+
+- Q (Issue #6 review): Should streaming real-time data observation be considered for data sources with frequently arriving data? → A: Yes. Added support for event-driven/streaming ingestion (FR-021 through FR-028) alongside scheduled polling. Sources can be configured as scheduled, streaming, or dual-mode.
+- Q (Issue #6 review): Should real-time intelligent observation be considered instead of static condition definitions? → A: Yes. The ingestion layer (S03) now supports real-time forwarding of streaming data to the quality layer (S04) as a continuous flow (FR-026), enabling S04 to apply adaptive, pattern-aware observation (trend detection, seasonality deviations, correlation-based anomalies) in addition to static threshold-based rules. The adaptive observation logic itself is S04's responsibility; S03 provides the real-time data pipeline to enable it.
 
 ### Session 2026-03-13
 
