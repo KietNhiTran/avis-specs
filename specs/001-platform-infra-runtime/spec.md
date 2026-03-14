@@ -140,15 +140,34 @@ The platform enforces baseline security for all communication and data at rest. 
 - **FR-016**: The platform MUST support configurable alerting rules that notify the operations team when metrics exceed defined thresholds.
 
 **Security**
-- **FR-017**: Agents MUST authenticate to the platform before being permitted to publish or consume messages.
-- **FR-018**: The platform MUST enforce topic-level authorization — agents can only access topics declared in their registration.
-- **FR-019**: All inter-agent messages MUST be encrypted in transit.
+- **FR-017**: Agents MUST authenticate to the platform using Azure Entra ID Managed Identity. System-assigned Managed Identity MUST be used for all Container Apps. No API keys, connection strings, or shared secrets are permitted in agent code or configuration files — all credentials MUST be obtained via Managed Identity at runtime.
+- **FR-017a**: Agent-to-agent authentication MUST use Entra ID OAuth 2.0 client credentials flow. Each agent's Managed Identity obtains tokens scoped to the target agent's audience.
+- **FR-018**: The platform MUST enforce topic-level authorization — agents can only access topics declared in their registration. Authorization MUST be enforced via Azure RBAC role assignments tied to each agent's Managed Identity.
+- **FR-019**: All inter-agent messages MUST be encrypted in transit using TLS 1.2 or higher. Container Apps internal communication MUST use mutual TLS (mTLS).
 - **FR-020**: All persisted data (messages, configuration, logs) MUST be encrypted at rest.
 - **FR-021**: Failed authentication and unauthorized access attempts MUST be logged as security events.
+- **FR-021a**: All secrets (third-party API keys, certificates, connection strings for external systems) MUST be stored in Azure Key Vault. Agents access Key Vault secrets via their Managed Identity with RBAC — no access policies based on shared keys.
+- **FR-021b**: The platform MUST enforce network isolation: all platform services (Service Bus, Key Vault, AI services, App Configuration, Fabric OneLake) MUST be deployed within a Virtual Network (VNet) and accessible only via Private Endpoints. Public network access to platform services MUST be disabled in production.
+- **FR-021c**: Azure AI Content Safety MUST be applied to filter AI agent input and output for harmful or inappropriate content.
 
 **Data Storage**
 - **FR-022**: The platform MUST provide a shared storage layer for normalized datasets produced and consumed by agents.
 - **FR-023**: Stored datasets MUST be versioned and associated with the producing agent and timestamp.
+
+**Reliability**
+- **FR-024**: Each agent MUST expose a health probe endpoint that returns the agent's readiness and liveness status. The platform MUST poll health probes at a configurable interval (default: 30 seconds) and transition unresponsive agents to error state.
+- **FR-025**: Inter-agent message delivery MUST use an exponential backoff retry policy with jitter: initial delay 1 second, maximum 3 retries, maximum delay 30 seconds. After all retries are exhausted, the message MUST be routed to a dead-letter queue.
+- **FR-026**: The platform MUST implement a circuit breaker for agent-to-agent synchronous calls: after 5 consecutive failures to a target agent, the circuit opens for a configurable cool-down period (default: 60 seconds). During cool-down, calls fail fast without attempting delivery. After cool-down, a single probe request tests recovery before closing the circuit.
+- **FR-027**: Azure Container Apps MUST be deployed with zone redundancy enabled to survive single availability zone failures.
+- **FR-028**: Azure Service Bus MUST be configured with a dead-letter queue for each topic subscription. Dead-lettered messages MUST be retained for a configurable period (default: 14 days) and monitored via alerting rules.
+- **FR-029**: The platform MUST define Recovery Point Objective (RPO) of less than 1 hour and Recovery Time Objective (RTO) of less than 15 minutes for single-region disaster recovery.
+
+**Operational Excellence**
+- **FR-030**: All platform infrastructure MUST be defined as Infrastructure as Code using Bicep modules. Each Azure resource type (Container Apps Environment, Service Bus, App Configuration, Fabric workspace, Monitor, ACR) MUST have a dedicated Bicep module.
+- **FR-031**: The platform MUST use GitHub Actions workflows for automated contract validation — all OpenAPI and JSON Schema definitions MUST be validated on every pull request.
+- **FR-032**: All agents and platform services MUST be instrumented with Application Insights for distributed tracing, using OpenTelemetry SDK and W3C traceparent propagation.
+- **FR-033**: All platform components MUST produce structured logs (JSON format) with correlation ID propagation across agent hops.
+- **FR-034**: The platform MUST define alerting rules for: agent health state changes, message queue depth exceeding thresholds, delivery failure rates, dead-letter queue growth, and resource utilization exceeding limits.
 
 ### Key Entities
 
