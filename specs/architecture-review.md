@@ -103,16 +103,16 @@ KEDA-based scaling, Service Bus load leveling, per-agent containers.
 
 ## 5. Priority Actions
 
-| # | Priority | Finding | Category |
-|---|----------|---------|----------|
-| 1 | 🔴 | Add Managed Identity specification | Security |
-| 2 | 🔴 | Add network isolation spec (VNet + Private Endpoints) | Security |
-| 3 | 🟡 | Update AgentCard schema (`security`, `signatures`, `preferredTransport`) | A2A |
-| 4 | 🟡 | Add `REJECTED` and `AUTH_REQUIRED` task states | A2A |
-| 5 | 🟡 | Add push notification config to message envelope | A2A |
-| 6 | 🟡 | Add Bicep IaC module specifications | Operations |
-| 7 | 🟡 | Define health probe, retry, circuit breaker specs | Reliability |
-| 8 | 🟡 | Specify Agent Framework + HandoffBuilder pattern | Architecture |
+| # | Priority | Finding | Category | Status |
+|---|----------|---------|----------|--------|
+| 1 | 🔴 | Add Managed Identity specification | Security | ✅ Done — FR-017 updated, FR-017a and FR-021a added to S01 spec |
+| 2 | 🔴 | Add network isolation spec (VNet + Private Endpoints) | Security | ✅ Done — FR-021b and FR-021c added to S01 spec |
+| 3 | 🟡 | Update AgentCard schema (`security`, `signatures`, `preferredTransport`) | A2A | ✅ Done — `securityRequirements` renamed to `security`, `signatures`, `preferredTransport`, `supportsAuthenticatedExtendedCard`, `capabilities` added to agent-card.schema.json and registry-api.yaml |
+| 4 | 🟡 | Add `REJECTED` and `AUTH_REQUIRED` task states | A2A | ✅ Done — All 9 A2A v1.0 task states added to message-envelope.schema.json |
+| 5 | 🟡 | Add push notification config to message envelope | A2A | ✅ Done — `pushNotificationConfig`, `parts[]`, `role`, `contextId` added to message-envelope.schema.json |
+| 6 | 🟡 | Add Bicep IaC module specifications | Operations | ✅ Done — FR-030 through FR-034 added to S01 spec |
+| 7 | 🟡 | Define health probe, retry, circuit breaker specs | Reliability | ✅ Done — FR-024 through FR-029 added to S01 spec; `/agents/{id}/health` endpoint added to registry-api.yaml |
+| 8 | 🟡 | Specify Agent Framework + HandoffBuilder pattern | Architecture | ✅ Done — FR-001a added to S05 spec; HandoffBuilder assumption documented |
 
 ## What's Working Well ✅
 

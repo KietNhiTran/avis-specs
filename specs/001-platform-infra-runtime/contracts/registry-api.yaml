@@ -199,18 +199,31 @@ paths:
         Returns the agent's registration metadata and its cached A2A v1.0
         Agent Card. For the live card directly from the agent, use
         `GET /registry/agents/{agentId}/card/refresh`.
+        Supports ETag-based conditional requests for optimistic concurrency.
       tags:
         - agents
+      parameters:
+        - name: If-None-Match
+          in: header
+          description: ETag value from a previous response. Returns 304 if unchanged.
+          schema:
+            type: string
       responses:
         "200":
           description: Agent details with resolved Agent Card
           headers:
             X-Correlation-Id:
               $ref: "#/components/headers/XCorrelationId"
+            ETag:
+              description: Entity tag for cache validation and optimistic concurrency
+              schema:
+                type: string
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/AgentDetail"
+        "304":
+          description: Agent not modified (ETag match)
         "401":
           $ref: "#/components/responses/Unauthorized"
         "404":
@@ -370,6 +383,88 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblemDetails"
 
+  /registry/agents/{agentId}/card:
+    parameters:
+      - name: agentId
+        in: path
+        required: true
+        description: Agent UUID v4 identifier
+        schema:
+          type: string
+          format: uuid
+
+    get:
+      operationId: getAgentCard
+      summary: Get cached Agent Card for a specific agent
+      description: |
+        Returns the registry-cached A2A v1.0 Agent Card for the specified
+        agent. This is the cached version — for a live refresh, use
+        `POST /registry/agents/{agentId}/card/refresh`.
+        Supports ETag-based conditional requests for cache optimization.
+      tags:
+        - agents
+      parameters:
+        - name: If-None-Match
+          in: header
+          description: ETag value from a previous response. If the card has not changed, returns 304.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Agent Card (A2A v1.0)
+          headers:
+            X-Correlation-Id:
+              $ref: "#/components/headers/XCorrelationId"
+            ETag:
+              description: Entity tag for cache validation
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentCard"
+        "304":
+          description: Agent Card not modified (ETag match)
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /registry/agents/{agentId}/health:
+    parameters:
+      - name: agentId
+        in: path
+        required: true
+        description: Agent UUID v4 identifier
+        schema:
+          type: string
+          format: uuid
+
+    get:
+      operationId: getAgentHealth
+      summary: Get health status for a specific agent
+      description: |
+        Returns the health status of the specified agent including
+        liveness/readiness state, last heartbeat time, resource utilization,
+        and any active alerts. Used by the operations dashboard and
+        monitoring tooling to check individual agent health.
+      tags:
+        - health
+      responses:
+        "200":
+          description: Agent health status
+          headers:
+            X-Correlation-Id:
+              $ref: "#/components/headers/XCorrelationId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentHealth"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
   # ── Health ───────────────────────────────────────────────────────────────
   /health:
     get:
@@ -431,8 +526,9 @@ components:
         - description
         - supportedInterfaces
         - skills
+        - capabilities
         - securitySchemes
-        - securityRequirements
+        - security
       properties:
         protocolVersion:
           type: string
@@ -465,6 +561,11 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/AgentSkill"
+        capabilities:
+          $ref: "#/components/schemas/AgentCapabilities"
+          description: |
+            REQUIRED. Agent capabilities including push notifications and
+            streaming support.
         securitySchemes:
           type: object
           description: |
@@ -472,15 +573,35 @@ components:
             Security Scheme model. NOT `authentication`.
           additionalProperties:
             $ref: "#/components/schemas/SecuritySchemeDefinition"
-        securityRequirements:
+        security:
           type: array
-          description: Which security schemes callers must satisfy.
+          description: |
+            Which security schemes callers must satisfy. Renamed from
+            'securityRequirements' in A2A v1.0 to align with OpenAPI 3.x.
           items:
             type: object
             additionalProperties:
               type: array
               items:
                 type: string
+        signatures:
+          type: array
+          description: |
+            Optional. Cryptographic signatures for card integrity verification.
+          items:
+            $ref: "#/components/schemas/AgentCardSignature"
+        preferredTransport:
+          type: string
+          default: JSONRPC
+          description: |
+            Preferred transport protocol. Defaults to 'JSONRPC'.
+            REST for control plane, JSON-RPC for A2A data plane.
+        supportsAuthenticatedExtendedCard:
+          type: boolean
+          default: false
+          description: |
+            When true, the agent serves an extended card with private
+            skills to authenticated callers.
 
     AgentInterface:
       type: object
@@ -549,6 +670,47 @@ components:
           type: string
         description:
           type: string
+
+    AgentCapabilities:
+      type: object
+      description: |
+        A2A v1.0 agent capabilities declaration. Indicates protocol
+        features the agent supports.
+      properties:
+        pushNotifications:
+          type: boolean
+          default: false
+          description: Agent supports push notification callbacks
+        streaming:
+          type: boolean
+          default: false
+          description: Agent supports streaming responses (SSE)
+        stateTransitionHistory:
+          type: boolean
+          default: false
+          description: Agent maintains task state transition history
+
+    AgentCardSignature:
+      type: object
+      required:
+        - algorithm
+        - keyId
+        - value
+      description: Cryptographic signature for Agent Card integrity verification.
+      properties:
+        algorithm:
+          type: string
+          description: Signature algorithm (e.g., 'RS256', 'ES256')
+        keyId:
+          type: string
+          description: Identifier of the signing key
+        value:
+          type: string
+          description: Base64url-encoded signature value
+        timestamp:
+          type: string
+          format: date-time
+          description: UTC timestamp when the signature was generated
 
     # ── Agent Registration ────────────────────────────────────────────────
     RegisterAgentRequest:
@@ -763,6 +925,52 @@ components:
         latencyMs:
           type: integer
           description: Last probe round-trip latency in milliseconds
+
+    AgentHealth:
+      type: object
+      required:
+        - agentId
+        - status
+        - checkedAt
+      description: Health status for an individual agent
+      properties:
+        agentId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [healthy, degraded, unhealthy, unknown]
+          description: Overall agent health status
+        checkedAt:
+          type: string
+          format: date-time
+          description: UTC timestamp of last health check
+        lastHeartbeatAt:
+          type: string
+          format: date-time
+          description: UTC timestamp of last heartbeat received
+        cpuUsagePct:
+          type: number
+          minimum: 0
+          maximum: 100
+          description: Last reported CPU usage percentage
+        memoryUsageMb:
+          type: integer
+          minimum: 0
+          description: Last reported memory usage in MB
+        readinessProbe:
+          type: string
+          enum: [passing, failing, unknown]
+          description: Current readiness probe status
+        livenessProbe:
+          type: string
+          enum: [passing, failing, unknown]
+          description: Current liveness probe status
+        activeAlerts:
+          type: array
+          items:
+            type: string
+          description: List of active alert descriptions for this agent
 
     # ── Error Models ──────────────────────────────────────────────────────
     ProblemDetails:
