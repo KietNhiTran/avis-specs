@@ -1,0 +1,36 @@
+name: Test MCP Servers
+
+on:
+  push:
+    paths:
+      - '.github/copilot/mcp.json'
+      - '.vscode/mcp.json'
+      - '.github/workflows/test-mcp-servers.yml'
+      - 'tests/test-mcp-servers.mjs'
+  pull_request:
+    paths:
+      - '.github/copilot/mcp.json'
+      - '.vscode/mcp.json'
+      - '.github/workflows/test-mcp-servers.yml'
+      - 'tests/test-mcp-servers.mjs'
+  workflow_dispatch:
+
+jobs:
+  test-mcp-servers:
+    name: Test MCP server startup
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Test MCP servers start correctly
+        run: node tests/test-mcp-servers.mjs
+        timeout-minutes: 5
