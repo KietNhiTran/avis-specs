@@ -51,10 +51,11 @@ paths:
       description: |
         Returns a top-level summary of the entire AVIS platform health: number of agents
         by status, messaging layer status, platform uptime, and any active alerts.
-        This is the primary endpoint for the operations team dashboard overview card.
+        This is the primary endpoint for the operations team dashboard overview card and
+        Application Insights–based monitoring. Requires a valid Azure Entra ID bearer token
+        with the AVIS Health Reader role.
       operationId: getPlatformHealth
       tags: [platform]
-      security: []
       responses:
         "200":
           description: Platform health summary
