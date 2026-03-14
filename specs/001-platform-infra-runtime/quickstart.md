@@ -265,7 +265,7 @@ DEPLOY_NAME=$(az deployment group list \
   --query "[?starts_with(name, 'avis-platform-deploy-')].name | [0]" -o tsv)
 
 if [ -z "$DEPLOY_NAME" ]; then
-  echo "ERROR: No avis-platform deployment found in resource group '$RESOURCE_GROUP'. Run Step 3 first." >&2
+  echo "ERROR: No avis-platform deployment found in resource group '$RESOURCE_GROUP'. Run Step 2 first." >&2
   exit 1
 fi
 
