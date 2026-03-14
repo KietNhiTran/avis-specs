@@ -94,7 +94,7 @@
 - Agro-ecological zone diversity (monsoon, delta, highland)
   MUST be reflected in climate and agronomic advisory logic.
 
-### VIII. Azure and Microsoft ecosystem and services First Platform Strategy
+### VIII. Azure and Microsoft First Platform Strategy
 - Generative and Agentic first design.
 - Consider Microsoft Foundry for model and agent hosting
 - Consider Agent Framework for agent implementation
