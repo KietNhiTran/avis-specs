@@ -97,7 +97,7 @@
 ### VIII. Azure and Microsoft First Platform Strategy
 - Generative and Agentic first design.
 - Consider Microsoft Foundry for model and agent hosting
-- Consider Agent Framework for agent implementation
+- Consider Microsoft Agent Framework for agent implementation
 - Consider Microsoft Fabric as unified data platform
 - Consider M365, M365 copilot, copilot studio as collaboration tool and channels for delivery too.
 - All technical decisions MUST prefer Azure and Microsoft eco system serice, PaaS and SaaS
