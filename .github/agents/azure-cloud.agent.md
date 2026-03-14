@@ -80,9 +80,10 @@ For libraries not listed above, use `context7/resolve-library-id` with the libra
 ### Fallback Behavior
 
 If Context7 is unavailable or returns no results:
-1. Use your built-in knowledge
-2. Indicate when information may not reflect the very latest changes
-3. Suggest the user check the official Azure documentation for the most current details
+1. Search the internet (using the `fetch` tool) for the latest official Azure/Microsoft documentation
+2. Fall back to your built-in knowledge only if internet search also fails
+3. Indicate when information may not reflect the very latest changes
+4. Suggest the user check the official Azure documentation for the most current details
 
 ---
 
