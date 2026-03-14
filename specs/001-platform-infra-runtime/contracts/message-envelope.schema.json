@@ -81,6 +81,42 @@
       "type": "string",
       "maxLength": 500,
       "description": "OPTIONAL. Populated by the platform when forwarding a message to the dead-letter queue. Describes why the message was dead-lettered. NOT set by producing agents."
+    },
+    "taskState": {
+      "type": "string",
+      "enum": [
+        "TASK_STATE_SUBMITTED",
+        "TASK_STATE_WORKING",
+        "TASK_STATE_INPUT_REQUIRED",
+        "TASK_STATE_COMPLETED",
+        "TASK_STATE_CANCELED",
+        "TASK_STATE_FAILED",
+        "TASK_STATE_UNKNOWN",
+        "TASK_STATE_REJECTED",
+        "TASK_STATE_AUTH_REQUIRED"
+      ],
+      "description": "OPTIONAL. A2A v1.0 task lifecycle state. Included when the message represents a task state transition. TASK_STATE_REJECTED (terminal): agent refuses the task. TASK_STATE_AUTH_REQUIRED (interrupted): caller must complete an OAuth/OIDC authentication flow before the agent can proceed."
+    },
+    "contextId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "OPTIONAL. A2A v1.0 context identifier for message threading. Groups related messages into a logical conversation or workflow context. All messages in the same workflow execution SHOULD share the same contextId."
+    },
+    "role": {
+      "type": "string",
+      "enum": ["ROLE_USER", "ROLE_AGENT"],
+      "description": "OPTIONAL. A2A v1.0 message role indicating whether this message originates from a user/orchestrator (ROLE_USER) or an agent (ROLE_AGENT)."
+    },
+    "parts": {
+      "type": "array",
+      "description": "OPTIONAL. A2A v1.0 multi-part message content. Each part represents a discrete content block (text, data, file reference). When 'parts' is present, it provides structured content alongside or instead of the 'payload' field.",
+      "items": {
+        "$ref": "#/$defs/MessagePart"
+      }
+    },
+    "pushNotificationConfig": {
+      "$ref": "#/$defs/PushNotificationConfig",
+      "description": "OPTIONAL. A2A v1.0 push notification configuration. When present, the sending agent requests the receiving agent to deliver task state updates to the specified callback URL. Complements (not replaces) Azure Service Bus async messaging."
     }
   },
   "$defs": {
@@ -113,6 +149,103 @@
         "payloadSizeBytes": {
           "type": "integer",
           "description": "Byte size of the serialised payload."
+        }
+      }
+    },
+    "MessagePart": {
+      "type": "object",
+      "required": ["type"],
+      "description": "A2A v1.0 multi-part message content block. Supports text, structured data, and file references.",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["text", "data", "file"],
+          "description": "Content type of this part: 'text' for plain text, 'data' for structured JSON data, 'file' for file reference."
+        },
+        "mimeType": {
+          "type": "string",
+          "description": "MIME type of the part content (e.g., 'text/plain', 'application/json', 'image/png')."
+        },
+        "content": {
+          "description": "Part content. Structure depends on 'type': for 'text' this is a string, for 'data' this is a JSON object, for 'file' this is a file reference object."
+        },
+        "metadata": {
+          "type": "object",
+          "description": "Optional metadata for this part.",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "type": { "const": "text" } }, "required": ["type"] },
+          "then": { "properties": { "content": { "type": "string" } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "data" } }, "required": ["type"] },
+          "then": { "properties": { "content": { "type": "object" } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "file" } }, "required": ["type"] },
+          "then": {
+            "properties": {
+              "content": {
+                "type": "object",
+                "required": ["uri"],
+                "properties": {
+                  "uri": { "type": "string", "format": "uri" },
+                  "name": { "type": "string" },
+                  "sizeBytes": { "type": "integer" }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "PushNotificationConfig": {
+      "type": "object",
+      "required": ["callbackUrl"],
+      "description": "A2A v1.0 push notification configuration for task state update callbacks.",
+      "properties": {
+        "callbackUrl": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://",
+          "description": "HTTPS URL where the receiving agent should POST task state updates. MUST be an HTTPS endpoint."
+        },
+        "authentication": {
+          "type": "object",
+          "description": "Authentication configuration for the callback URL. Follows the same security scheme model as AgentCard securitySchemes.",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": ["http", "apiKey", "oauth2"],
+              "description": "Authentication type for the callback."
+            },
+            "credentials": {
+              "type": "string",
+              "description": "Reference to credentials in Key Vault for callback authentication."
+            }
+          }
+        },
+        "events": {
+          "type": "array",
+          "description": "Task state transitions to receive notifications for. If empty or absent, all state transitions are notified.",
+          "items": {
+            "type": "string",
+            "enum": [
+              "TASK_STATE_SUBMITTED",
+              "TASK_STATE_WORKING",
+              "TASK_STATE_INPUT_REQUIRED",
+              "TASK_STATE_COMPLETED",
+              "TASK_STATE_CANCELED",
+              "TASK_STATE_FAILED",
+              "TASK_STATE_REJECTED",
+              "TASK_STATE_AUTH_REQUIRED"
+            ]
+          }
         }
       }
     }
