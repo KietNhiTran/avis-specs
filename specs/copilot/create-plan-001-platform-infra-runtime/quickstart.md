@@ -111,6 +111,7 @@ cp infra/parameters/dev.bicepparam.example infra/parameters/dev.bicepparam
 ```bash
 RESOURCE_GROUP="rg-avis-dev"
 LOCATION="southeastasia"
+DEPLOYMENT_NAME="avis-platform-$(date +%Y%m%d%H%M%S)"
 
 az group create \
   --name $RESOURCE_GROUP \
@@ -120,7 +121,7 @@ az deployment group create \
   --resource-group $RESOURCE_GROUP \
   --template-file infra/main.bicep \
   --parameters infra/parameters/dev.bicepparam \
-  --name "avis-platform-$(date +%Y%m%d%H%M%S)"
+  --name $DEPLOYMENT_NAME
 ```
 
 ### 3c. Verify deployment outputs
@@ -128,7 +129,7 @@ az deployment group create \
 # Get registry URL and Service Bus namespace
 az deployment group show \
   --resource-group $RESOURCE_GROUP \
-  --name "avis-platform-*" \
+  --name $DEPLOYMENT_NAME \
   --query "properties.outputs" \
   --output table
 ```
