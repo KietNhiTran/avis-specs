@@ -148,7 +148,7 @@ The platform enforces baseline security for all communication and data at rest. 
 - **FR-021**: Failed authentication and unauthorized access attempts MUST be logged as security events.
 - **FR-021a**: All secrets (third-party API keys, certificates, connection strings for external systems) MUST be stored in Azure Key Vault. Agents access Key Vault secrets via their Managed Identity with RBAC — no access policies based on shared keys.
 - **FR-021b**: The platform MUST enforce network isolation: all platform services (Service Bus, Key Vault, AI services, App Configuration, Fabric OneLake) MUST be deployed within a Virtual Network (VNet) and accessible only via Private Endpoints. Public network access to platform services MUST be disabled in production.
-- **FR-021c**: Azure AI Content Safety MUST be applied to filter AI agent input and output for harmful or inappropriate content.
+- **FR-021c**: Azure AI Content Safety MUST be applied to filter AI agent input and output. The platform MUST filter for hate speech, violence, sexual content, and self-harm categories. When harmful content is detected, the message MUST be blocked from delivery, logged as a security event with the detected category, and an alert raised to the operations team.
 
 **Data Storage**
 - **FR-022**: The platform MUST provide a shared storage layer for normalized datasets produced and consumed by agents.

@@ -518,6 +518,12 @@ components:
       description: |
         A2A v1.0 Agent Card. Served at /.well-known/agent-card.json.
         See agent-card.schema.json for full JSON Schema definition.
+
+        **Migration Note (v1.0)**: The field `securityRequirements` has been
+        renamed to `security` to align with A2A v1.0 and OpenAPI 3.x
+        conventions. Existing agents MUST update their Agent Cards to use
+        the `security` field. The registry rejects cards using the old
+        `securityRequirements` field name.
       required:
         - protocolVersion
         - id

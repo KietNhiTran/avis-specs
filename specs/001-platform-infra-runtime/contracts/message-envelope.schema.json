@@ -167,7 +167,7 @@
           "description": "MIME type of the part content (e.g., 'text/plain', 'application/json', 'image/png')."
         },
         "content": {
-          "description": "Part content. For 'text': a string. For 'data': a JSON object. For 'file': a file reference object with 'uri' and optional 'name'."
+          "description": "Part content. Structure depends on 'type': for 'text' this is a string, for 'data' this is a JSON object, for 'file' this is a file reference object."
         },
         "metadata": {
           "type": "object",
@@ -176,7 +176,33 @@
             "type": "string"
           }
         }
-      }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "type": { "const": "text" } }, "required": ["type"] },
+          "then": { "properties": { "content": { "type": "string" } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "data" } }, "required": ["type"] },
+          "then": { "properties": { "content": { "type": "object" } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "file" } }, "required": ["type"] },
+          "then": {
+            "properties": {
+              "content": {
+                "type": "object",
+                "required": ["uri"],
+                "properties": {
+                  "uri": { "type": "string", "format": "uri" },
+                  "name": { "type": "string" },
+                  "sizeBytes": { "type": "integer" }
+                }
+              }
+            }
+          }
+        }
+      ]
     },
     "PushNotificationConfig": {
       "type": "object",
