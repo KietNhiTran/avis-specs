@@ -5,16 +5,16 @@
 
 ## Summary
 
-Build the shared platform infrastructure that all AVIS agents run on: A2A-compliant agent registry and runtime on Azure Container Apps, topic-based pub/sub messaging via Azure Service Bus, hierarchical configuration via Azure App Configuration, unified data storage via Microsoft Fabric OneLake, and end-to-end observability via Azure Monitor + Application Insights. All agents are containerised (one container per agent), registered via A2A v1.0 Agent Cards, and communicate through a standard message envelope. The platform targets 99.9% uptime with single-region redundancy and supports at least 10 concurrent agents.
+Build the shared platform infrastructure that all AVIS agents run on: A2A-compliant agent registry and runtime using **Microsoft Agent Framework** on Azure Container Apps, topic-based pub/sub messaging via Azure Service Bus, synchronous A2A request-response via Agent Framework's built-in A2A layer, hierarchical configuration via Azure App Configuration, unified data storage via Microsoft Fabric OneLake, and end-to-end observability via Azure Monitor + Application Insights. All agents are containerised (one container per agent), built with Microsoft Agent Framework which auto-serves A2A v1.0 Agent Cards. The platform targets 99.9% uptime with single-region redundancy and supports at least 10 concurrent agents.
 
 ## Technical Context
 
-**Language/Version**: Python 3.11 (agent runtime SDK, registry API); Bicep (infrastructure as code)  
-**Primary Dependencies**: Azure Container Apps (compute/isolation), Azure Service Bus Standard (messaging), Azure App Configuration (hierarchical config), Azure Monitor + Application Insights (observability), Microsoft Fabric OneLake (shared dataset storage), Azure Container Registry (image storage), Azure Entra ID + Managed Identity (auth/authz), A2A protocol v1.0 (agent registry)  
-**Storage**: Microsoft Fabric OneLake (normalised datasets, versioned by agent + timestamp); Azure Service Bus (message retention up to 72 h); Azure Table Storage (agent registry index + audit log); Azure Blob Storage (agent artefacts / deployment artefacts)  
+**Language/Version**: Python 3.11 (agents + registry API); Bicep (infrastructure as code)  
+**Primary Dependencies**: Microsoft Agent Framework (`agent-framework-a2a`) for agent implementation + built-in A2A protocol; Azure Container Apps (compute/isolation); Azure Service Bus Standard (async pub/sub messaging); Azure App Configuration (hierarchical config); Azure Monitor + Application Insights (observability); Microsoft Fabric OneLake (shared dataset storage); Azure Container Registry (image storage); Azure Entra ID + Managed Identity (auth/authz); A2A protocol v1.0 (agent registry + sync communication)  
+**Storage**: Microsoft Fabric OneLake (normalised datasets, versioned by agent + timestamp); Azure Service Bus (message retention up to 72 h); Azure Table Storage (agent registry URL index + audit log); Azure Blob Storage (agent artefacts / deployment artefacts)  
 **Testing**: pytest (unit + integration); Azure Container Apps test environments; contract tests against OpenAPI/JSON Schema definitions  
 **Target Platform**: Azure Cloud — single region (e.g., Southeast Asia — Singapore) with zone redundancy on Service Bus and App Configuration  
-**Project Type**: Platform / infrastructure service (registry API + agent runtime SDK + IaC)  
+**Project Type**: Platform / infrastructure service (registry API + agent base container image + IaC)  
 **Performance Goals**: Message delivery p95 < 5 s (FR per SC-003); agent registration < 30 min end-to-end (SC-001); configuration propagation < 60 s (SC-005)  
 **Constraints**: 99.9% uptime SLA (SC-009); container-per-agent isolation (FR-003a); A2A v1.0 protocol compliance (FR-001, FR-002); at-least-once message delivery (FR-007); topic-level RBAC (FR-018)  
 **Scale/Scope**: 10 concurrent agents (SC-006); single region; ~7 domain agents + orchestrator + test/staging slots per AVIS roadmap
@@ -40,8 +40,8 @@ Build the shared platform infrastructure that all AVIS agents run on: A2A-compli
 
 | # | Principle | Status | Notes |
 |---|-----------|--------|-------|
-| II | **Modular Agent Architecture** | ✅ PASS | Contracts directory defines stable OpenAPI + JSON Schema boundaries before implementation. |
-| VIII | **Azure-First Platform Strategy** | ✅ PASS | Research confirmed Azure Service Bus over Kafka (managed, lower ops); Fabric OneLake over ADLS Gen2 direct (higher abstraction per Principle VIII); ACA over AKS (lower operational overhead). |
+| II | **Modular Agent Architecture** | ✅ PASS | Contracts directory defines stable OpenAPI + JSON Schema boundaries before implementation. Microsoft Agent Framework enforces per-agent A2A card isolation. |
+| VIII | **Azure-First Platform Strategy** | ✅ PASS | Research confirmed Azure Service Bus over Kafka (managed, lower ops); Fabric OneLake over ADLS Gen2 direct (higher abstraction per Principle VIII); ACA over AKS (lower operational overhead); **Microsoft Agent Framework** adopted per Principle VIII "Consider Agent Framework for agent implementation" — auto-serves A2A cards and provides built-in A2A communication, eliminating custom SDK. |
 
 ## Project Structure
 
@@ -79,24 +79,25 @@ infra/
 src/
 ├── registry/                               # Agent Registry REST API (FastAPI)
 │   ├── main.py
-│   ├── models/                             # Pydantic models (AgentCard, Agent, etc.)
+│   ├── models/                             # Pydantic models (AgentRegistration, etc.)
 │   ├── routers/                            # API route handlers
-│   ├── services/                           # Registry logic (storage, validation)
-│   └── well_known.py                       # /.well-known/agent-card.json handler
-├── runtime_sdk/                            # Shared agent runtime SDK (Python package)
-│   ├── messaging/                          # Service Bus publish/subscribe wrappers
-│   ├── config/                             # App Configuration client
-│   ├── observability/                      # OpenTelemetry + App Insights integration
-│   └── identity/                           # Managed Identity helpers
-└── agent_base/                             # Base agent container image + Dockerfile
+│   └── services/                           # Registry logic: URL index + A2ACardResolver
+├── agent_base/                             # Base agent container image + Dockerfile
+│   ├── Dockerfile                          # Base image: Python 3.11 + agent-framework-a2a
+│   ├── avis_agent.py                       # AVIS base agent class (extends agent-framework Agent)
+│   ├── messaging.py                        # Service Bus async pub/sub wrappers (thin)
+│   ├── config.py                           # App Configuration client (dynamic refresh)
+│   └── observability.py                    # OpenTelemetry + App Insights setup
+└── agents/                                 # (Placeholder) individual agent containers (S02–S12)
+    └── echo_agent/                         # Example/test agent using Microsoft Agent Framework
 
 tests/
-├── contract/                               # Schema validation tests
+├── contract/                               # Schema validation tests (registry-api.yaml, JSON Schema)
 ├── integration/                            # ACA + Service Bus end-to-end tests
 └── unit/                                   # Pure logic unit tests
 ```
 
-**Structure Decision**: Platform-as-service with three top-level concerns — `infra/` (Bicep IaC), `src/registry/` (registry API deployed as ACA container), `src/runtime_sdk/` (Python package imported by every agent). Separate `tests/` tree with contract, integration, and unit sub-trees per constitution Development & Quality Standards.
+**Structure Decision**: Platform-as-service with three top-level concerns — `infra/` (Bicep IaC), `src/registry/` (registry API deployed as ACA container), `src/agent_base/` (base container image extended by all domain agents using Microsoft Agent Framework). The previously planned `src/runtime_sdk/` custom SDK is eliminated — Microsoft Agent Framework provides A2A serving and `A2ACardResolver` for discovery. Separate `tests/` tree with contract, integration, and unit sub-trees per constitution Development & Quality Standards.
 
 ## Complexity Tracking
 
@@ -107,3 +108,4 @@ tests/
 | Azure Service Bus (Standard tier) over Azure Queue Storage | Topics + subscriptions, dead-letter, 72 h retention, session ordering, RBAC | Queue Storage lacks pub/sub fan-out and per-topic RBAC |
 | Microsoft Fabric OneLake over raw Azure Blob Storage | Constitution Principle VIII explicitly recommends Fabric; unified governance, Delta Lake format, Fabric pipelines ready for S03–S12 agents | Blob Storage lacks semantic versioning and Fabric ecosystem integration |
 | Separate Registry API container vs embedding in each agent | Enables runtime discovery (FR-002), centralised health tracking (FR-013), single well-known endpoint per A2A spec | Embedding registry in each agent creates peer-to-peer coupling and violates Principle II modular contracts |
+| Microsoft Agent Framework over custom Python SDK | Constitution Principle VIII: "Consider Agent Framework for agent implementation"; auto-serves A2A cards, built-in A2A communication, `A2ACardResolver` for discovery — eliminates custom `runtime_sdk/` entirely | Custom SDK requires implementing A2A card serialisation, task lifecycle, and streaming protocol from scratch |

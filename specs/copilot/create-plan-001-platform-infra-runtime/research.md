@@ -246,17 +246,104 @@ Message size limit: 256 KB (Service Bus Standard limit). Payloads exceeding this
 
 ---
 
+## 11. Agent Implementation: Microsoft Agent Framework
+
+### Decision
+Use **Microsoft Agent Framework** (Python, `agent-framework-a2a` package) as the standard SDK for building all AVIS agents and the registry service. This replaces a custom Python runtime SDK built from scratch.
+
+### What is Microsoft Agent Framework?
+Released October 2025 as an open-source convergence of Semantic Kernel and AutoGen, the Microsoft Agent Framework provides a production-ready, opinionated SDK for building, hosting, and orchestrating AI agents. It has **native A2A v1.0 protocol support** built in.
+
+- **Python package**: `pip install agent-framework-a2a` (A2A protocol support)
+- **GitHub**: [microsoft/agent-framework](https://github.com/microsoft/agent-framework)
+- **Hosting**: Agents can run on Azure Container Apps (as HTTP services) or Azure AI Foundry Agent Service (managed)
+
+### How A2A Communication and Discovery Work with Microsoft Agent Framework
+
+When an agent is built with Microsoft Agent Framework and hosted on Azure Container Apps:
+
+| Feature | How It Works |
+|---------|--------------|
+| **Agent Card serving** | Framework automatically exposes `GET /{path}/v1/card` returning the A2A-compliant Agent Card — no manual card serialization needed |
+| **Well-known endpoint** | Map `/.well-known/agent-card.json` → `/{path}/v1/card` via ACA ingress routing rule (one-liner nginx/APIM rewrite) |
+| **Message handling** | Framework handles `POST /{path}/v1/message:stream` for streaming responses and `POST /{path}/v1/tasks` for task lifecycle |
+| **Discovery** | Consumers use `A2ACardResolver(base_url=agent_url).get_agent_card()` — fetches and validates the card automatically |
+| **Cross-agent calls (sync)** | `A2AAgent(agent_card=card, url=agent_url).run("…")` — handles protocol, streaming, and task state |
+
+**Architecture with Microsoft Agent Framework:**
+
+```
+Each AVIS Agent (ACA Container — built with Microsoft Agent Framework)
+  ├── /.well-known/agent-card.json  →  /a2a/{agent}/v1/card  (auto-served by framework)
+  ├── /a2a/{agent}/v1/message:stream  (sync A2A calls via framework)
+  └── Service Bus subscription  (async pub/sub — framework does NOT replace this)
+
+AVIS Registry API (ACA Container — FastAPI + A2ACardResolver)
+  ├── Stores registered agent URLs in Azure Table Storage
+  ├── Uses A2ACardResolver to fetch and cache cards on demand
+  └── Exposes registry REST API (registry-api.yaml) for discovery aggregation
+```
+
+**Impact on inter-agent communication strategy:**
+
+| Interaction Type | Protocol | Mechanism |
+|-----------------|----------|-----------|
+| Synchronous request-response (e.g., orchestrator queries an agent for a result) | A2A v1.0 HTTP | Microsoft Agent Framework `A2AAgent.run()` |
+| Asynchronous pub/sub (e.g., Data Agent publishes a dataset, Climate Agent consumes it) | Azure Service Bus topics | Service Bus SDK (unchanged); framework does not replace this |
+| Agent capability discovery | A2A v1.0 Agent Card | `A2ACardResolver` + central registry as URL index |
+
+> **Key insight**: A2A is a **request-response / task protocol** (HTTP + SSE), not a pub/sub messaging protocol. Azure Service Bus remains the correct layer for async event-driven communication between agents. The framework handles the synchronous A2A layer; Service Bus handles the async event layer. Both are needed.
+
+### Why This Reduces Custom Code
+
+Previously planned `src/runtime_sdk/` (custom messaging wrappers, identity helpers, A2A card serializers) is now significantly reduced:
+
+| Before (Custom SDK) | After (Microsoft Agent Framework) |
+|--------------------|------------------------------------|
+| Custom A2A card generation + serving | Framework auto-serves cards |
+| Custom Service Bus publish wrapper | Service Bus SDK directly (thin wrapper only) |
+| Custom A2A discovery client | `A2ACardResolver` from `a2a` package |
+| Custom agent base class | Extend `framework.Agent` base class |
+| Custom health/heartbeat logic | Framework provides health endpoint; registry polls it |
+
+### Registry Simplification
+
+With Agent Framework, the central registry becomes a **URL index + card aggregator**:
+1. **Registration**: Agent calls `POST /v1/registry/agents` with its ACA URL — registry fetches the card using `A2ACardResolver` rather than accepting a full card payload.
+2. **Discovery**: Consumers query `GET /v1/registry/agents?skill=climate-risk` — registry returns cached cards with agent URLs.
+3. **Card refresh**: Registry periodically re-fetches cards via `A2ACardResolver` to detect version changes.
+
+This is simpler and more consistent with A2A's pull-based discovery model.
+
+### Azure AI Foundry Agent Service vs ACA Hosting
+
+| Option | When to Use |
+|--------|------------|
+| **ACA + Microsoft Agent Framework** | AVIS domain agents (all S02–S12 agents): deterministic, rule-based, or RAG agents needing container isolation, fixed resource limits, and Service Bus integration. **Selected for MVP.** |
+| **Azure AI Foundry Agent Service** | Optional in Phase 2+ for agents that need managed LLM hosting, built-in thread management, or Copilot Studio integration (e.g., voice delivery channel). **Deferred.** |
+
+Both options expose A2A-compliant endpoints; the choice is transparent to the registry and other agents.
+
+### Alternatives Considered
+- **Custom Python FastAPI + raw A2A library**: More work, no framework scaffolding, no agent base class, no built-in task lifecycle management. Rejected — Microsoft Agent Framework provides all of this as a managed open-source SDK, directly satisfying Principle VIII.
+- **Semantic Kernel alone**: Predecessor to Agent Framework; Agent Framework supersedes it for agent hosting.
+- **LangChain / LangGraph**: Third-party, non-Microsoft. Rejected per Principle VIII Azure/Microsoft ecosystem preference.
+
+---
+
 ## Summary of All Decisions
 
-| Area | Decision | Azure Service |
-|------|----------|---------------|
+| Area | Decision | Azure Service / Package |
+|------|----------|------------------------|
 | Compute / isolation | Container Apps | Azure Container Apps |
-| Messaging | Topics + subscriptions, at-least-once | Azure Service Bus Standard |
+| Messaging (async) | Topics + subscriptions, at-least-once | Azure Service Bus Standard |
+| Messaging (sync A2A) | A2A request-response via framework | Microsoft Agent Framework (`A2AAgent`) |
 | Data storage | Delta Lake format, unified lake | Microsoft Fabric OneLake |
 | Configuration | Hierarchical labels, dynamic refresh | Azure App Configuration |
 | Observability | Distributed tracing + metrics + alerts | Azure Monitor + Application Insights |
 | Security / identity | Managed Identity, topic-level RBAC | Azure Entra ID |
-| Agent registry | FastAPI + Table Storage, A2A v1.0 | ACA + Azure Table Storage |
+| Agent registry | URL index + card aggregator via `A2ACardResolver` | ACA + Azure Table Storage |
+| Agent implementation | Microsoft Agent Framework (Python) | `agent-framework-a2a` + `azure-ai-projects` |
 | IaC | Bicep modules | Azure Resource Manager |
 | Container images | Private registry, geo-replicated | Azure Container Registry |
 | Agent protocol | A2A v1.0 (`supportedInterfaces`, `securitySchemes`) | A2A standard |
