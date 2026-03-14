@@ -133,7 +133,6 @@
       }
     },
     {
-      "_comment": "Claim-check pattern example (payload > 200 KB)",
       "protocolVersion": "1.0",
       "messageId": "b7e2f891-1234-4abc-8def-0123456789ab",
       "correlationId": "99999999-8888-4777-a666-555555555555",
