@@ -69,8 +69,11 @@ is represented in the agent registry as an `Agent` record.
 
 ### Validation Rules
 
-- `agentId` must be unique across all registered agents (enforced at registry write time via
-  Cosmos DB uniqueness constraint on partition key).
+- `agentId` must be globally unique across all registered agents. Uniqueness is enforced at
+  the registry API layer: the `POST /agents` handler checks for an existing non-`STOPPED`
+  agent with the same `agentId` and returns `409 Conflict` if one exists, preventing duplicate
+  registrations. Within Cosmos DB, the `id` field (`{agentId}#{version}`) ensures each
+  `{agentId, version}` pair is unique within its logical partition.
 - An agent cannot transition from `STOPPED` back to any other state; a new registration is required.
 - `authorizedTopics` must match exactly the topic names provisioned in Service Bus; validated
   at registration time against the live Service Bus namespace.

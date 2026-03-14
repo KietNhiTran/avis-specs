@@ -196,6 +196,8 @@ full JSON Schema; here is a minimal example:
 
 ```python
 import asyncio
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from avis_platform.messaging import MessageBus
 from avis_platform.config import ConfigClient
 from avis_platform.telemetry import Tracer
@@ -203,7 +205,25 @@ from avis_platform.auth import get_credential
 
 AGENT_ID = "my-weather-agent"
 
+class _HealthHandler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        if self.path == "/health":
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(b'{"status":"healthy"}')
+        else:
+            self.send_response(404)
+            self.end_headers()
+
+    def log_message(self, *args):
+        pass  # suppress access log noise
+
 async def main():
+    # Start health endpoint on port 8080 (required for Container Apps liveness probe)
+    health_server = HTTPServer(("0.0.0.0", 8080), _HealthHandler)
+    threading.Thread(target=health_server.serve_forever, daemon=True).start()
+
     credential = get_credential()                  # Managed Identity via DefaultAzureCredential
     bus = MessageBus(agent_id=AGENT_ID, credential=credential)
     config = ConfigClient(agent_id=AGENT_ID, credential=credential)
