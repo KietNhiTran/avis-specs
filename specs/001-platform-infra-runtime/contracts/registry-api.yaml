@@ -29,7 +29,10 @@ tags:
   - name: agents
     description: Agent lifecycle registration and management
   - name: discovery
-    description: A2A runtime discovery of agents and capabilities
+    description: |
+      Registry-side lookup of Agent Cards. Individual agent container services each also
+      expose the standard A2A discovery endpoint `GET /.well-known/agent.json` at their
+      own Container Apps URL for direct peer-to-peer discovery.
   - name: health
     description: Registry service health and readiness
 
@@ -259,11 +262,17 @@ paths:
 
   /agents/{agentId}/card:
     get:
-      summary: Get Agent Card (.well-known A2A discovery)
+      summary: Get Agent Card from the registry
       description: |
-        Returns the current A2A Agent Card for this agent. This endpoint implements the
-        A2A `.well-known/agent.json` discovery pattern. Consuming agents call this endpoint
-        to retrieve the full Agent Card for schema compatibility negotiation (FR-002).
+        Returns the stored A2A Agent Card for the given agent as held by the registry.
+        This is the registry's internal lookup path and is **not** the per-agent A2A
+        `.well-known/agent.json` discovery endpoint.
+
+        For direct A2A peer-to-peer discovery, clients should call
+        `GET /.well-known/agent.json` on the agent's own Container Apps URL (e.g.
+        `https://avis-<agentId>-<env>.eastasia.azurecontainerapps.io/.well-known/agent.json`).
+        This endpoint is used by the platform SDK and control-plane tooling to fetch or
+        cache Agent Cards for schema compatibility negotiation (FR-002).
       operationId: getAgentCard
       tags: [discovery]
       parameters:
