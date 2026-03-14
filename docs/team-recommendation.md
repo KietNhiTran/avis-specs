@@ -133,23 +133,87 @@ explainable, and culturally appropriate across South and Southeast Asia.
 
 ---
 
-## 9. Domain Expert — Agriculture & Climate Science
+## 9. Domain Expert — Climate & Meteorology
 
-**Why needed**: S08 (Climate Risk), S09 (Agronomic Advisory), S10 (Market Intelligence),
-S11 (Cooperative Coordination), and S12 (Micro-Insurance & Credit Readiness) require deep
-domain knowledge to define alert thresholds, agronomic models, market signal
-interpretation, and risk assessment logic specific to Asian agriculture.
+**Why needed**: S08 (Climate Risk & Early Alerts) requires an expert who can interpret
+weather forecasts, satellite-derived indicators, local sensor data, and government
+advisories to produce localised 5-day early warnings for floods, droughts, pests, and
+salinity intrusion across diverse Asian agro-ecological zones.
 
 | Area | Details |
 |------|---------|
-| Core expertise | Tropical/Asian agriculture, climate risk assessment, agronomy, commodity markets, cooperative farming models, micro-insurance |
-| Key responsibilities | Define climate alert thresholds (flood, drought, pest, salinity), crop-specific guidance models, market signal interpretation rules, cooperative coordination logic, risk/readiness criteria |
-| Relevant specs | S08 (climate risk), S09 (agronomic advisory), S10 (market intelligence), S11 (cooperative coordination), S12 (micro-insurance) |
-| Key deliverables | Domain models, alert threshold definitions, agronomic decision trees, market signal rules |
+| Core expertise | Tropical meteorology, climate risk modelling, remote sensing / satellite imagery interpretation, disaster early-warning systems |
+| Key responsibilities | Define climate alert thresholds (flood, drought, pest, salinity), calibrate risk models to local agro-ecological zones, translate raw weather signals into actionable farmer-level alerts, validate alert accuracy |
+| Relevant specs | S08 (climate risk & early alerts) |
+| Key deliverables | Climate risk models, alert threshold definitions, signal-to-alert mapping rules, validation metrics |
 
 ---
 
-## 10. QA / Test Engineer
+## 10. Domain Expert — Agronomy
+
+**Why needed**: S09 (Agronomic Advisory) delivers crop- and season-specific guidance on
+planting timing, input use, and harvest timing. This requires deep knowledge of tropical
+crop science, soil conditions, pest management, and how climate signals translate into
+practical field-level advice for smallholder farmers.
+
+| Area | Details |
+|------|---------|
+| Core expertise | Tropical agronomy, crop science, soil science, integrated pest management, smallholder farming systems in South/Southeast Asia |
+| Key responsibilities | Design crop-specific guidance models (planting, input, harvest), adapt agronomic advice to local soil and climate conditions, define decision trees for actionable field recommendations, validate guidance with extension services |
+| Relevant specs | S09 (agronomic advisory) |
+| Key deliverables | Agronomic decision trees, crop calendars, input recommendation rules, soil-climate adaptation matrices |
+
+---
+
+## 11. Domain Expert — Agricultural Markets & Economics
+
+**Why needed**: S10 (Market Intelligence) monitors local, regional, and cross-border price
+trends and identifies favourable selling windows. This requires expertise in commodity
+markets, price analysis, supply-demand dynamics, and trade patterns specific to Asian
+agricultural value chains.
+
+| Area | Details |
+|------|---------|
+| Core expertise | Agricultural commodity markets, price analysis, supply-demand forecasting, trade economics, Asian value chains |
+| Key responsibilities | Define market signal interpretation rules, identify favourable selling windows, design price trend indicators, calibrate demand signal detection, support trader portal requirements |
+| Relevant specs | S10 (market intelligence) |
+| Key deliverables | Price trend models, selling-window signal rules, demand indicator definitions, market data source specifications |
+
+---
+
+## 12. Domain Expert — Cooperative & Supply Chain
+
+**Why needed**: S11 (Cooperative Coordination) aggregates village-level supply signals to
+enable coordinated sales, input purchases, and buyer negotiations. This requires expertise
+in cooperative governance, collective bargaining, supply chain aggregation, and the
+specific dynamics of smallholder cooperative structures across Asia.
+
+| Area | Details |
+|------|---------|
+| Core expertise | Cooperative governance, collective bargaining, agricultural supply chain management, village-level aggregation models |
+| Key responsibilities | Design supply aggregation logic, define coordination signals for collective sales and input planning, model negotiation preparation workflows, align with existing cooperative structures |
+| Relevant specs | S11 (cooperative coordination) |
+| Key deliverables | Supply aggregation models, coordination signal definitions, cooperative workflow designs, negotiation readiness criteria |
+
+---
+
+## 13. Domain Expert — Agricultural Finance & Insurance
+
+**Why needed**: S12 (Micro-Insurance & Credit Readiness) provides risk and readiness
+summaries to support financial inclusion. This requires expertise in micro-insurance
+products, agricultural credit, climate-indexed insurance, and financial literacy
+programmes — without crossing into automated underwriting (Phase 1 constraint).
+
+| Area | Details |
+|------|---------|
+| Core expertise | Micro-insurance product design, agricultural credit assessment, climate-indexed insurance, financial inclusion programmes, rural financial literacy |
+| Key responsibilities | Define risk/readiness scoring criteria, design preparedness guidance, ensure Phase 1 informational-only constraints are met, align readiness outputs with insurer/lender expectations |
+| Relevant specs | S12 (micro-insurance & credit readiness) |
+| Key deliverables | Risk/readiness assessment criteria, preparedness guidance frameworks, financial awareness content, insurer integration specifications |
+
+---
+
+## 14. QA / Test Engineer
 
 **Why needed**: The project uses contract tests (OpenAPI 3.1, JSON Schema Draft 2020-12),
 integration tests, and schema validation (FR-031). Each spec defines detailed acceptance
@@ -165,7 +229,7 @@ multi-agent platform where contract compatibility determines system reliability.
 
 ---
 
-## 11. Localisation / NLP Specialist
+## 15. Localisation / NLP Specialist
 
 **Why needed**: AVIS targets linguistically diverse regions across South and Southeast
 Asia. Voice-first delivery (S06) requires local-language speech-to-text and text-to-speech.
@@ -181,7 +245,7 @@ literacy in their native language.
 
 ---
 
-## 12. Product Manager / Technical Project Lead
+## 16. Product Manager / Technical Project Lead
 
 **Why needed**: AVIS has 12 interdependent specs across 5 tiers with a defined build
 order. Village-level deployments require stakeholder coordination with farmers,
@@ -209,12 +273,16 @@ evaluation across design, development, monitoring, AI integration, and presentat
 | 6 | Security Engineer | 1 | Tier 0–1 (S01, S02) |
 | 7 | Site Reliability / Observability Engineer | 1 | Tier 0 (S01) |
 | 8 | UX / Accessibility Designer | 1 | Tier 2 (S06) |
-| 9 | Domain Expert — Agriculture & Climate | 1–2 | Tier 3–4 (S08–S12) |
-| 10 | QA / Test Engineer | 1–2 | All tiers |
-| 11 | Localisation / NLP Specialist | 1 | Tier 2–3 (S06, S08–S10) |
-| 12 | Product Manager / Technical Project Lead | 1 | All tiers |
+| 9 | Domain Expert — Climate & Meteorology | 1 | Tier 3 (S08) |
+| 10 | Domain Expert — Agronomy | 1 | Tier 3 (S09) |
+| 11 | Domain Expert — Agricultural Markets & Economics | 1 | Tier 3 (S10) |
+| 12 | Domain Expert — Cooperative & Supply Chain | 1 | Tier 4 (S11) |
+| 13 | Domain Expert — Agricultural Finance & Insurance | 1 | Tier 4 (S12) |
+| 14 | QA / Test Engineer | 1–2 | All tiers |
+| 15 | Localisation / NLP Specialist | 1 | Tier 2–3 (S06, S08–S10) |
+| 16 | Product Manager / Technical Project Lead | 1 | All tiers |
 
-**Estimated team size**: 14–19 people (core team of ~14, scaling to ~19 during Tier 3
+**Estimated team size**: 17–22 people (core team of ~17, scaling to ~22 during Tier 3–4
 parallel agent development).
 
 ---
@@ -226,4 +294,4 @@ parallel agent development).
 | **Phase 1** — Platform Foundation | S01 | Architect, Python Dev, DevOps, Security, SRE, QA, PM |
 | **Phase 2** — Core Data & Governance | S02, S03, S04 | Data Engineer, Python Dev, Security (data sovereignty) |
 | **Phase 3** — Orchestration & Delivery | S05, S06, S07 | AI/ML Engineer, UX Designer, Localisation/NLP, DevOps |
-| **Phase 4** — Domain Agents | S08–S12 | Domain Expert, AI/ML Engineer, additional Python Devs |
+| **Phase 4** — Domain Agents | S08–S12 | Climate Expert, Agronomy Expert, Market Expert, Cooperative Expert, Finance/Insurance Expert, AI/ML Engineer, additional Python Devs |
