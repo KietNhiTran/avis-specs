@@ -24,7 +24,7 @@ servers:
     description: Azure Container Apps deployment
     variables:
       env:
-        enum: [dev, staging, prod]
+        enum: [dev, stg, prod]
         default: dev
       region:
         default: eastasia

@@ -541,7 +541,7 @@ All platform resources follow this naming convention:
 avis-{component}-{environment}
 ```
 
-| Component | Dev | Staging | Prod |
+| Component | Dev | Stg | Prod |
 |---|---|---|---|
 | Container Apps Env | `avis-platform-dev-env` | `avis-platform-stg-env` | `avis-platform-prod-env` |
 | Service Bus | `avis-platform-dev-sb` | `avis-platform-stg-sb` | `avis-platform-prod-sb` |
