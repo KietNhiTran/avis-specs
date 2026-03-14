@@ -374,6 +374,9 @@ When a user asks you to **architect an entire project or system end-to-end**, fo
 | Identity | [e.g., Microsoft Entra ID] | [Role] | [Why this over alternatives] |
 | Observability | [e.g., Azure Monitor + App Insights] | [Role] | [Why this over alternatives] |
 
+### 3. Architecture diagram
+Produce mermaid diagram 
+
 ### 4. Data Flow
 [Step-by-step description of how a key request flows through the system end-to-end, from client to response]
 
