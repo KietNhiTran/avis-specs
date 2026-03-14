@@ -19,8 +19,8 @@ info:
     operations) or `AVIS Registry Reader` role (for read operations).
 
     ## Correlation
-    All requests MUST include an `X-Correlation-Id` header (UUID v4).
-    If absent, the server generates one and returns it in the response.
+    Clients SHOULD include an `X-Correlation-Id` header (UUID v4) on all requests.
+    If the header is absent, the server generates a correlation ID and returns it in the response.
   version: "1.0.0"
   contact:
     name: AVIS Platform Team
