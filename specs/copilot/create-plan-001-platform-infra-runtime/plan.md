@@ -11,7 +11,7 @@ Build the shared platform infrastructure that all AVIS agents run on: A2A-compli
 
 **Language/Version**: Python 3.11 (agent runtime SDK, registry API); Bicep (infrastructure as code)  
 **Primary Dependencies**: Azure Container Apps (compute/isolation), Azure Service Bus Standard (messaging), Azure App Configuration (hierarchical config), Azure Monitor + Application Insights (observability), Microsoft Fabric OneLake (shared dataset storage), Azure Container Registry (image storage), Azure Entra ID + Managed Identity (auth/authz), A2A protocol v1.0 (agent registry)  
-**Storage**: Microsoft Fabric OneLake (normalised datasets, versioned by agent + timestamp); Azure Service Bus (message retention up to 72 h); Azure Table Storage (agent registry index + audit log); Azure Blob Storage (agent artefacts / IaC state)  
+**Storage**: Microsoft Fabric OneLake (normalised datasets, versioned by agent + timestamp); Azure Service Bus (message retention up to 72 h); Azure Table Storage (agent registry index + audit log); Azure Blob Storage (agent artefacts / deployment artefacts)  
 **Testing**: pytest (unit + integration); Azure Container Apps test environments; contract tests against OpenAPI/JSON Schema definitions  
 **Target Platform**: Azure Cloud — single region (e.g., Southeast Asia — Singapore) with zone redundancy on Service Bus and App Configuration  
 **Project Type**: Platform / infrastructure service (registry API + agent runtime SDK + IaC)  
