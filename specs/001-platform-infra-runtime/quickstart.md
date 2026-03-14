@@ -162,8 +162,28 @@ full JSON Schema; here is a minimal example:
   "version": "1.0.0",
   "name": "My Weather Agent",
   "description": "Subscribes to raw weather data and publishes normalized weather summaries.",
-  "endpoint": "https://my-weather-agent.internal.avis.example.com",
-  "capabilities": ["weather-normalization"],
+  "url": "https://my-weather-agent.internal.avis.example.com",
+  "capabilities": {
+    "streaming": false,
+    "pushNotifications": false,
+    "stateTransitionHistory": false
+  },
+  "defaultInputModes": ["application/json"],
+  "defaultOutputModes": ["application/json"],
+  "skills": [
+    {
+      "id": "weather-normalization",
+      "name": "Weather Normalization",
+      "description": "Converts raw Fahrenheit/humidity sensor readings to normalized Celsius-based weather summaries.",
+      "tags": ["weather-normalization", "data-transform"],
+      "inputModes": ["application/json"],
+      "outputModes": ["application/json"]
+    }
+  ],
+  "authentication": {
+    "schemes": ["Bearer"],
+    "instructions": "Provide an Azure Entra ID bearer token with the AVIS Agent Consumer role."
+  },
   "protocolVersion": "a2a/1.0",
   "inputSchemas": [
     {

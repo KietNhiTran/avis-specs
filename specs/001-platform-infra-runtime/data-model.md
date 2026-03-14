@@ -90,27 +90,40 @@ is represented in the agent registry as an `Agent` record.
 
 ## Entity 2: Agent Card (A2A Protocol Artifact)
 
-The A2A Agent Card is a JSON document published by each agent describing its capabilities,
-supported schemas, and endpoint. It is the primary artifact for runtime discovery and
-schema compatibility negotiation per the A2A (Agent-to-Agent) protocol (FR-001, FR-002).
+The A2A Agent Card is a JSON document published by each agent at `GET /.well-known/agent.json`.
+It conforms to the **official A2A protocol Agent Card specification** ([a2a-protocol.org](https://a2a-protocol.org/latest/specification/))
+and extends it with AVIS platform fields for Azure Service Bus topic bindings and data contract
+references. It is the primary artifact for runtime discovery and schema compatibility negotiation
+per the A2A (Agent-to-Agent) protocol (FR-001, FR-002).
 
 ### Fields
+
+#### Standard A2A Fields (required by the A2A protocol specification)
+
+| Field | Type | Required | Constraints | Description |
+|---|---|---|---|---|
+| `name` | `string` | ✅ | 1–120 characters | Human-readable name |
+| `description` | `string` | ✅ | 1–500 characters | What this agent does |
+| `version` | `string` | ✅ | Semantic version | Agent software version |
+| `url` | `string` | ✅ | Valid HTTPS URL | A2A protocol base URL; `GET /.well-known/agent.json` on this host returns this card |
+| `capabilities` | `object` | ✅ | Boolean flags | Protocol feature flags: `streaming`, `pushNotifications`, `stateTransitionHistory`. AVIS agents set all to `false` (async delivery via Service Bus). |
+| `defaultInputModes` | `string[]` | ✅ | MIME types | Default input MIME types accepted across all skills (e.g., `["application/json"]`) |
+| `defaultOutputModes` | `string[]` | ✅ | MIME types | Default output MIME types produced across all skills |
+| `skills` | `Skill[]` | ✅ | At least 1 | Discrete capabilities this agent exposes; each skill has `id`, `name`, `description`, optional `tags` and `examples` |
+| `authentication` | `object` | ✅ | `schemes` required | Auth requirements; AVIS agents set `schemes: ["Bearer"]` with Entra ID instructions |
+
+#### AVIS Platform Extension Fields
 
 | Field | Type | Required | Constraints | Description |
 |---|---|---|---|---|
 | `id` | `string` | ✅ | `{agentId}@{version}` (e.g., `climate-risk-agent@1.0.0`) | Unique Agent Card identifier |
-| `agentId` | `string` | ✅ | Matches parent Agent.agentId | Owning agent identifier |
-| `version` | `string` | ✅ | Semantic version | Version this card describes |
-| `name` | `string` | ✅ | 1–120 characters | Human-readable name |
-| `description` | `string` | ✅ | 1–500 characters | What this agent does |
-| `endpoint` | `string` | ✅ | Valid HTTPS URL | A2A-protocol base URL for this agent |
-| `capabilities` | `string[]` | ✅ | At least 1; each 1–64 chars | List of capability tags (e.g., `["climate-risk", "flood-alert"]`) |
-| `inputSchemas` | `DataContractRef[]` | ✅ | At least 1 entry | Schemas of messages this agent consumes |
-| `outputSchemas` | `DataContractRef[]` | ✅ | At least 1 entry | Schemas of messages this agent produces |
+| `agentId` | `string` | ✅ | Matches parent Agent.agentId | Owning agent identifier; globally unique, enforced at registry onboarding |
+| `protocolVersion` | `string` | ✅ | `"a2a/1.0"` | A2A protocol version this card conforms to |
+| `inputSchemas` | `DataContractRef[]` | ✅ | At least 1 entry | Service Bus payload schemas this agent consumes |
+| `outputSchemas` | `DataContractRef[]` | ✅ | At least 1 entry | Service Bus payload schemas this agent produces |
 | `supportedTopics` | `TopicBinding[]` | ✅ | At least 1 entry | Topic names + roles (publisher/subscriber) |
 | `publishedAt` | `datetime` | ✅ | ISO 8601 UTC | When this card was published |
 | `expiresAt` | `datetime` | optional | ISO 8601 UTC; > `publishedAt` | TTL for this card version; set by Cosmos DB document TTL |
-| `protocolVersion` | `string` | ✅ | `"a2a/1.0"` | A2A protocol version this card conforms to |
 
 ### DataContractRef (nested object)
 
@@ -133,7 +146,7 @@ schema compatibility negotiation per the A2A (Agent-to-Agent) protocol (FR-001, 
 
 - `inputSchemas` and `outputSchemas` must each have at least one entry; agents with no I/O
   produce or consume at least a heartbeat schema.
-- `endpoint` must be reachable from within the ACA Environment at registration time.
+- `url` must be reachable from within the ACA Environment at registration time; the registry pings `GET {url}/.well-known/agent.json` to confirm liveness.
 - `expiresAt` is automatically set to 30 days after `publishedAt` if not specified; the registry
   garbage-collects expired cards to keep the registry current.
 
