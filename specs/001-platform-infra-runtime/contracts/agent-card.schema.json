@@ -12,8 +12,9 @@
     "description",
     "supportedInterfaces",
     "skills",
+    "capabilities",
     "securitySchemes",
-    "securityRequirements"
+    "security"
   ],
   "additionalProperties": false,
   "properties": {
@@ -68,12 +69,33 @@
       },
       "minProperties": 1
     },
-    "securityRequirements": {
+    "security": {
       "type": "array",
-      "description": "List of security requirements callers must satisfy to interact with this agent. Each item is a map from scheme name to required scopes. An empty list means no security is required.",
+      "description": "List of security requirements callers must satisfy to interact with this agent. Each item is a map from scheme name to required scopes. An empty list means no security is required. NOTE: This field was renamed from 'securityRequirements' in A2A v1.0 to align with OpenAPI 3.x conventions.",
       "items": {
         "$ref": "#/$defs/SecurityRequirement"
       }
+    },
+    "capabilities": {
+      "$ref": "#/$defs/AgentCapabilities",
+      "description": "REQUIRED by A2A v1.0. Declares the agent's supported protocol capabilities including push notifications and streaming."
+    },
+    "signatures": {
+      "type": "array",
+      "description": "Optional. List of cryptographic signatures for card integrity verification. Each signature allows consumers to verify that the Agent Card has not been tampered with.",
+      "items": {
+        "$ref": "#/$defs/AgentCardSignature"
+      }
+    },
+    "preferredTransport": {
+      "type": "string",
+      "default": "JSONRPC",
+      "description": "Preferred transport protocol for A2A data plane communication. Defaults to 'JSONRPC'. REST for control plane, JSON-RPC for A2A data plane."
+    },
+    "supportsAuthenticatedExtendedCard": {
+      "type": "boolean",
+      "default": false,
+      "description": "When true, the agent supports serving an extended Agent Card with additional private skills to authenticated callers. Enables private skill discovery — unauthenticated callers receive a public card, authenticated callers receive a card with additional capabilities."
     },
     "metadata": {
       "type": "object",
@@ -220,6 +242,53 @@
         "type": "array",
         "items": { "type": "string" }
       }
+    },
+    "AgentCapabilities": {
+      "type": "object",
+      "description": "Declares the agent's supported A2A protocol capabilities.",
+      "properties": {
+        "pushNotifications": {
+          "type": "boolean",
+          "default": false,
+          "description": "When true, the agent supports A2A push notification callbacks. Complements (not replaces) Azure Service Bus async messaging."
+        },
+        "streaming": {
+          "type": "boolean",
+          "default": false,
+          "description": "When true, the agent supports streaming responses via Server-Sent Events (SSE) or similar mechanism."
+        },
+        "stateTransitionHistory": {
+          "type": "boolean",
+          "default": false,
+          "description": "When true, the agent maintains and exposes task state transition history."
+        }
+      },
+      "additionalProperties": false
+    },
+    "AgentCardSignature": {
+      "type": "object",
+      "required": ["algorithm", "keyId", "value"],
+      "description": "Cryptographic signature for Agent Card integrity verification.",
+      "properties": {
+        "algorithm": {
+          "type": "string",
+          "description": "Signature algorithm used (e.g., 'RS256', 'ES256')."
+        },
+        "keyId": {
+          "type": "string",
+          "description": "Identifier of the key used to generate the signature."
+        },
+        "value": {
+          "type": "string",
+          "description": "Base64url-encoded signature value."
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "UTC timestamp when the signature was generated."
+        }
+      },
+      "additionalProperties": false
     }
   },
   "examples": [
@@ -285,9 +354,16 @@
           "description": "Azure Entra ID Bearer token via Managed Identity"
         }
       },
-      "securityRequirements": [
+      "security": [
         { "entraIdBearer": [] }
       ],
+      "capabilities": {
+        "pushNotifications": true,
+        "streaming": false,
+        "stateTransitionHistory": false
+      },
+      "preferredTransport": "JSONRPC",
+      "supportsAuthenticatedExtendedCard": false,
       "metadata": {
         "avis.region": "sea",
         "avis.ownerTeam": "platform"

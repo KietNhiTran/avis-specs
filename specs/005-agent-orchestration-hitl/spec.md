@@ -95,6 +95,7 @@ Before an advisory or data output is delivered, the orchestrator applies role-ba
 
 **Workflow Orchestration**
 - **FR-001**: The orchestrator MUST support defining workflows as ordered sequences of agent steps with configurable trigger conditions.
+- **FR-001a**: The orchestrator MUST use the `HandoffBuilder` pattern from Microsoft Agent Framework as the canonical orchestration mechanism. HandoffBuilder provides agent handoff workflows, termination conditions, streaming support, and human-in-the-loop via `HandoffAgentUserRequest`.
 - **FR-002**: The orchestrator MUST invoke each agent step in sequence, passing the output of one step as input to the next.
 - **FR-003**: The orchestrator MUST track workflow execution state: pending, running, waiting-for-review, completed, failed.
 - **FR-004**: When an agent step fails, the orchestrator MUST halt the workflow, log the failure context, and raise an alert.
@@ -150,6 +151,7 @@ Before an advisory or data output is delivered, the orchestrator applies role-ba
 - Role-based filtering rules re-use the access role definitions from S02 — no separate role system is created.
 - Workflow definitions are expected to be relatively simple in Phase 1 (3–5 steps); complex branching/conditional workflows are Phase 2.
 - The orchestrator relies on S01's messaging layer for inter-agent communication — it does not implement its own transport.
+- The orchestrator uses Microsoft Agent Framework's `HandoffBuilder` for agent-to-agent handoff workflows, including termination conditions, streaming, and human-in-the-loop via `HandoffAgentUserRequest`. This eliminates the need for a custom orchestration engine.
 
 ## Clarifications
 
