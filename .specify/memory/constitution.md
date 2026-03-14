@@ -94,8 +94,8 @@
 - Agro-ecological zone diversity (monsoon, delta, highland)
   MUST be reflected in climate and agronomic advisory logic.
 
-### VIII. Azure-First Platform Strategy
-- All technical decisions MUST prefer Azure PaaS and SaaS
+### VIII. Azure and Microsoft ecosystem and services First Platform Strategy
+- All technical decisions MUST prefer Azure and Microsoft PaaS and SaaS
   services over IaaS or self-managed alternatives unless the
   Azure service is deprecated, scheduled for retirement, or
   does not meet a functional requirement.
@@ -107,7 +107,7 @@
 - When multiple Azure services can fulfill a requirement, the
   option with lower operational overhead and higher platform
   abstraction MUST be selected.
-- Exceptions to Azure-first selection MUST be documented with
+- Exceptions to Azure and Microsoft services first selection MUST be documented with
   a rationale explaining why the Azure alternative was
   rejected (e.g., regional unavailability, cost
   disproportionality, missing capability).
