@@ -30,38 +30,41 @@ When new data arrives (e.g., a weather forecast update), the orchestration layer
 
 ---
 
-### User Story 2 — Human Reviewer Validates Advisory Before Delivery (Priority: P1)
+### User Story 2 — Human Reviewer Validates Critical Advisories Before Delivery (Priority: P1)
 
-Before any advisory reaches farmers, a designated human reviewer (facilitator, agricultural officer) reviews the output. The orchestrator pauses the workflow at a designated review checkpoint, presents the advisory to the reviewer, and proceeds only upon approval. Rejected advisories are returned to the originating agent with the reviewer's feedback.
+Before a **critical** advisory reaches farmers, a designated human reviewer (facilitator, agricultural officer) reviews the output. The orchestrator classifies each advisory by criticality — critical advisories (e.g., flood warnings, pest outbreak alerts, significant recommendation changes) require mandatory HITL review, while routine advisories (e.g., daily weather summaries, standard market price updates, recurring crop care reminders) proceed automatically when quality thresholds are met. Rejected critical advisories are returned to the originating agent with the reviewer's feedback. Routine advisories are logged for post-delivery audit sampling.
 
-**Why this priority**: Human-in-the-loop is a NON-NEGOTIABLE constitutional principle (Principle III). No advisory bypasses human review in Phase 1.
+**Why this priority**: Human-in-the-loop remains a core constitutional principle (Principle III), applied proportionally — critical advisories that can significantly impact livelihoods receive mandatory human review, while routine advisories maintain human oversight through quality thresholds, audit sampling, and the ability for reviewers to flag issues retroactively. This tiered approach ensures review capacity is focused where it matters most.
 
-**Independent Test**: Configure a workflow with a HITL checkpoint. Run it to the checkpoint. Verify the workflow pauses, presents the advisory, and only continues after explicit approval.
+**Independent Test**: Configure a workflow with a HITL checkpoint. Submit a critical advisory — verify the workflow pauses and requires explicit approval. Submit a routine advisory meeting quality thresholds — verify it proceeds automatically with an audit log entry. Submit a routine advisory failing quality thresholds — verify it is escalated to HITL review.
 
 **Acceptance Scenarios**:
 
-1. **Given** a workflow reaches a HITL checkpoint, **When** the orchestrator encounters the checkpoint, **Then** the workflow pauses and the advisory output is queued for human review.
-2. **Given** a queued advisory, **When** the reviewer views the review queue, **Then** they see the advisory content, its source data quality flags, the originating agent, and the target audience (village/region).
-3. **Given** a queued advisory, **When** the reviewer approves it, **Then** the workflow resumes and the advisory proceeds to delivery.
-4. **Given** a queued advisory, **When** the reviewer rejects it with feedback, **Then** the workflow is halted, the rejection and feedback are logged, and the originating agent is notified.
-5. **Given** a queued advisory that has not been reviewed within a configurable time window (default: 4 hours), **When** the timeout is reached, **Then** the system escalates to a secondary reviewer and raises an alert.
+1. **Given** a workflow produces an advisory, **When** the orchestrator evaluates it, **Then** it classifies the advisory as critical or routine based on configurable criticality rules.
+2. **Given** a critical advisory reaches a HITL checkpoint, **When** the orchestrator encounters the checkpoint, **Then** the workflow pauses and the advisory output is queued for mandatory human review.
+3. **Given** a routine advisory reaches a HITL checkpoint, **When** the advisory meets all quality thresholds, **Then** the workflow proceeds automatically and the advisory is logged for post-delivery audit sampling.
+4. **Given** a routine advisory reaches a HITL checkpoint, **When** the advisory fails any quality threshold, **Then** it is escalated to mandatory HITL review as if it were a critical advisory.
+5. **Given** a queued advisory, **When** the reviewer views the review queue, **Then** they see the advisory content, its criticality classification, source data quality flags, the originating agent, and the target audience (village/region).
+6. **Given** a queued advisory, **When** the reviewer approves it, **Then** the workflow resumes and the advisory proceeds to delivery.
+7. **Given** a queued advisory, **When** the reviewer rejects it with feedback, **Then** the workflow is halted, the rejection and feedback are logged, and the originating agent is notified.
+8. **Given** a queued advisory that has not been reviewed within a configurable time window (default: 4 hours), **When** the timeout is reached, **Then** the system escalates to a secondary reviewer and raises an alert.
 
 ---
 
-### User Story 3 — Workflows Are Defined and Modified Without Code Changes (Priority: P2)
+### User Story 3 — Workflow Parameters Are Configured Without Code Changes (Priority: P2)
 
-A platform administrator defines or modifies workflows — specifying which agents participate, their sequence, where HITL checkpoints are placed, and what triggers the workflow. Changes take effect without redeploying the platform or agents.
+A platform administrator configures workflow parameters — specifying trigger conditions, HITL checkpoint placement, advisory criticality rules, quality thresholds, and timeout values — without modifying the workflow code. Workflow structures (agent sequences, step types) are defined programmatically using the platform's agent framework built-in capabilities. Parameter changes take effect without redeploying the platform or agents.
 
-**Why this priority**: Workflow flexibility enables the system to adapt to different village needs and evolving processes without engineering changes.
+**Why this priority**: Operational flexibility enables the system to adapt to different village needs and evolving processes without engineering changes, while the agent framework's native patterns ensure reliable orchestration.
 
-**Independent Test**: Define a new workflow through configuration. Trigger it. Verify it runs as defined. Modify the workflow (add a step). Trigger again — verify the updated workflow runs correctly.
+**Independent Test**: Modify a workflow parameter (e.g., change the criticality threshold or add a HITL checkpoint) through configuration. Trigger the workflow — verify it runs with the updated parameters. Verify in-progress workflows are not affected.
 
 **Acceptance Scenarios**:
 
-1. **Given** a platform administrator, **When** they define a workflow specifying agent sequence, HITL checkpoints, and trigger conditions, **Then** the workflow is saved and available for execution.
-2. **Given** an existing workflow, **When** the administrator modifies it (adds/removes steps, moves HITL checkpoints), **Then** the changes apply to new workflow executions without affecting in-progress ones.
+1. **Given** a platform administrator, **When** they configure workflow parameters (HITL checkpoint placement, criticality rules, trigger conditions, quality thresholds), **Then** the parameters are saved and applied to new workflow executions.
+2. **Given** an existing workflow, **When** the administrator modifies parameters (adjusts criticality rules, moves HITL checkpoints, changes thresholds), **Then** the changes apply to new workflow executions without affecting in-progress ones.
 3. **Given** a workflow definition, **When** it references an agent that is not registered in the platform, **Then** the system rejects the definition with a clear validation error.
-4. **Given** a workflow modification, **When** it is saved, **Then** an audit log records the change, the actor, and the previous definition.
+4. **Given** a workflow parameter modification, **When** it is saved, **Then** an audit log records the change, the actor, and the previous configuration.
 
 ---
 
@@ -84,10 +87,11 @@ Before an advisory or data output is delivered, the orchestrator applies role-ba
 
 ### Edge Cases
 
-- ~~What happens when a HITL reviewer is unavailable for an extended period and no secondary reviewer is configured?~~ → Resolved: Advisory is held indefinitely; alert escalated to ops team. No advisory ever bypasses human review.
+- ~~What happens when a HITL reviewer is unavailable for an extended period and no secondary reviewer is configured?~~ → Resolved: Advisory is held indefinitely; alert escalated to ops team. No critical advisory bypasses human review.
 - How does the system handle a workflow where two steps could logically run in parallel — does Phase 1 support parallel steps?
 - ~~What happens when a workflow is triggered while a previous instance for the same village/data type is still running?~~ → Resolved: New trigger is queued and processed after the current workflow completes.
 - How does the system behave when the orchestrator itself restarts mid-workflow?
+- What happens when a critical advisory is misclassified as routine (or vice versa)? → Reviewers can retroactively flag routine advisories during audit sampling and reclassify them, triggering a review of the criticality rules. Quality threshold failures also act as a safety net — a critical advisory with unusual content will likely fail quality checks and be escalated to HITL review automatically.
 
 ## Requirements *(mandatory)*
 
@@ -95,7 +99,7 @@ Before an advisory or data output is delivered, the orchestrator applies role-ba
 
 **Workflow Orchestration**
 - **FR-001**: The orchestrator MUST support defining workflows as ordered sequences of agent steps with configurable trigger conditions.
-- **FR-001a**: The orchestrator MUST use the `HandoffBuilder` pattern from Microsoft Agent Framework as the canonical orchestration mechanism. HandoffBuilder provides agent handoff workflows, termination conditions, streaming support, and human-in-the-loop via `HandoffAgentUserRequest`.
+- **FR-001a**: The orchestrator MUST leverage the platform's agent framework built-in capabilities for agent handoff workflows, including sequencing, termination conditions, streaming, and human-in-the-loop checkpoints. Workflows MUST be defined programmatically using the framework's native patterns rather than a custom orchestration engine.
 - **FR-002**: The orchestrator MUST invoke each agent step in sequence, passing the output of one step as input to the next.
 - **FR-003**: The orchestrator MUST track workflow execution state: pending, running, waiting-for-review, completed, failed.
 - **FR-004**: When an agent step fails, the orchestrator MUST halt the workflow, log the failure context, and raise an alert.
@@ -105,18 +109,23 @@ Before an advisory or data output is delivered, the orchestrator applies role-ba
 
 **Human-in-the-Loop**
 - **FR-007**: Workflows MUST support designating HITL checkpoints at any step in the sequence.
-- **FR-008**: When a workflow reaches a HITL checkpoint, it MUST pause and queue the output for human review.
-- **FR-009**: The review queue MUST present: advisory content, source data quality flags, originating agent, target audience, and workflow context.
+- **FR-007a**: The orchestrator MUST classify each advisory at a HITL checkpoint as either **critical** or **routine** based on configurable criticality rules. Criticality rules MUST consider advisory type (e.g., disaster alerts, pest outbreaks vs. daily updates), data anomaly flags, and confidence scores.
+- **FR-008**: When a **critical** advisory reaches a HITL checkpoint, the workflow MUST pause and queue the output for mandatory human review. Critical advisories MUST NOT proceed without explicit human approval.
+- **FR-008a**: When a **routine** advisory reaches a HITL checkpoint and meets all configured quality thresholds, it MAY proceed automatically without human review. The advisory MUST be logged for post-delivery audit sampling.
+- **FR-008b**: When a **routine** advisory reaches a HITL checkpoint but fails any quality threshold, it MUST be escalated to mandatory HITL review (treated as critical).
+- **FR-009**: The review queue MUST present: advisory content, criticality classification, source data quality flags, originating agent, target audience, and workflow context.
 - **FR-010**: Reviewers MUST be able to approve (resume workflow) or reject (halt workflow with feedback).
-- **FR-011**: Unapproved advisories that exceed a configurable timeout MUST be escalated to a secondary reviewer with an alert.
-- **FR-011a**: When no secondary reviewer is configured or available, the advisory MUST remain queued indefinitely (never auto-approved or auto-rejected). The system MUST escalate an alert to the operations team for manual resolution. No advisory bypasses human review.
-- **FR-012**: All review decisions (approve/reject, reviewer identity, timestamp, feedback) MUST be logged.
+- **FR-010a**: Reviewers MUST be able to retroactively flag auto-approved routine advisories during audit sampling for reclassification and review of criticality rules.
+- **FR-011**: Unapproved critical advisories that exceed a configurable timeout MUST be escalated to a secondary reviewer with an alert.
+- **FR-011a**: When no secondary reviewer is configured or available, the critical advisory MUST remain queued indefinitely (never auto-approved or auto-rejected). The system MUST escalate an alert to the operations team for manual resolution. No critical advisory bypasses human review.
+- **FR-012**: All review decisions (approve/reject/auto-approve, reviewer identity or system attribution, timestamp, feedback) MUST be logged.
+- **FR-012a**: The system MUST maintain audit sampling records for auto-approved routine advisories, including a configurable sampling rate (default: 10% of routine advisories are flagged for post-delivery human review).
 
 **Workflow Configuration**
-- **FR-013**: Workflows MUST be definable and modifiable through configuration without code changes or platform redeployment.
+- **FR-013**: Workflow structures (agent sequences, step types) MUST be defined programmatically using the platform's agent framework built-in workflow capabilities. Workflow parameters (trigger conditions, HITL checkpoint placement, criticality rules, timeout values, quality thresholds) MUST be configurable without code changes or platform redeployment.
 - **FR-014**: Workflow definitions MUST be validated at save time — referencing non-existent agents or invalid sequences MUST be rejected.
 - **FR-015**: Workflow modifications MUST only affect new executions; in-progress workflows continue under their original definition.
-- **FR-016**: All workflow definition changes MUST be recorded in an audit log.
+- **FR-016**: All workflow definition and parameter changes MUST be recorded in an audit log.
 
 **Role-Based Output Filtering**
 - **FR-017**: The orchestrator MUST apply role-based output filtering before passing advisories to the delivery layer.
@@ -128,21 +137,23 @@ Before an advisory or data output is delivered, the orchestrator applies role-ba
 
 - **Workflow Definition**: A configured sequence of agent steps, trigger conditions, and HITL checkpoint placements. Has a unique ID, version, and status (active, draft, archived).
 - **Workflow Execution**: A running instance of a workflow definition tied to a specific trigger event. Tracks current step, state, start time, and associated village/region.
-- **HITL Review Item**: An advisory output queued for human review. Includes content, quality flags, originating agent, target audience, and timeout.
-- **Review Decision**: A logged approval or rejection by a reviewer. Includes reviewer identity, decision, timestamp, and optional feedback.
+- **Advisory Criticality Rule**: A configurable rule set that determines whether an advisory is classified as critical (mandatory HITL review) or routine (auto-approve eligible). Rules consider advisory type, data anomaly flags, confidence scores, and source agent.
+- **HITL Review Item**: An advisory output queued for human review. Includes content, criticality classification, quality flags, originating agent, target audience, and timeout.
+- **Review Decision**: A logged approval, rejection, or auto-approval by a reviewer or system. Includes reviewer identity (or system attribution for auto-approvals), decision, timestamp, and optional feedback.
 - **Output Filter Rule**: A role-to-scope mapping defining what data elements are permitted for each access role.
 
 ## Success Criteria *(mandatory)*
 
 ### Measurable Outcomes
 
-- **SC-001**: 100% of advisories reaching farmers pass through at least one HITL review checkpoint.
+- **SC-001**: 100% of **critical** advisories reaching farmers pass through mandatory HITL review. Zero critical advisories are auto-approved.
+- **SC-001a**: 100% of **routine** advisories are logged for audit trail. At least 10% of routine advisories are sampled for post-delivery human review (configurable).
 - **SC-002**: Workflow execution from trigger to delivery completes within 30 minutes for standard advisory workflows (excluding review wait time).
-- **SC-003**: The average review queue response time is under 4 hours; escalation triggers for 100% of items exceeding the timeout.
+- **SC-003**: The average review queue response time is under 4 hours; escalation triggers for 100% of critical items exceeding the timeout.
 - **SC-004**: Zero instances of individual farmer data appearing in outputs for government, exporter, or trader roles.
-- **SC-005**: Workflow definitions can be created or modified and active within 15 minutes through configuration.
+- **SC-005**: Workflow parameters (trigger conditions, HITL placement, criticality rules, quality thresholds) can be modified and active within 15 minutes through configuration.
 - **SC-006**: In-progress workflows survive orchestrator restarts — zero workflow state loss.
-- **SC-007**: All review decisions are logged with 100% completeness (reviewer, decision, timestamp).
+- **SC-007**: All review decisions (including auto-approvals) are logged with 100% completeness (reviewer/system, decision, timestamp).
 
 ## Assumptions
 
@@ -151,7 +162,9 @@ Before an advisory or data output is delivered, the orchestrator applies role-ba
 - Role-based filtering rules re-use the access role definitions from S02 — no separate role system is created.
 - Workflow definitions are expected to be relatively simple in Phase 1 (3–5 steps); complex branching/conditional workflows are Phase 2.
 - The orchestrator relies on S01's messaging layer for inter-agent communication — it does not implement its own transport.
-- The orchestrator uses Microsoft Agent Framework's `HandoffBuilder` for agent-to-agent handoff workflows, including termination conditions, streaming, and human-in-the-loop via `HandoffAgentUserRequest`. This eliminates the need for a custom orchestration engine.
+- The orchestrator is built using the platform's agent framework (Microsoft Agent Framework) built-in workflow capabilities — including agent handoff patterns, termination conditions, streaming, and human-in-the-loop checkpoints. Workflow structures are defined programmatically using these native patterns rather than through a custom orchestration engine. Workflow parameters (trigger conditions, HITL placement, criticality rules, quality thresholds) remain configurable without code changes.
+- Advisory criticality classification uses a tiered approach: **critical** advisories (disaster alerts, pest outbreaks, significant recommendation changes, novel advisory types) require mandatory HITL review; **routine** advisories (daily weather summaries, standard market price updates, recurring crop care reminders) are auto-approved when quality thresholds are met. This maintains the spirit of Constitution Principle III (human oversight) while focusing review capacity on high-impact decisions. Routine advisories remain subject to post-delivery audit sampling and retroactive flagging.
+- Initial criticality rules are conservative — when in doubt, advisories default to critical. Rules are refined over time based on reviewer feedback and audit sampling results.
 
 ## Clarifications
 
@@ -159,3 +172,8 @@ Before an advisory or data output is delivered, the orchestrator applies role-ba
 
 - Q: How should the orchestrator handle a new workflow trigger when a previous instance for the same village/data type is still running? → A: Queue the new trigger; process after the current workflow completes. No concurrent duplicates.
 - Q: What happens when no HITL reviewer is available and the review timeout expires? → A: Advisory is held indefinitely; alert escalated to ops team. No advisory ever bypasses human review (Constitution Principle III).
+
+### Session 2026-03-14
+
+- Q: Should every single advisory require HITL review before delivery? → A: No. Only **critical** advisories (disaster alerts, pest outbreaks, significant recommendation changes) require mandatory HITL review. **Routine** advisories (daily weather summaries, standard market prices, recurring reminders) may be auto-approved when quality thresholds are met, with post-delivery audit sampling. This maintains Constitution Principle III (human oversight) proportionally while preventing review bottlenecks at scale. When in doubt, advisories default to critical. Criticality rules are configurable and refined over time based on reviewer feedback.
+- Q: Should the orchestration layer use Microsoft Agent Framework's built-in capabilities programmatically? → A: Yes. The orchestration layer should leverage the platform's agent framework (Microsoft Agent Framework) built-in workflow capabilities — including agent handoff patterns, termination conditions, and HITL checkpoints — defined programmatically using native patterns rather than building a custom orchestration engine. Workflow parameters (trigger conditions, HITL placement, criticality rules, quality thresholds) remain configurable without code changes or redeployment.

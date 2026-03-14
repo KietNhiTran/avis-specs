@@ -2,6 +2,7 @@
 
 **Purpose**: Validate specification completeness and quality before proceeding to planning  
 **Created**: 2026-03-13  
+**Updated**: 2026-03-14  
 **Feature**: [spec.md](../spec.md)
 
 ## Content Quality
@@ -31,4 +32,7 @@
 
 ## Notes
 
+- **2026-03-14 Review**: Spec updated to address two issues from issue #005:
+  1. HITL review scope refined from "all advisories" to tiered approach: critical advisories require mandatory HITL review, routine advisories may be auto-approved with quality threshold checks and post-delivery audit sampling. This maintains Constitution Principle III proportionally.
+  2. Orchestration approach clarified: workflows are defined programmatically using the platform's agent framework built-in capabilities (not a custom engine). Implementation-specific references (HandoffBuilder, HandoffAgentUserRequest) removed from functional requirements and moved to architectural assumptions.
 - All items pass. Spec is ready for `/speckit.clarify` or `/speckit.plan`.
