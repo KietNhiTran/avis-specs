@@ -119,7 +119,7 @@ When asked to judge or evaluate the project, follow this process:
    | Presentation & Documentation | X | 5 |
    | **Total** | **X** | **70** |
 
-   ### 🎓 Grade: [A/B/C/D-F]
+   ### 🎓 Grade: [A/B/C/D/F]
    [Brief overall assessment]
 
    ### 🚀 Top 3 Priorities for Improvement
