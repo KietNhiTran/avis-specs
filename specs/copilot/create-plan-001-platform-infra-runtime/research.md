@@ -92,7 +92,7 @@ Adopt **A2A (Agent-to-Agent) protocol v1.0** for the agent registry and capabili
 - Delta Lake format (natively supported in Fabric) provides **row-level versioning**, time-travel, ACID transactions — directly satisfying FR-023 (datasets versioned by producing agent + timestamp).
 - Fabric Lakehouse shortcuts allow S03–S12 agents to attach to the same OneLake without duplicating data.
 - Built-in Microsoft Purview integration supports data governance required by Principle IV.
-- **Azure Blob Storage** is retained as secondary storage for: ACR layer cache, Bicep IaC state, agent build artefacts — not for agent data payloads.
+- **Azure Blob Storage** is retained as secondary storage for: ACR layer cache, Bicep deployment artefacts (e.g., compiled templates, parameter files), agent build artefacts — not for agent data payloads.
 
 ### Alternatives Considered
 - **Azure Data Lake Storage Gen2 directly**: Lower abstraction, requires manual schema management, lacks Fabric ecosystem integration. Rejected per Principle VIII ("option with lower operational overhead and higher platform abstraction MUST be selected").
