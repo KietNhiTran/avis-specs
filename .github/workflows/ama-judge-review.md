@@ -1,6 +1,7 @@
 ---
 description: "Trigger the AMA Judge to review project progress against the official AMA rubric and deliver a comprehensive evaluation report."
 on:
+  schedule: daily on weekdays
   workflow_dispatch:
 permissions:
   contents: read

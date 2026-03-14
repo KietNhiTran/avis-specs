@@ -23,10 +23,13 @@
 #
 # Trigger the AMA Judge to review project progress against the official AMA rubric and deliver a comprehensive evaluation report.
 #
-# gh-aw-metadata: {"schema_version":"v2","frontmatter_hash":"ca19cc54bae05c2bb04a5de4827d7f6d00383893629055e578c9029839844cbd","compiler_version":"v0.58.2","strict":true}
+# gh-aw-metadata: {"schema_version":"v2","frontmatter_hash":"6f87199333156e93b6023358d47edee6460cfbee406adf245722f90f825f08cd","compiler_version":"v0.58.2","strict":true}
 
 name: "AMA Judge — Project Progress Review"
 "on":
+  schedule:
+  - cron: "50 6 * * 1-5"
+    # Friendly format: daily on weekdays (scattered)
   workflow_dispatch:
 
 permissions: {}
@@ -229,6 +232,8 @@ jobs:
       contents: read
       issues: read
       pull-requests: read
+    concurrency:
+      group: "gh-aw-copilot-${{ github.workflow }}"
     env:
       DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
       GH_AW_ASSETS_ALLOWED_EXTS: ""
