@@ -90,27 +90,31 @@ is represented in the agent registry as an `Agent` record.
 
 ## Entity 2: Agent Card (A2A Protocol Artifact)
 
-The A2A Agent Card is a JSON document published by each agent at `GET /.well-known/agent.json`.
-It conforms to the **official A2A protocol Agent Card specification** ([a2a-protocol.org](https://a2a-protocol.org/latest/specification/))
+The A2A Agent Card is a JSON document published by each agent at `GET /.well-known/agent-card.json`.
+It conforms to the **official A2A protocol Agent Card specification v1.0.0** ([a2a-protocol.org/latest/specification/#441-agentcard](https://a2a-protocol.org/latest/specification/#441-agentcard))
 and extends it with AVIS platform fields for Azure Service Bus topic bindings and data contract
 references. It is the primary artifact for runtime discovery and schema compatibility negotiation
 per the A2A (Agent-to-Agent) protocol (FR-001, FR-002).
 
+> **A2A discovery**: The standard well-known path is `/.well-known/agent-card.json` per [RFC 8615](https://datatracker.ietf.org/doc/html/rfc8615).
+> AVIS also supports curated registry-based discovery via `GET /agents/{agentId}/card` (registry internal lookup).
+
 ### Fields
 
-#### Standard A2A Fields (required by the A2A protocol specification)
+#### Standard A2A Fields (required by the A2A protocol specification v1.0.0)
 
 | Field | Type | Required | Constraints | Description |
 |---|---|---|---|---|
-| `name` | `string` | ✅ | 1–120 characters | Human-readable name |
+| `name` | `string` | ✅ | 1–120 characters | Human-readable agent name |
 | `description` | `string` | ✅ | 1–500 characters | What this agent does |
 | `version` | `string` | ✅ | Semantic version | Agent software version |
-| `url` | `string` | ✅ | Valid HTTPS URL | A2A protocol base URL; `GET /.well-known/agent.json` on this host returns this card |
-| `capabilities` | `object` | ✅ | Boolean flags | Protocol feature flags: `streaming`, `pushNotifications`, `stateTransitionHistory`. AVIS agents set all to `false` (async delivery via Service Bus). |
+| `supportedInterfaces` | `AgentInterface[]` | ✅ | At least 1 | Ordered list of A2A interfaces. Each declares `url` (HTTPS base URL), `protocolBinding` (`JSONRPC`/`GRPC`/`HTTP+JSON`), and `protocolVersion` (`"1.0"`). AVIS agents use `JSONRPC`. The agent's `/.well-known/agent-card.json` is served at the `url` of the first interface. |
+| `capabilities` | `object` | ✅ | Boolean flags | Protocol feature flags: `streaming`, `pushNotifications`, `extendedAgentCard`. AVIS agents set `streaming: false` and `pushNotifications: false` (async delivery via Service Bus). |
 | `defaultInputModes` | `string[]` | ✅ | MIME types | Default input MIME types accepted across all skills (e.g., `["application/json"]`) |
 | `defaultOutputModes` | `string[]` | ✅ | MIME types | Default output MIME types produced across all skills |
-| `skills` | `Skill[]` | ✅ | At least 1 | Discrete capabilities this agent exposes; each skill has `id`, `name`, `description`, optional `tags` and `examples` |
-| `authentication` | `object` | ✅ | `schemes` required | Auth requirements; AVIS agents set `schemes: ["Bearer"]` with Entra ID instructions |
+| `skills` | `AgentSkill[]` | ✅ | At least 1 | Discrete capabilities; each skill requires `id`, `name`, `description`, and **`tags`** (required by spec for skill-based discovery) |
+| `securitySchemes` | `map<string, SecurityScheme>` | optional | OpenAPI 3.2 style | Security scheme definitions (e.g., `BearerAuth` → HTTP bearer JWT). AVIS agents declare `BearerAuth` backed by Azure Entra ID. |
+| `securityRequirements` | `SecurityRequirement[]` | optional | Maps scheme name to scopes | Global security requirements (e.g., `[{"BearerAuth": []}]`). |
 
 #### AVIS Platform Extension Fields
 
@@ -118,7 +122,6 @@ per the A2A (Agent-to-Agent) protocol (FR-001, FR-002).
 |---|---|---|---|---|
 | `id` | `string` | ✅ | `{agentId}@{version}` (e.g., `climate-risk-agent@1.0.0`) | Unique Agent Card identifier |
 | `agentId` | `string` | ✅ | Matches parent Agent.agentId | Owning agent identifier; globally unique, enforced at registry onboarding |
-| `protocolVersion` | `string` | ✅ | `"a2a/1.0"` | A2A protocol version this card conforms to |
 | `inputSchemas` | `DataContractRef[]` | ✅ | At least 1 entry | Service Bus payload schemas this agent consumes |
 | `outputSchemas` | `DataContractRef[]` | ✅ | At least 1 entry | Service Bus payload schemas this agent produces |
 | `supportedTopics` | `TopicBinding[]` | ✅ | At least 1 entry | Topic names + roles (publisher/subscriber) |
@@ -146,7 +149,7 @@ per the A2A (Agent-to-Agent) protocol (FR-001, FR-002).
 
 - `inputSchemas` and `outputSchemas` must each have at least one entry; agents with no I/O
   produce or consume at least a heartbeat schema.
-- `url` must be reachable from within the ACA Environment at registration time; the registry pings `GET {url}/.well-known/agent.json` to confirm liveness.
+- `supportedInterfaces[0].url` must be reachable from within the ACA Environment at registration time; the registry pings `GET {url}/.well-known/agent-card.json` to confirm liveness.
 - `expiresAt` is automatically set to 30 days after `publishedAt` if not specified; the registry
   garbage-collects expired cards to keep the registry current.
 

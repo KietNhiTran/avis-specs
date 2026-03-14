@@ -2,21 +2,19 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://avis-asia.example.com/schemas/agent-card/1.0.0",
   "title": "AVIS A2A Agent Card",
-  "description": "A2A protocol Agent Card published by each AVIS agent at GET /.well-known/agent.json. Conforms to the official A2A Agent Card specification (https://a2a-protocol.org/latest/specification/) and extends it with AVIS platform fields for Azure Service Bus topic bindings and data contract references. Used for runtime discovery and schema compatibility negotiation (FR-001, FR-002).",
+  "description": "A2A protocol Agent Card (v1.0.0) published by each AVIS agent at GET /.well-known/agent-card.json. Conforms to the official A2A Agent Card specification (https://a2a-protocol.org/latest/specification/#441-agentcard) and extends it with AVIS platform fields for Azure Service Bus topic bindings and data contract references. Used for runtime discovery and schema compatibility negotiation (FR-001, FR-002).",
   "type": "object",
   "required": [
     "name",
     "description",
     "version",
-    "url",
+    "supportedInterfaces",
     "capabilities",
     "defaultInputModes",
     "defaultOutputModes",
     "skills",
-    "authentication",
     "agentId",
     "id",
-    "protocolVersion",
     "inputSchemas",
     "outputSchemas",
     "supportedTopics",
@@ -26,115 +24,133 @@
   "properties": {
     "name": {
       "type": "string",
-      "description": "Human-readable display name shown in dashboards and the agent registry.",
+      "description": "Human-readable display name for the agent. Example: 'Climate Risk & Early Alert Agent'",
       "minLength": 1,
       "maxLength": 120,
       "examples": ["Climate Risk & Early Alert Agent"]
     },
     "description": {
       "type": "string",
-      "description": "Single-role description of what this agent does (one agent, one role per Constitution Principle II).",
+      "description": "Human-readable description of the agent's purpose (one agent, one role per Constitution Principle II). Example: 'Subscribes to normalized weather data, produces 5-day localized climate risk advisories.'",
       "minLength": 1,
       "maxLength": 500,
       "examples": ["Subscribes to normalized weather and satellite data, produces 5-day localized climate risk advisories."]
     },
     "version": {
       "type": "string",
-      "description": "Semantic version of the agent software this card describes.",
+      "description": "Semantic version of the agent software this card describes. Example: '1.0.0'",
       "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
       "examples": ["1.0.0", "2.1.3"]
     },
-    "url": {
-      "type": "string",
-      "description": "HTTPS base URL where this agent exposes the A2A protocol endpoint and serves GET /.well-known/agent.json.",
-      "format": "uri",
-      "pattern": "^https://",
-      "examples": ["https://climate-risk-agent.internal.avis.example.com"]
+    "supportedInterfaces": {
+      "type": "array",
+      "description": "Ordered list of interfaces this agent supports. The first entry is the preferred interface. Each entry declares the URL, protocol binding, and A2A protocol version. Per the A2A spec (§4.4.6), AVIS agents declare their Azure Container Apps URL with JSONRPC binding.",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/AgentInterface"
+      },
+      "examples": [
+        [
+          {
+            "url": "https://climate-risk-agent.internal.avis.example.com",
+            "protocolBinding": "JSONRPC",
+            "protocolVersion": "1.0"
+          }
+        ]
+      ]
     },
     "capabilities": {
       "type": "object",
-      "description": "A2A protocol-level feature flags indicating which optional protocol features this agent supports.",
+      "description": "A2A protocol-level capability flags (§4.4.3 AgentCapabilities). AVIS agents use Azure Service Bus for async delivery, so streaming and pushNotifications are false.",
       "additionalProperties": false,
       "properties": {
         "streaming": {
           "type": "boolean",
-          "description": "Whether this agent supports Server-Sent Event (SSE) streaming responses. AVIS agents use Azure Service Bus for async messaging and set this to false.",
+          "description": "Whether this agent supports SSE streaming responses. AVIS agents set this to false (async via Service Bus).",
           "default": false
         },
         "pushNotifications": {
           "type": "boolean",
-          "description": "Whether this agent supports agent-initiated push notifications to a client-provided webhook. AVIS agents use Service Bus for delivery and set this to false.",
+          "description": "Whether this agent supports push notifications to a client-provided webhook. AVIS agents set this to false (async via Service Bus).",
           "default": false
         },
-        "stateTransitionHistory": {
+        "extendedAgentCard": {
           "type": "boolean",
-          "description": "Whether this agent exposes task state-transition history in responses.",
+          "description": "Whether this agent supports serving an authenticated extended Agent Card via GET /agent/authenticatedExtendedCard.",
           "default": false
         }
       },
-      "examples": [{"streaming": false, "pushNotifications": false, "stateTransitionHistory": false}]
+      "examples": [{"streaming": false, "pushNotifications": false, "extendedAgentCard": false}]
+    },
+    "securitySchemes": {
+      "type": "object",
+      "description": "Security scheme definitions keyed by scheme name (§4.5.1 SecurityScheme, modelled after OpenAPI 3.2). AVIS agents use a single 'BearerAuth' scheme backed by Azure Entra ID.",
+      "additionalProperties": {
+        "$ref": "#/$defs/SecurityScheme"
+      },
+      "examples": [
+        {
+          "BearerAuth": {
+            "type": "http",
+            "scheme": "bearer",
+            "bearerFormat": "JWT",
+            "description": "Azure Entra ID bearer token with the AVIS Agent Consumer role."
+          }
+        }
+      ]
+    },
+    "securityRequirements": {
+      "type": "array",
+      "description": "Global security requirements for this agent (§4.5 Security Objects). Each entry is a map of scheme name to required scopes. AVIS agents require BearerAuth.",
+      "items": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "array",
+          "items": {"type": "string"}
+        }
+      },
+      "examples": [[{"BearerAuth": []}]]
     },
     "defaultInputModes": {
       "type": "array",
-      "description": "Default MIME types this agent accepts as input across all skills.",
+      "description": "Default MIME types this agent accepts as input across all skills. Can be overridden per skill.",
       "minItems": 1,
       "uniqueItems": true,
-      "items": {
-        "type": "string"
-      },
+      "items": {"type": "string"},
       "examples": [["application/json"]]
     },
     "defaultOutputModes": {
       "type": "array",
-      "description": "Default MIME types this agent produces as output across all skills.",
+      "description": "Default MIME types this agent produces as output across all skills. Can be overridden per skill.",
       "minItems": 1,
       "uniqueItems": true,
-      "items": {
-        "type": "string"
-      },
+      "items": {"type": "string"},
       "examples": [["application/json"]]
     },
     "skills": {
       "type": "array",
-      "description": "A2A skills this agent exposes. Each skill describes a discrete capability the agent performs. Used by consuming agents during runtime discovery (FR-002).",
+      "description": "A2A AgentSkill definitions (§4.4.5). Each skill describes a distinct capability. skills[].tags is required by the A2A spec for discovery.",
       "minItems": 1,
       "items": {
-        "$ref": "#/$defs/Skill"
-      }
-    },
-    "authentication": {
-      "type": "object",
-      "description": "Authentication requirements for calling this agent's A2A endpoint.",
-      "required": ["schemes"],
-      "additionalProperties": false,
-      "properties": {
-        "schemes": {
-          "type": "array",
-          "description": "Supported authentication schemes (e.g., 'Bearer' for Azure Entra ID tokens).",
-          "minItems": 1,
-          "items": {
-            "type": "string"
-          },
-          "examples": [["Bearer"]]
-        },
-        "instructions": {
-          "type": "string",
-          "description": "Human-readable instructions for authenticating with this agent.",
-          "examples": ["Provide an Azure Entra ID bearer token with the AVIS Agent Consumer role."]
-        }
+        "$ref": "#/$defs/AgentSkill"
       }
     },
     "provider": {
       "type": "object",
-      "description": "Optional provider/organization metadata.",
+      "description": "Optional service provider metadata (§4.4.2 AgentProvider).",
+      "required": ["url", "organization"],
       "additionalProperties": false,
       "properties": {
         "organization": {
-          "type": "string"
+          "type": "string",
+          "description": "Name of the provider organization.",
+          "examples": ["AVIS Asia"]
         },
         "url": {
           "type": "string",
-          "format": "uri"
+          "description": "URL for the provider's website or documentation.",
+          "format": "uri",
+          "examples": ["https://avis-asia.example.com"]
         }
       }
     },
@@ -143,27 +159,26 @@
       "description": "Optional URL to this agent's documentation or runbook.",
       "format": "uri"
     },
+    "iconUrl": {
+      "type": "string",
+      "description": "Optional URL to an icon for this agent.",
+      "format": "uri"
+    },
     "agentId": {
       "type": "string",
-      "description": "AVIS platform extension. Stable, human-readable agent identifier. Globally unique across the platform; enforced by the registry API at onboarding time.",
+      "description": "AVIS platform extension. Stable, human-readable agent identifier. Globally unique across the platform; enforced by the registry API at onboarding time (POST /agents returns 409 if a non-STOPPED agent with the same agentId already exists).",
       "pattern": "^[a-z0-9-]{3,64}$",
       "examples": ["climate-risk-agent", "data-aggregation-agent", "echo"]
     },
     "id": {
       "type": "string",
-      "description": "AVIS platform extension. Unique Agent Card identifier combining agentId and version. Format: {agentId}@{version}",
+      "description": "AVIS platform extension. Unique Agent Card identifier combining agentId and version. Format: {agentId}@{version}. Used as the Cosmos DB document id within the /agentId partition.",
       "pattern": "^[a-z0-9-]{3,64}@[0-9]+\\.[0-9]+\\.[0-9]+$",
       "examples": ["climate-risk-agent@1.0.0"]
     },
-    "protocolVersion": {
-      "type": "string",
-      "description": "AVIS platform extension. A2A protocol version this card conforms to.",
-      "enum": ["a2a/1.0"],
-      "examples": ["a2a/1.0"]
-    },
     "inputSchemas": {
       "type": "array",
-      "description": "AVIS platform extension. Data contract schemas (Service Bus message payloads) this agent consumes as input. At least one required.",
+      "description": "AVIS platform extension. Data contract schemas (Azure Service Bus message payloads) this agent consumes. At least one required.",
       "minItems": 1,
       "items": {
         "$ref": "#/$defs/DataContractRef"
@@ -171,7 +186,7 @@
     },
     "outputSchemas": {
       "type": "array",
-      "description": "AVIS platform extension. Data contract schemas (Service Bus message payloads) this agent produces as output. At least one required.",
+      "description": "AVIS platform extension. Data contract schemas (Azure Service Bus message payloads) this agent produces. At least one required.",
       "minItems": 1,
       "items": {
         "$ref": "#/$defs/DataContractRef"
@@ -199,17 +214,72 @@
     }
   },
   "$defs": {
-    "Skill": {
+    "AgentInterface": {
       "type": "object",
-      "description": "A discrete capability this agent can perform, per the A2A skills model.",
-      "required": ["id", "name", "description"],
+      "description": "A combination of target URL, transport binding and A2A protocol version (§4.4.6 AgentInterface).",
+      "required": ["url", "protocolBinding", "protocolVersion"],
+      "additionalProperties": false,
+      "properties": {
+        "url": {
+          "type": "string",
+          "description": "Absolute HTTPS URL where this interface is available. This is also the base URL under which the agent serves GET /.well-known/agent-card.json.",
+          "format": "uri",
+          "pattern": "^https://",
+          "examples": ["https://climate-risk-agent.internal.avis.example.com"]
+        },
+        "protocolBinding": {
+          "type": "string",
+          "description": "Protocol binding at this URL. A2A-defined values: 'JSONRPC', 'GRPC', 'HTTP+JSON'. AVIS agents use 'JSONRPC'.",
+          "examples": ["JSONRPC"]
+        },
+        "protocolVersion": {
+          "type": "string",
+          "description": "A2A protocol version exposed at this interface. Use the latest supported minor version per major version. Example: '1.0'",
+          "examples": ["1.0"]
+        },
+        "tenant": {
+          "type": "string",
+          "description": "Optional tenant ID to include in requests when calling this interface."
+        }
+      }
+    },
+    "SecurityScheme": {
+      "type": "object",
+      "description": "A security scheme definition modelled after the OpenAPI 3.2 Security Scheme Object (§4.5.1).",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "description": "Security scheme type. Values: 'http', 'apiKey', 'oauth2', 'openIdConnect', 'mutualTLS'.",
+          "examples": ["http"]
+        },
+        "scheme": {
+          "type": "string",
+          "description": "For type='http': the HTTP auth scheme (e.g., 'bearer', 'basic').",
+          "examples": ["bearer"]
+        },
+        "bearerFormat": {
+          "type": "string",
+          "description": "For type='http' + scheme='bearer': hint for the bearer token format (e.g., 'JWT').",
+          "examples": ["JWT"]
+        },
+        "description": {
+          "type": "string",
+          "description": "Human-readable description of this security scheme.",
+          "examples": ["Azure Entra ID bearer token with the AVIS Agent Consumer role."]
+        }
+      }
+    },
+    "AgentSkill": {
+      "type": "object",
+      "description": "A distinct capability or function this agent can perform (§4.4.5 AgentSkill). skills[].tags is required by the A2A spec.",
+      "required": ["id", "name", "description", "tags"],
       "additionalProperties": false,
       "properties": {
         "id": {
           "type": "string",
           "description": "Unique identifier for this skill within the agent.",
-          "pattern": "^[a-z0-9-]{1,64}$",
-          "examples": ["climate-risk", "flood-alert"]
+          "examples": ["climate-risk-assessment", "flood-alert"]
         },
         "name": {
           "type": "string",
@@ -220,46 +290,40 @@
         },
         "description": {
           "type": "string",
-          "description": "What this skill does.",
+          "description": "Detailed description of the skill.",
           "minLength": 1,
-          "maxLength": 500
+          "maxLength": 500,
+          "examples": ["Produces 5-day localized climate risk advisories from normalized weather and satellite data."]
         },
         "tags": {
           "type": "array",
-          "description": "Keyword tags for discovery and routing.",
+          "description": "Keywords describing the skill's capabilities. Required by the A2A spec for skill-based discovery.",
+          "minItems": 1,
           "uniqueItems": true,
-          "items": {
-            "type": "string",
-            "pattern": "^[a-z0-9-]+$"
-          },
-          "examples": [["climate-risk", "flood-alert"]]
+          "items": {"type": "string"},
+          "examples": [["climate-risk", "flood-alert", "drought-advisory"]]
         },
         "examples": {
           "type": "array",
-          "description": "Example usage hints for this skill.",
-          "items": {
-            "type": "string"
-          }
+          "description": "Example prompts or scenarios this skill handles.",
+          "items": {"type": "string"},
+          "examples": [["Generate a 5-day flood risk advisory for village VN-001", "Assess drought risk for region Mekong-Delta"]]
         },
         "inputModes": {
           "type": "array",
           "description": "MIME types accepted for this skill (overrides defaultInputModes).",
-          "items": {
-            "type": "string"
-          }
+          "items": {"type": "string"}
         },
         "outputModes": {
           "type": "array",
           "description": "MIME types produced by this skill (overrides defaultOutputModes).",
-          "items": {
-            "type": "string"
-          }
+          "items": {"type": "string"}
         }
       }
     },
     "DataContractRef": {
       "type": "object",
-      "description": "AVIS platform extension. Reference to a versioned data contract schema.",
+      "description": "AVIS platform extension. Reference to a versioned data contract schema for an Azure Service Bus message payload.",
       "required": ["schemaId", "schemaVersion"],
       "additionalProperties": false,
       "properties": {
@@ -294,7 +358,7 @@
     },
     "TopicBinding": {
       "type": "object",
-      "description": "AVIS platform extension. Binding between this agent and an Azure Service Bus topic, with publisher or subscriber role.",
+      "description": "AVIS platform extension. Binding between this agent and an Azure Service Bus topic.",
       "required": ["topicName", "role"],
       "additionalProperties": false,
       "properties": {
@@ -311,7 +375,7 @@
         },
         "subscriptionName": {
           "type": "string",
-          "description": "Service Bus subscription name. Required when role is 'subscriber' because the platform needs to create a named subscription on the topic for this agent - without it, the platform cannot provision the RBAC Receiver role or set up the delivery retry policy for this agent. Not required for publishers as they write directly to the topic.",
+          "description": "Service Bus subscription name. Required when role is 'subscriber'. The platform uses this to provision the named subscription, RBAC Receiver role, and delivery retry policy for this agent.",
           "pattern": "^[a-z0-9-]{3,50}$",
           "examples": ["climate-risk-agent-sub"]
         }

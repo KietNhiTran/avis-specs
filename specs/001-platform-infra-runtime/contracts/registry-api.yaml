@@ -31,7 +31,7 @@ tags:
   - name: discovery
     description: |
       Registry-side lookup of Agent Cards. Individual agent container services each also
-      expose the standard A2A discovery endpoint `GET /.well-known/agent.json` at their
+      expose the standard A2A discovery endpoint `GET /.well-known/agent-card.json` at their
       own Container Apps URL for direct peer-to-peer discovery.
   - name: health
     description: Registry service health and readiness
@@ -66,24 +66,31 @@ paths:
                 version: "1.0.0"
                 name: "Climate Risk & Early Alert Agent"
                 description: "Produces 5-day localized climate risk advisories."
-                url: "https://climate-risk-agent.internal.avis.example.com"
+                supportedInterfaces:
+                  - url: "https://climate-risk-agent.internal.avis.example.com"
+                    protocolBinding: "JSONRPC"
+                    protocolVersion: "1.0"
                 capabilities:
                   streaming: false
                   pushNotifications: false
-                  stateTransitionHistory: false
+                  extendedAgentCard: false
+                securitySchemes:
+                  BearerAuth:
+                    type: "http"
+                    scheme: "bearer"
+                    bearerFormat: "JWT"
+                    description: "Azure Entra ID bearer token with the AVIS Agent Consumer role."
+                securityRequirements:
+                  - BearerAuth: []
                 defaultInputModes: ["application/json"]
                 defaultOutputModes: ["application/json"]
                 skills:
-                  - id: "climate-risk"
+                  - id: "climate-risk-assessment"
                     name: "Climate Risk Assessment"
                     description: "Produces 5-day localized climate risk advisories from normalized weather data."
                     tags: ["climate-risk", "flood-alert", "drought-advisory"]
                     inputModes: ["application/json"]
                     outputModes: ["application/json"]
-                authentication:
-                  schemes: ["Bearer"]
-                  instructions: "Provide an Azure Entra ID bearer token with the AVIS Agent Consumer role."
-                protocolVersion: "a2a/1.0"
                 inputSchemas:
                   - schemaId: "normalized-weather"
                     schemaVersion: "1.0.0"
@@ -281,11 +288,11 @@ paths:
       description: |
         Returns the stored A2A Agent Card for the given agent as held by the registry.
         This is the registry's internal lookup path and is **not** the per-agent A2A
-        `.well-known/agent.json` discovery endpoint.
+        `/.well-known/agent-card.json` discovery endpoint.
 
         For direct A2A peer-to-peer discovery, clients should call
-        `GET /.well-known/agent.json` on the agent's own Container Apps URL (e.g.
-        `https://avis-<agentId>-<env>.eastasia.azurecontainerapps.io/.well-known/agent.json`).
+        `GET /.well-known/agent-card.json` on the agent's own Container Apps URL (e.g.
+        `https://avis-<agentId>-<env>.eastasia.azurecontainerapps.io/.well-known/agent-card.json`).
         This endpoint is used by the platform SDK and control-plane tooling to fetch or
         cache Agent Cards for schema compatibility negotiation (FR-002).
       operationId: getAgentCard
@@ -443,9 +450,13 @@ components:
                 type: string
 
     AgentCard:
-      description: A2A Agent Card. Full schema defined in contracts/agent-card.schema.json. Conforms to the official A2A Agent Card specification (https://a2a-protocol.org/latest/specification/) and extends it with AVIS platform fields.
+      description: >
+        A2A Agent Card (spec v1.0.0). Full JSON Schema in contracts/agent-card.schema.json.
+        Conforms to https://a2a-protocol.org/latest/specification/#441-agentcard and extends it
+        with AVIS platform fields (agentId, id, inputSchemas, outputSchemas, supportedTopics, publishedAt).
+        Agents publish this card at GET /.well-known/agent-card.json on their Container Apps URL.
       type: object
-      required: [name, description, version, url, capabilities, defaultInputModes, defaultOutputModes, skills, authentication, agentId, id, protocolVersion, inputSchemas, outputSchemas, supportedTopics, publishedAt]
+      required: [name, description, version, supportedInterfaces, capabilities, defaultInputModes, defaultOutputModes, skills, agentId, id, inputSchemas, outputSchemas, supportedTopics, publishedAt]
       properties:
         name:
           type: string
@@ -453,13 +464,28 @@ components:
           type: string
         version:
           type: string
-        url:
-          type: string
-          format: uri
-          description: HTTPS base URL where this agent exposes the A2A endpoint and serves GET /.well-known/agent.json.
+        supportedInterfaces:
+          type: array
+          description: "Ordered list of A2A interfaces (§4.4.6). First entry is preferred. AVIS agents use JSONRPC binding."
+          items:
+            type: object
+            required: [url, protocolBinding, protocolVersion]
+            properties:
+              url:
+                type: string
+                format: uri
+                description: "Absolute HTTPS URL of the interface. Serves GET /.well-known/agent-card.json."
+              protocolBinding:
+                type: string
+                description: "Protocol binding: 'JSONRPC', 'GRPC', or 'HTTP+JSON'."
+              protocolVersion:
+                type: string
+                description: "A2A protocol version (e.g. '1.0')."
+              tenant:
+                type: string
         capabilities:
           type: object
-          description: A2A protocol feature flags.
+          description: "A2A AgentCapabilities (§4.4.3). streaming and pushNotifications are false for AVIS agents."
           properties:
             streaming:
               type: boolean
@@ -467,9 +493,23 @@ components:
             pushNotifications:
               type: boolean
               default: false
-            stateTransitionHistory:
+            extendedAgentCard:
               type: boolean
               default: false
+        securitySchemes:
+          type: object
+          description: "Security scheme definitions keyed by name (§4.5.1, OpenAPI 3.2 style)."
+          additionalProperties:
+            type: object
+        securityRequirements:
+          type: array
+          description: "Global security requirements. Each entry maps scheme name to required scopes."
+          items:
+            type: object
+            additionalProperties:
+              type: array
+              items:
+                type: string
         defaultInputModes:
           type: array
           items:
@@ -482,7 +522,7 @@ components:
           type: array
           items:
             type: object
-            required: [id, name, description]
+            required: [id, name, description, tags]
             properties:
               id:
                 type: string
@@ -494,6 +534,7 @@ components:
                 type: array
                 items:
                   type: string
+                description: "Required by A2A spec for skill-based discovery."
               examples:
                 type: array
                 items:
@@ -506,16 +547,6 @@ components:
                 type: array
                 items:
                   type: string
-        authentication:
-          type: object
-          required: [schemes]
-          properties:
-            schemes:
-              type: array
-              items:
-                type: string
-            instructions:
-              type: string
         provider:
           type: object
           properties:
@@ -527,14 +558,15 @@ components:
         documentationUrl:
           type: string
           format: uri
+        iconUrl:
+          type: string
+          format: uri
         agentId:
           type: string
-          description: AVIS platform extension — stable agent identifier.
+          description: "AVIS platform extension — stable agent identifier, globally unique."
         id:
           type: string
-          description: AVIS platform extension — composite identifier {agentId}@{version}.
-        protocolVersion:
-          type: string
+          description: "AVIS platform extension — composite identifier {agentId}@{version}."
         inputSchemas:
           type: array
           items:

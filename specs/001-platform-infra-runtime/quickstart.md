@@ -152,8 +152,8 @@ cd agents/my-weather-agent
 
 ### 4b. Write the Agent Card (`agent-card.json`)
 
-Every agent must publish an A2A Agent Card. See `contracts/agent-card.schema.json` for the
-full JSON Schema; here is a minimal example:
+Every agent must publish an A2A Agent Card at `GET /.well-known/agent-card.json` on its Container Apps URL. See `contracts/agent-card.schema.json` for the
+full JSON Schema (A2A spec v1.0.0 + AVIS extensions); here is a minimal example:
 
 ```json
 {
@@ -162,12 +162,27 @@ full JSON Schema; here is a minimal example:
   "version": "1.0.0",
   "name": "My Weather Agent",
   "description": "Subscribes to raw weather data and publishes normalized weather summaries.",
-  "url": "https://my-weather-agent.internal.avis.example.com",
+  "supportedInterfaces": [
+    {
+      "url": "https://my-weather-agent.internal.avis.example.com",
+      "protocolBinding": "JSONRPC",
+      "protocolVersion": "1.0"
+    }
+  ],
   "capabilities": {
     "streaming": false,
     "pushNotifications": false,
-    "stateTransitionHistory": false
+    "extendedAgentCard": false
   },
+  "securitySchemes": {
+    "BearerAuth": {
+      "type": "http",
+      "scheme": "bearer",
+      "bearerFormat": "JWT",
+      "description": "Azure Entra ID bearer token with the AVIS Agent Consumer role."
+    }
+  },
+  "securityRequirements": [{"BearerAuth": []}],
   "defaultInputModes": ["application/json"],
   "defaultOutputModes": ["application/json"],
   "skills": [
@@ -180,11 +195,6 @@ full JSON Schema; here is a minimal example:
       "outputModes": ["application/json"]
     }
   ],
-  "authentication": {
-    "schemes": ["Bearer"],
-    "instructions": "Provide an Azure Entra ID bearer token with the AVIS Agent Consumer role."
-  },
-  "protocolVersion": "a2a/1.0",
   "inputSchemas": [
     {
       "schemaId": "raw-weather-data",
