@@ -499,7 +499,13 @@ components:
   securitySchemes:
     entraId:
       type: oauth2
-      description: Microsoft Entra ID OAuth2. Use client credentials flow with managed identity for service-to-service calls.
+      description: |
+        Microsoft Entra ID OAuth2. Use client credentials flow with managed identity for service-to-service calls.
+        
+        **Important**: The scope `https://avis.asia/registry/.default` must match the Application ID URI 
+        configured on the Entra ID App Registration for the Registry API. During deployment, update this 
+        to match your actual App Registration URI (e.g., `api://<app-client-id>` or a custom domain URI).
+        The `.default` suffix requests all statically configured permissions for that application.
       flows:
         clientCredentials:
           tokenUrl: "https://login.microsoftonline.com/{tenant-id}/oauth2/v2.0/token"

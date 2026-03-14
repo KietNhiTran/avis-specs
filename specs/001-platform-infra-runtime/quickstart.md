@@ -3,7 +3,7 @@
 **Spec**: S01 — Platform Infrastructure & Agent Runtime  
 **Branch**: `001-platform-infra-runtime`  
 **Audience**: Agent developers, platform administrators, DevOps engineers  
-**Prerequisite time**: ~30 minutes (SC-001 target)
+**Estimated completion time**: ~30 minutes end-to-end (SC-001 target: agent registered and exchanging messages within 30 minutes of packaging)
 
 ---
 
@@ -233,7 +233,8 @@ curl -X POST "https://$REGISTRY_URL/agents" \
         "type": "oauth2",
         "flows": {
           "clientCredentials": {
-            "tokenUrl": "https://login.microsoftonline.com/<tenant>/oauth2/v2.0/token",
+            "tokenUrl": "https://login.microsoftonline.com/<tenant-id>/oauth2/v2.0/token",
+            "_note": "Replace <tenant-id> with your Azure Entra ID tenant ID (found in Azure Portal > Entra ID > Overview > Tenant ID).",
             "scopes": { "https://servicebus.azure.net/.default": "Service Bus access" }
           }
         }

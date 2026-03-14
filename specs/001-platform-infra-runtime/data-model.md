@@ -252,8 +252,10 @@ A versioned data artifact produced by an agent and stored in Azure Blob Storage.
 
 **Storage Path Convention** (FR-023):
 ```
-datasets/{producerAgentId}/{schemaVersion}/{producedAt-ISO8601}/{filename}
+datasets/{producerAgentId}/{schemaVersion}/{producedAt}/{filename}
 ```
+Where `producedAt` is formatted as `YYYY-MM-DDTHH:mm:ssZ` (e.g., `2026-03-13T12:00:00Z`).
+
 Example:
 ```
 datasets/550e8400-e29b-41d4-a716-446655440000/v1.2.0/2026-03-13T12:00:00Z/crop-risk-report.parquet
