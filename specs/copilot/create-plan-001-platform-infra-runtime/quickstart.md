@@ -169,7 +169,13 @@ MANAGED_IDENTITY_CLIENT_ID=$(az identity show \
   --resource-group $RESOURCE_GROUP \
   --query clientId -o tsv)
 
+MANAGED_IDENTITY_RESOURCE_ID=$(az identity show \
+  --name "id-echo-agent" \
+  --resource-group $RESOURCE_GROUP \
+  --query id -o tsv)
+
 echo "Managed Identity Client ID: $MANAGED_IDENTITY_CLIENT_ID"
+echo "Managed Identity Resource ID: $MANAGED_IDENTITY_RESOURCE_ID"
 ```
 
 ### 4c. Deploy the echo agent to Container Apps
@@ -182,7 +188,7 @@ az containerapp create \
   --environment "avis-cae-dev" \
   --image "avisacr.azurecr.io/echo-agent:1.0.0" \
   --registry-server "avisacr.azurecr.io" \
-  --user-assigned "$MANAGED_IDENTITY_CLIENT_ID" \
+  --user-assigned "$MANAGED_IDENTITY_RESOURCE_ID" \
   --cpu "0.5" \
   --memory "1.0Gi" \
   --min-replicas 1 \
