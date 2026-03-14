@@ -1,0 +1,297 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://avis-platform.internal/schemas/agent-card.schema.json",
+  "title": "AgentCard",
+  "description": "A2A v1.0 Agent Card schema for the AVIS Agent Registry. Served by each agent at /.well-known/agent-card.json (RFC 8615). Registry validates all submitted cards against this schema.",
+  "type": "object",
+  "required": [
+    "protocolVersion",
+    "id",
+    "name",
+    "version",
+    "description",
+    "supportedInterfaces",
+    "skills",
+    "securitySchemes",
+    "securityRequirements"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "protocolVersion": {
+      "type": "string",
+      "const": "1.0",
+      "description": "A2A protocol version. MUST be the string '1.0'. The registry rejects cards with any other value."
+    },
+    "id": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "description": "Globally unique agent identifier (UUID v4). Immutable once assigned. MUST match the agentId in the platform registry."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100,
+      "description": "Human-readable agent name used in dashboards and discovery results. e.g., 'Climate Risk Agent'."
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-((?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\\.(?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\\+([0-9a-zA-Z-]+(?:\\.[0-9a-zA-Z-]+)*))?$",
+      "description": "Agent software version following Semantic Versioning (SemVer 2.0.0). e.g., '1.0.0', '2.1.0-beta.1'."
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000,
+      "description": "Plain-text description of the agent's purpose and capabilities. Used in discovery search results."
+    },
+    "supportedInterfaces": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Communication interfaces supported by this agent. Each agent MUST declare at least one interface. NOTE: This field replaces the older top-level 'url' field from earlier drafts. Do NOT use 'url' at the top level.",
+      "items": {
+        "$ref": "#/$defs/AgentInterface"
+      }
+    },
+    "skills": {
+      "type": "array",
+      "description": "Discrete capabilities this agent provides. Each skill MUST declare 'tags'. Used for topic-based filtering and runtime discovery.",
+      "items": {
+        "$ref": "#/$defs/AgentSkill"
+      }
+    },
+    "securitySchemes": {
+      "type": "object",
+      "description": "Security schemes this agent supports, following the OpenAPI 3.x Security Scheme model. NOTE: This field replaces the older 'authentication' field from earlier drafts. Do NOT use 'authentication' at the top level.",
+      "additionalProperties": {
+        "$ref": "#/$defs/SecuritySchemeDefinition"
+      },
+      "minProperties": 1
+    },
+    "securityRequirements": {
+      "type": "array",
+      "description": "List of security requirements callers must satisfy to interact with this agent. Each item is a map from scheme name to required scopes. An empty list means no security is required.",
+      "items": {
+        "$ref": "#/$defs/SecurityRequirement"
+      }
+    },
+    "metadata": {
+      "type": "object",
+      "description": "Optional free-form metadata map for platform-specific extensions. Keys MUST be namespaced with 'avis.' prefix for AVIS-specific metadata.",
+      "additionalProperties": {
+        "type": "string"
+      }
+    }
+  },
+  "$defs": {
+    "AgentInterface": {
+      "type": "object",
+      "required": ["type", "endpoint"],
+      "additionalProperties": false,
+      "description": "A communication interface declared by this agent.",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["https", "azure-service-bus"],
+          "description": "Interface type. 'https' for synchronous HTTP/S REST calls. 'azure-service-bus' for asynchronous pub/sub via Azure Service Bus topic."
+        },
+        "endpoint": {
+          "type": "string",
+          "format": "uri",
+          "description": "Fully qualified URI for this interface. For 'https': base URL of the agent's API (e.g., 'https://climate-risk.avis-platform.internal'). For 'azure-service-bus': Service Bus namespace URI (e.g., 'sb://avis-servicebus.servicebus.windows.net/')."
+        },
+        "version": {
+          "type": "string",
+          "description": "Interface protocol version (optional). e.g., '1.0', '2024-01'."
+        },
+        "description": {
+          "type": "string",
+          "description": "Human-readable description of this interface."
+        }
+      }
+    },
+    "AgentSkill": {
+      "type": "object",
+      "required": ["id", "name", "tags"],
+      "additionalProperties": false,
+      "description": "A discrete capability provided by this agent.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "description": "Unique skill identifier within this agent. Must be lowercase alphanumeric with hyphens. e.g., 'publish-climate-risk-assessment'."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Human-readable skill name. e.g., 'Publish Climate Risk Assessment'."
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Detailed description of what this skill does and when to use it."
+        },
+        "tags": {
+          "type": "array",
+          "minItems": 1,
+          "description": "REQUIRED by A2A v1.0. Discovery and filtering tags. MUST include at least one domain tag and one direction tag. Recommended conventions: domain tags (e.g., 'climate-risk', 'market-price', 'agronomic'), direction tags ('publish', 'subscribe', 'request-response'), topic tags matching Service Bus topic names.",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "uniqueItems": true,
+          "examples": [
+            ["climate-risk", "publish", "topic:climate-risk-assessments"],
+            ["market-price", "subscribe", "topic:raw-market-data"],
+            ["messaging", "request-response"]
+          ]
+        },
+        "inputSchema": {
+          "type": "object",
+          "description": "Inline JSON Schema defining the input data contract for this skill. Required for skills with direction tag 'subscribe' or 'request-response'."
+        },
+        "outputSchema": {
+          "type": "object",
+          "description": "Inline JSON Schema defining the output data contract for this skill. Required for skills with direction tag 'publish' or 'request-response'."
+        },
+        "topicName": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,49}$",
+          "description": "Azure Service Bus topic name associated with this skill (if interface type is 'azure-service-bus')."
+        }
+      }
+    },
+    "SecuritySchemeDefinition": {
+      "type": "object",
+      "required": ["type"],
+      "description": "Security scheme definition following OpenAPI 3.x SecurityScheme model.",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["http", "apiKey", "oauth2", "openIdConnect"],
+          "description": "Security scheme type."
+        },
+        "description": {
+          "type": "string"
+        },
+        "scheme": {
+          "type": "string",
+          "description": "For 'http' type: HTTP authentication scheme. e.g., 'bearer'."
+        },
+        "bearerFormat": {
+          "type": "string",
+          "description": "For 'http bearer' type: format hint. e.g., 'JWT'."
+        },
+        "in": {
+          "type": "string",
+          "enum": ["header", "query", "cookie"],
+          "description": "For 'apiKey' type: location of the API key."
+        },
+        "name": {
+          "type": "string",
+          "description": "For 'apiKey' type: name of the header/query/cookie parameter."
+        },
+        "openIdConnectUrl": {
+          "type": "string",
+          "format": "uri",
+          "description": "For 'openIdConnect' type: URL to the OpenID Connect discovery document."
+        },
+        "flows": {
+          "type": "object",
+          "description": "For 'oauth2' type: OAuth 2.0 flow configurations."
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "type": { "const": "http" } }, "required": ["type"] },
+          "then": { "required": ["scheme"] }
+        }
+      ]
+    },
+    "SecurityRequirement": {
+      "type": "object",
+      "description": "Security requirement map. Keys are security scheme names from 'securitySchemes'. Values are lists of required scopes (empty list if no scopes required for this scheme).",
+      "additionalProperties": {
+        "type": "array",
+        "items": { "type": "string" }
+      }
+    }
+  },
+  "examples": [
+    {
+      "protocolVersion": "1.0",
+      "id": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
+      "name": "Climate Risk Agent",
+      "version": "1.0.0",
+      "description": "Analyses weather forecast data and produces per-village climate risk assessments for crop protection advisories.",
+      "supportedInterfaces": [
+        {
+          "type": "https",
+          "endpoint": "https://climate-risk.avis-platform.internal",
+          "version": "1.0"
+        },
+        {
+          "type": "azure-service-bus",
+          "endpoint": "sb://avis-servicebus.servicebus.windows.net/",
+          "description": "Async pub/sub for climate risk assessments"
+        }
+      ],
+      "skills": [
+        {
+          "id": "publish-climate-risk-assessment",
+          "name": "Publish Climate Risk Assessment",
+          "description": "Produces a structured climate risk assessment for a village based on 7-day weather forecast data.",
+          "tags": ["climate-risk", "publish", "topic:climate-risk-assessments"],
+          "topicName": "climate-risk-assessments",
+          "outputSchema": {
+            "type": "object",
+            "required": ["villageId", "assessmentDate", "riskLevel"],
+            "properties": {
+              "villageId": { "type": "string" },
+              "assessmentDate": { "type": "string", "format": "date" },
+              "riskLevel": { "type": "string", "enum": ["low", "medium", "high", "critical"] },
+              "details": { "type": "string" }
+            }
+          }
+        },
+        {
+          "id": "subscribe-weather-forecast",
+          "name": "Subscribe to Weather Forecast Data",
+          "description": "Consumes normalised weather forecast data produced by the Data Aggregation Agent.",
+          "tags": ["weather-forecast", "subscribe", "topic:weather-forecast-normalised"],
+          "topicName": "weather-forecast-normalised",
+          "inputSchema": {
+            "type": "object",
+            "required": ["villageId", "forecastDate", "temperatureC", "rainfallMm"],
+            "properties": {
+              "villageId": { "type": "string" },
+              "forecastDate": { "type": "string", "format": "date" },
+              "temperatureC": { "type": "number" },
+              "rainfallMm": { "type": "number" }
+            }
+          }
+        }
+      ],
+      "securitySchemes": {
+        "entraIdBearer": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "JWT",
+          "description": "Azure Entra ID Bearer token via Managed Identity"
+        }
+      },
+      "securityRequirements": [
+        { "entraIdBearer": [] }
+      ],
+      "metadata": {
+        "avis.region": "sea",
+        "avis.ownerTeam": "platform"
+      }
+    }
+  ]
+}

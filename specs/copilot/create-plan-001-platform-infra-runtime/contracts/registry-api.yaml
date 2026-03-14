@@ -1,0 +1,838 @@
+openapi: "3.1.0"
+
+info:
+  title: AVIS Agent Registry API
+  description: |
+    A2A v1.0-compliant agent registry for the AVIS (Agricultural Village
+    Intelligence System) platform. Provides agent registration, runtime
+    discovery, lifecycle management, and heartbeat tracking for all agents
+    running on Azure Container Apps.
+
+    ## Well-Known Endpoint
+    The registry itself publishes its own A2A Agent Card at
+    `/.well-known/agent-card.json` describing its discovery capabilities.
+
+    ## Authentication
+    All endpoints require a valid Azure Entra ID Bearer token obtained via
+    Managed Identity or client credentials. The caller's Managed Identity
+    must be assigned the `AVIS Registry Contributor` role (for write
+    operations) or `AVIS Registry Reader` role (for read operations).
+
+    ## Correlation
+    All requests MUST include an `X-Correlation-Id` header (UUID v4).
+    If absent, the server generates one and returns it in the response.
+  version: "1.0.0"
+  contact:
+    name: AVIS Platform Team
+  license:
+    name: Internal — AVIS Asia
+
+servers:
+  - url: https://registry.avis-platform.internal/v1
+    description: Internal platform endpoint (Azure Container Apps)
+  - url: https://registry-dev.avis-platform.internal/v1
+    description: Development environment
+
+security:
+  - EntraIdBearerToken: []
+
+tags:
+  - name: well-known
+    description: A2A well-known endpoints (RFC 8615)
+  - name: agents
+    description: Agent registration, discovery, and lifecycle management
+  - name: health
+    description: Platform and agent health
+
+paths:
+  # ── Well-Known ──────────────────────────────────────────────────────────
+  /.well-known/agent-card.json:
+    get:
+      operationId: getRegistryAgentCard
+      summary: Registry's own A2A Agent Card
+      description: |
+        Returns the Agent Card for the AVIS Agent Registry itself, following
+        the A2A v1.0 well-known URI convention (RFC 8615). Allows external
+        tooling to discover the registry's capabilities via standard A2A
+        mechanisms.
+      tags:
+        - well-known
+      security: []
+      responses:
+        "200":
+          description: Registry Agent Card (A2A v1.0)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentCard"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  # ── Agent Registration & Discovery ──────────────────────────────────────
+  /registry/agents:
+    post:
+      operationId: registerAgent
+      summary: Register a new agent
+      description: |
+        Registers a new agent with the platform. The platform fetches and
+        validates the A2A v1.0 Agent Card from the supplied `agentCardUrl`,
+        allocates Azure Container Apps resources, creates Service Bus
+        subscriptions for declared topics, and assigns topic-level RBAC to
+        the agent's Managed Identity.
+
+        Registration is rejected (HTTP 422) if:
+        - The Agent Card cannot be fetched from `agentCardUrl`
+        - The Agent Card does not conform to A2A v1.0 schema
+        - A declared topic does not exist in the platform
+        - The agent's Managed Identity lacks required ACR pull permissions
+      tags:
+        - agents
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterAgentRequest"
+            example:
+              agentCardUrl: "https://climate-risk.avis-platform.internal/.well-known/agent-card.json"
+              containerImage: "avisacr.azurecr.io/climate-risk:1.0.0"
+              managedIdentityClientId: "00000000-0000-0000-0000-000000000001"
+              resourceLimits:
+                cpuCores: "0.5"
+                memoryMb: 512
+      responses:
+        "201":
+          description: Agent registered successfully
+          headers:
+            Location:
+              description: URL of the newly registered agent
+              schema:
+                type: string
+                format: uri
+            X-Correlation-Id:
+              $ref: "#/components/headers/XCorrelationId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentRegistration"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          description: Agent with this ID is already registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "422":
+          description: Agent Card validation failed or declared topics do not exist
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationProblemDetails"
+
+    get:
+      operationId: listAgents
+      summary: List all registered agents
+      description: |
+        Returns a paginated list of all registered agents. Supports filtering
+        by status and skill tags for runtime discovery (FR-002).
+      tags:
+        - agents
+      parameters:
+        - name: status
+          in: query
+          description: Filter by agent lifecycle status
+          schema:
+            $ref: "#/components/schemas/AgentStatus"
+        - name: tags
+          in: query
+          description: Filter by skill tags (comma-separated). Returns agents with ALL specified tags.
+          schema:
+            type: string
+            example: "climate-risk,publish"
+        - name: pageSize
+          in: query
+          description: Number of results per page (default 20, max 100)
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: continuationToken
+          in: query
+          description: Pagination continuation token from previous response
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Paginated agent list
+          headers:
+            X-Correlation-Id:
+              $ref: "#/components/headers/XCorrelationId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentListResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /registry/agents/{agentId}:
+    parameters:
+      - name: agentId
+        in: path
+        required: true
+        description: Agent UUID v4 identifier
+        schema:
+          type: string
+          format: uuid
+
+    get:
+      operationId: getAgent
+      summary: Get a registered agent and its resolved Agent Card
+      description: |
+        Returns the agent's registration metadata and its cached A2A v1.0
+        Agent Card. For the live card directly from the agent, use
+        `GET /registry/agents/{agentId}/card/refresh`.
+      tags:
+        - agents
+      responses:
+        "200":
+          description: Agent details with resolved Agent Card
+          headers:
+            X-Correlation-Id:
+              $ref: "#/components/headers/XCorrelationId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentDetail"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+    delete:
+      operationId: deregisterAgent
+      summary: Deregister an agent
+      description: |
+        Deregisters the agent. The platform stops the ACA container,
+        removes Service Bus subscriptions, and revokes topic-level RBAC.
+        The agent record is retained in state `stopped` for audit purposes.
+        This operation is idempotent.
+      tags:
+        - agents
+      responses:
+        "204":
+          description: Agent deregistered successfully
+          headers:
+            X-Correlation-Id:
+              $ref: "#/components/headers/XCorrelationId"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /registry/agents/{agentId}/status:
+    parameters:
+      - name: agentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+
+    put:
+      operationId: updateAgentStatus
+      summary: Update agent lifecycle status
+      description: |
+        Updates the agent's lifecycle status. Used by the platform runtime
+        when transitioning agent states (e.g., starting → active, active →
+        error). Agents should use the `/heartbeat` endpoint for liveness.
+        Only valid state transitions are accepted (see data model).
+      tags:
+        - agents
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateAgentStatusRequest"
+      responses:
+        "200":
+          description: Status updated
+          headers:
+            X-Correlation-Id:
+              $ref: "#/components/headers/XCorrelationId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentRegistration"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: Invalid state transition
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+
+  /registry/agents/{agentId}/heartbeat:
+    parameters:
+      - name: agentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+
+    post:
+      operationId: agentHeartbeat
+      summary: Agent liveness heartbeat
+      description: |
+        Called by each active agent every 30 seconds (configurable via
+        `avis/agent/heartbeat-interval-seconds`). If no heartbeat is
+        received within `avis/agent/inactive-timeout-seconds` (default 90 s),
+        the platform transitions the agent to `error` state and raises an
+        alert.
+      tags:
+        - agents
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HeartbeatRequest"
+      responses:
+        "204":
+          description: Heartbeat recorded
+          headers:
+            X-Correlation-Id:
+              $ref: "#/components/headers/XCorrelationId"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /registry/agents/{agentId}/card/refresh:
+    parameters:
+      - name: agentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+
+    post:
+      operationId: refreshAgentCard
+      summary: Refresh cached Agent Card from agent's live endpoint
+      description: |
+        Forces the registry to re-fetch the Agent Card from the agent's
+        `/.well-known/agent-card.json` endpoint, re-validate it, and update
+        the registry cache. Use when an agent has published a new version
+        of its card.
+      tags:
+        - agents
+      responses:
+        "200":
+          description: Agent Card refreshed successfully
+          headers:
+            X-Correlation-Id:
+              $ref: "#/components/headers/XCorrelationId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentCard"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          description: Refreshed Agent Card failed validation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationProblemDetails"
+
+  # ── Health ───────────────────────────────────────────────────────────────
+  /health:
+    get:
+      operationId: getPlatformHealth
+      summary: Platform health summary
+      description: |
+        Returns overall platform health and per-component status. Used by the
+        operations team dashboard and monitoring tooling (FR-013).
+      tags:
+        - health
+      security: []
+      responses:
+        "200":
+          description: Platform health (healthy or degraded)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlatformHealth"
+        "503":
+          description: Platform unhealthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlatformHealth"
+
+# ── Components ──────────────────────────────────────────────────────────────
+components:
+
+  securitySchemes:
+    EntraIdBearerToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        Azure Entra ID Bearer token. Obtain via Managed Identity (for
+        ACA containers) or client credentials flow (for tooling).
+        Audience: `https://registry.avis-platform.internal`
+
+  headers:
+    XCorrelationId:
+      description: Correlation ID (UUID v4) for distributed tracing
+      schema:
+        type: string
+        format: uuid
+
+  schemas:
+
+    # ── Agent Card (A2A v1.0) ─────────────────────────────────────────────
+    AgentCard:
+      type: object
+      description: |
+        A2A v1.0 Agent Card. Served at /.well-known/agent-card.json.
+        See agent-card.schema.json for full JSON Schema definition.
+      required:
+        - protocolVersion
+        - id
+        - name
+        - version
+        - description
+        - supportedInterfaces
+        - skills
+        - securitySchemes
+        - securityRequirements
+      properties:
+        protocolVersion:
+          type: string
+          const: "1.0"
+          description: A2A protocol version. MUST be "1.0".
+        id:
+          type: string
+          format: uuid
+          description: Globally unique agent identifier (UUID v4).
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        version:
+          type: string
+          pattern: '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$'
+          description: SemVer agent software version
+        description:
+          type: string
+          minLength: 1
+        supportedInterfaces:
+          type: array
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/AgentInterface"
+          description: |
+            Communication interfaces supported by this agent. NOT a top-level
+            `url` field — each interface is declared separately.
+        skills:
+          type: array
+          items:
+            $ref: "#/components/schemas/AgentSkill"
+        securitySchemes:
+          type: object
+          description: |
+            Security schemes this agent supports. Follows OpenAPI 3.x
+            Security Scheme model. NOT `authentication`.
+          additionalProperties:
+            $ref: "#/components/schemas/SecuritySchemeDefinition"
+        securityRequirements:
+          type: array
+          description: Which security schemes callers must satisfy.
+          items:
+            type: object
+            additionalProperties:
+              type: array
+              items:
+                type: string
+
+    AgentInterface:
+      type: object
+      required:
+        - type
+        - endpoint
+      properties:
+        type:
+          type: string
+          enum: [https, azure-service-bus]
+          description: |
+            Interface type:
+            - `https`: Synchronous HTTP/S REST interface
+            - `azure-service-bus`: Asynchronous pub/sub via Azure Service Bus topic
+        endpoint:
+          type: string
+          format: uri
+          description: Fully qualified endpoint URI for this interface
+        version:
+          type: string
+          description: Interface protocol version (optional)
+
+    AgentSkill:
+      type: object
+      required:
+        - id
+        - name
+        - tags
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Unique skill identifier within this agent
+        name:
+          type: string
+          minLength: 1
+        description:
+          type: string
+        tags:
+          type: array
+          minItems: 1
+          items:
+            type: string
+          description: |
+            REQUIRED by A2A v1.0. Tags for discovery and filtering.
+            e.g., ["messaging", "climate-risk", "publish"]
+        inputSchema:
+          type: object
+          description: JSON Schema for skill input data contract
+        outputSchema:
+          type: object
+          description: JSON Schema for skill output data contract
+
+    SecuritySchemeDefinition:
+      type: object
+      required:
+        - type
+      properties:
+        type:
+          type: string
+          enum: [http, apiKey, oauth2, openIdConnect]
+        scheme:
+          type: string
+        bearerFormat:
+          type: string
+        description:
+          type: string
+
+    # ── Agent Registration ────────────────────────────────────────────────
+    RegisterAgentRequest:
+      type: object
+      required:
+        - agentCardUrl
+        - containerImage
+        - managedIdentityClientId
+        - resourceLimits
+      properties:
+        agentCardUrl:
+          type: string
+          format: uri
+          description: HTTPS URL to the agent's /.well-known/agent-card.json
+        containerImage:
+          type: string
+          description: ACR image reference (e.g., avisacr.azurecr.io/climate-risk:1.0.0)
+          pattern: '^[a-z0-9\-\.]+\.azurecr\.io/[a-z0-9\-\/]+:[a-zA-Z0-9\.\-]+$'
+        managedIdentityClientId:
+          type: string
+          format: uuid
+          description: Client ID of the User-Assigned Managed Identity for this agent
+        resourceLimits:
+          $ref: "#/components/schemas/ResourceLimits"
+        tags:
+          type: object
+          additionalProperties:
+            type: string
+          description: Arbitrary metadata tags for the agent
+
+    ResourceLimits:
+      type: object
+      required:
+        - cpuCores
+        - memoryMb
+      properties:
+        cpuCores:
+          type: string
+          enum: ["0.25", "0.5", "0.75", "1.0", "1.25", "1.5", "1.75", "2.0"]
+          description: CPU cores limit for ACA container
+        memoryMb:
+          type: integer
+          enum: [512, 1024, 2048, 4096]
+          description: Memory limit in MB for ACA container
+
+    AgentRegistration:
+      type: object
+      required:
+        - agentId
+        - name
+        - version
+        - status
+        - agentCardUrl
+        - registeredAt
+        - updatedAt
+      properties:
+        agentId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        version:
+          type: string
+        status:
+          $ref: "#/components/schemas/AgentStatus"
+        agentCardUrl:
+          type: string
+          format: uri
+        containerImage:
+          type: string
+        resourceLimits:
+          $ref: "#/components/schemas/ResourceLimits"
+        publishedTopics:
+          type: array
+          items:
+            type: string
+        subscribedTopics:
+          type: array
+          items:
+            type: string
+        registeredAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        tags:
+          type: object
+          additionalProperties:
+            type: string
+
+    AgentStatus:
+      type: string
+      enum:
+        - pending
+        - starting
+        - active
+        - inactive
+        - error
+        - stopped
+        - rejected
+      description: Agent lifecycle state
+
+    AgentDetail:
+      allOf:
+        - $ref: "#/components/schemas/AgentRegistration"
+        - type: object
+          properties:
+            agentCard:
+              $ref: "#/components/schemas/AgentCard"
+            cardCachedAt:
+              type: string
+              format: date-time
+              description: When the registry last refreshed the Agent Card cache
+
+    AgentListResponse:
+      type: object
+      required:
+        - items
+        - totalCount
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AgentRegistration"
+        totalCount:
+          type: integer
+          description: Total number of agents matching the filter
+        continuationToken:
+          type: string
+          description: Token for next page; absent if no more results
+
+    UpdateAgentStatusRequest:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          $ref: "#/components/schemas/AgentStatus"
+        errorMessage:
+          type: string
+          description: Error description when transitioning to `error` state
+        correlationId:
+          type: string
+          format: uuid
+          description: Correlation ID for this status change event
+
+    HeartbeatRequest:
+      type: object
+      required:
+        - agentId
+        - timestamp
+      properties:
+        agentId:
+          type: string
+          format: uuid
+        timestamp:
+          type: string
+          format: date-time
+          description: UTC time of heartbeat emission
+        cpuUsagePct:
+          type: number
+          minimum: 0
+          maximum: 100
+        memoryUsageMb:
+          type: integer
+          minimum: 0
+        correlationId:
+          type: string
+          format: uuid
+
+    # ── Platform Health ───────────────────────────────────────────────────
+    PlatformHealth:
+      type: object
+      required:
+        - status
+        - checkedAt
+        - components
+      properties:
+        status:
+          type: string
+          enum: [healthy, degraded, unhealthy]
+        checkedAt:
+          type: string
+          format: date-time
+        activeAgentCount:
+          type: integer
+        errorAgentCount:
+          type: integer
+        components:
+          type: object
+          properties:
+            registry:
+              $ref: "#/components/schemas/ComponentHealth"
+            serviceBus:
+              $ref: "#/components/schemas/ComponentHealth"
+            appConfiguration:
+              $ref: "#/components/schemas/ComponentHealth"
+            fabricOneLake:
+              $ref: "#/components/schemas/ComponentHealth"
+
+    ComponentHealth:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum: [healthy, degraded, unhealthy, unknown]
+        message:
+          type: string
+        latencyMs:
+          type: integer
+          description: Last probe round-trip latency in milliseconds
+
+    # ── Error Models ──────────────────────────────────────────────────────
+    ProblemDetails:
+      type: object
+      description: RFC 7807 Problem Details
+      required:
+        - type
+        - title
+        - status
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+          format: uri
+        correlationId:
+          type: string
+          format: uuid
+
+    ValidationProblemDetails:
+      allOf:
+        - $ref: "#/components/schemas/ProblemDetails"
+        - type: object
+          properties:
+            errors:
+              type: object
+              additionalProperties:
+                type: array
+                items:
+                  type: string
+
+  responses:
+    BadRequest:
+      description: Bad request — invalid parameters or request body
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ValidationProblemDetails"
+
+    Unauthorized:
+      description: Missing or invalid Entra ID Bearer token
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+
+    Forbidden:
+      description: Caller lacks required RBAC role for this operation
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+
+    NotFound:
+      description: Agent not found
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+
+    ServiceUnavailable:
+      description: Service temporarily unavailable
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
