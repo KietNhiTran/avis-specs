@@ -216,7 +216,7 @@ async def main():
         with tracer.span("normalize-weather", correlation_id=message.correlation_id):
             raw = message.payload
             # ... normalize raw data ...
-            normalized = {"tempC": raw["tempF"] - 32, "humidity": raw["humidity"]}
+            normalized = {"tempC": (raw["tempF"] - 32) * 5 / 9, "humidity": raw["humidity"]}
 
             await bus.publish(
                 topic="normalized-weather",
