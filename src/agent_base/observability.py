@@ -29,7 +29,10 @@ def configure_logging(
     Uses JSON format by default for Azure Monitor log ingestion.
     Falls back to standard text format when ``json_format=False``.
     """
-    log_level = getattr(logging, level.upper(), logging.INFO)
+    log_level = getattr(logging, level.upper(), None)
+    if log_level is None:
+        logger.warning("Unknown log level '%s', defaulting to INFO", level)
+        log_level = logging.INFO
 
     if json_format:
         fmt = (

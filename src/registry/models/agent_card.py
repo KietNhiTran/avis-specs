@@ -24,8 +24,8 @@ _UUID_V4_RE = re.compile(
     r"^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
 )
 
-_SKILL_ID_RE = re.compile(r"^[a-z][a-z0-9-]*$")
-_TAG_RE = re.compile(r"^[a-z][a-z0-9-]*$")
+_LOWERCASE_IDENTIFIER_RE = re.compile(r"^[a-z][a-z0-9-]*$")
+"""Pattern for lowercase alphanumeric identifiers with hyphens (skill IDs and tags)."""
 
 
 class AgentInterface(BaseModel):
@@ -107,7 +107,7 @@ class AgentSkill(BaseModel):
     @field_validator("id")
     @classmethod
     def _validate_skill_id(cls, v: str) -> str:
-        if not _SKILL_ID_RE.match(v):
+        if not _LOWERCASE_IDENTIFIER_RE.match(v):
             msg = f"Skill id must be lowercase alphanumeric with hyphens, got '{v}'."
             raise ValueError(msg)
         return v
@@ -116,7 +116,7 @@ class AgentSkill(BaseModel):
     @classmethod
     def _validate_tags(cls, v: list[str]) -> list[str]:
         for tag in v:
-            if not _TAG_RE.match(tag):
+            if not _LOWERCASE_IDENTIFIER_RE.match(tag):
                 msg = f"Tag must match ^[a-z][a-z0-9-]*$, got '{tag}'."
                 raise ValueError(msg)
         if len(v) != len(set(v)):

@@ -43,7 +43,7 @@ var defaultTopics = [
   'echo-responses'
 ]
 
-var retentionDuration = 'P${retentionHours / 24}D'
+var retentionDuration = 'PT${retentionHours}H'
 
 resource topics 'Microsoft.ServiceBus/namespaces/topics@2022-10-01-preview' = [
   for topicName in defaultTopics: {
