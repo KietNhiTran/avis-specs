@@ -164,6 +164,18 @@ AVIS operates across multiple Asian countries, each with different data sovereig
 - **SC-006**: An auditor can trace any data access event (who, what, when, decision) within 10 minutes using the audit log.
 - **SC-007**: The village registry supports at least 500 villages across multiple regions without query performance degradation.
 
+## Definition of Done
+
+A feature or user story is **DONE** when ALL of the following are satisfied:
+
+1. **Code merged**: All implementation code is reviewed, approved, and merged to the target branch.
+2. **Tests pass**: Unit, contract, and integration tests all pass in the CI pipeline with no regressions.
+3. **Deployed**: The artifact is deployed to the target environment (dev/staging or production) via the CI/CD pipeline — manual deployment does not satisfy this criterion.
+4. **Smoke tested**: Post-deployment smoke tests confirm the deployed component is healthy, registered, and operational.
+5. **Observable**: The deployed component emits structured logs, metrics, and traces visible in Application Insights.
+
+This Definition of Done applies to all specs (S01–S12). A user story that is coded and tested locally but not deployed and verified in a running environment is NOT done.
+
 ## Assumptions
 
 - Farmer identity in Phase 1 is a platform-managed record; integration with national identity systems (Aadhaar, etc.) is deferred to Phase 2.
@@ -182,3 +194,7 @@ AVIS operates across multiple Asian countries, each with different data sovereig
 - Q: Do cooperatives span multiple countries? → A: No — cooperatives operate within a single country boundary. Cross-country sovereignty conflicts are not applicable.
 - Q: How should the platform prevent duplicate farmer registrations? → A: Use phone number (when available) as a deduplication key; flag potential duplicates for facilitator review but don't block registration.
 - Q: What is the minimum aggregation threshold for external data views? → A: Minimum 5 villages before data can be aggregated for external stakeholders (government, traders), ensuring meaningful anonymity.
+
+### Session 2026-03-15
+
+- Q: What is the Definition of Done for user stories? → A: DONE = code merged + deployed to target environment via CI/CD pipeline + post-deployment smoke tests pass + observable in Application Insights. Manual deployment does not satisfy DoD. This applies to all specs (S01–S12). Defined in S01 spec and constitution v1.2.0.
