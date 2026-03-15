@@ -1,10 +1,11 @@
 """OpenTelemetry and Application Insights observability bootstrap.
 
-Task: T020 (Phase 2)
+Tasks: T020 (Phase 2), T042 (Phase 5 — US3)
 
 Provides:
 - Telemetry configuration delegating to Agent Framework ``configure_otel``
 - Structured logging with JSON format for Azure Monitor log ingestion
+- Health event emission with custom metrics (T042)
 """
 
 from __future__ import annotations
@@ -130,4 +131,101 @@ def configure_telemetry(
             "agent-framework-a2a package not installed — cannot import "
             "agent_framework.observability.configure_otel.  Install "
             "'agent-framework-a2a' to enable OpenTelemetry tracing."
+        )
+
+
+# ── Health Event Metrics (T042) ──────────────────────────────────────────────
+
+
+class HealthMetricsEmitter:
+    """Emit health event custom metrics via OpenTelemetry.
+
+    Custom metrics emitted every heartbeat interval:
+    - ``avis.agent.status`` gauge (1=active, 0=inactive/error)
+    - ``avis.agent.cpu_pct`` gauge (CPU usage percentage)
+    - ``avis.agent.memory_mb`` gauge (memory usage in MB)
+    """
+
+    def __init__(self, agent_id: str, agent_name: str) -> None:
+        self._agent_id = agent_id
+        self._agent_name = agent_name
+        self._meter = None
+        self._status_gauge = None
+        self._cpu_gauge = None
+        self._memory_gauge = None
+        self._initialise_metrics()
+
+    def _initialise_metrics(self) -> None:
+        """Initialise OpenTelemetry metrics instruments."""
+        try:
+            from opentelemetry import metrics
+
+            self._meter = metrics.get_meter(
+                "avis.agent.health",
+                version="0.1.0",
+            )
+
+            self._status_gauge = self._meter.create_up_down_counter(
+                name="avis.agent.status",
+                description="Agent status (1=active, 0=inactive/error)",
+                unit="1",
+            )
+            self._cpu_gauge = self._meter.create_histogram(
+                name="avis.agent.cpu_pct",
+                description="Agent CPU usage percentage",
+                unit="%",
+            )
+            self._memory_gauge = self._meter.create_histogram(
+                name="avis.agent.memory_mb",
+                description="Agent memory usage in MB",
+                unit="MB",
+            )
+            logger.info(
+                "Health metrics initialised for agent %s", self._agent_id
+            )
+        except ImportError:
+            logger.warning(
+                "opentelemetry package not installed — health metrics disabled"
+            )
+
+    def emit_heartbeat_metrics(
+        self,
+        *,
+        is_active: bool,
+        cpu_pct: Optional[float] = None,
+        memory_mb: Optional[int] = None,
+    ) -> None:
+        """Emit health metrics for a heartbeat event.
+
+        Parameters
+        ----------
+        is_active:
+            Whether the agent is currently active.
+        cpu_pct:
+            CPU usage percentage (0–100).
+        memory_mb:
+            Memory usage in MB.
+        """
+        attributes = {
+            "agent.id": self._agent_id,
+            "agent.name": self._agent_name,
+        }
+
+        if self._status_gauge:
+            self._status_gauge.add(
+                1 if is_active else -1, attributes=attributes
+            )
+
+        if cpu_pct is not None and self._cpu_gauge:
+            self._cpu_gauge.record(cpu_pct, attributes=attributes)
+
+        if memory_mb is not None and self._memory_gauge:
+            self._memory_gauge.record(memory_mb, attributes=attributes)
+
+        logger.debug(
+            "Health metrics emitted: agent=%s active=%s cpu=%.1f mem=%s",
+            self._agent_id,
+            is_active,
+            cpu_pct or 0.0,
+            memory_mb,
         )

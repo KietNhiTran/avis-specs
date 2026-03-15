@@ -1,0 +1,144 @@
+{
+  "$schema": "https://raw.githubusercontent.com/microsoft/Application-Insights-Workbooks/master/schema/workbook.json",
+  "version": "Notebook/1.0",
+  "items": [
+    {
+      "type": 1,
+      "content": {
+        "json": "# AVIS Platform Health Dashboard\n\nMonitor agent status, message throughput, queue depth, and resource utilisation.\n\n**Task**: T045 (Phase 5 — US3)"
+      },
+      "name": "header"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "customMetrics\n| where name == 'avis.agent.status'\n| extend agentId = tostring(customDimensions['agent.id'])\n| extend agentName = tostring(customDimensions['agent.name'])\n| summarize lastStatus = arg_max(timestamp, valueSum) by agentId, agentName\n| extend status = iff(valueSum > 0, 'Active', 'Inactive/Error')\n| project agentId, agentName, status, timestamp\n| order by agentName asc",
+        "size": 0,
+        "title": "Agent Status Table",
+        "timeContext": {
+          "durationMs": 3600000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "visualization": "table",
+        "gridSettings": {
+          "formatters": [
+            {
+              "columnMatch": "status",
+              "formatter": 18,
+              "formatOptions": {
+                "thresholdsOptions": "colors",
+                "thresholdsGrid": [
+                  { "operator": "==", "thresholdValue": "Active", "representation": "green", "text": "{0}" },
+                  { "operator": "Default", "representation": "red", "text": "{0}" }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "name": "agentStatusTable"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "customMetrics\n| where name startswith 'avis.'\n| where name has 'message' or name has 'publish'\n| summarize messageCount = count() by bin(timestamp, 1m)\n| render timechart",
+        "size": 0,
+        "title": "Message Throughput (messages/minute)",
+        "timeContext": {
+          "durationMs": 3600000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "visualization": "timechart"
+      },
+      "name": "messageThroughput"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "AzureMetrics\n| where ResourceProvider == 'MICROSOFT.SERVICEBUS'\n| where MetricName == 'ActiveMessages'\n| summarize avgDepth = avg(Average) by bin(TimeGenerated, 5m), Resource\n| render timechart",
+        "size": 0,
+        "title": "Queue Depth per Topic",
+        "timeContext": {
+          "durationMs": 3600000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "timechart"
+      },
+      "name": "queueDepth"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "customMetrics\n| where name == 'avis.agent.cpu_pct'\n| extend agentId = tostring(customDimensions['agent.id'])\n| extend agentName = tostring(customDimensions['agent.name'])\n| summarize avgCpu = avg(valueSum) by bin(timestamp, 5m), agentName\n| render timechart",
+        "size": 0,
+        "title": "Agent CPU Utilisation (%)",
+        "timeContext": {
+          "durationMs": 3600000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "visualization": "timechart"
+      },
+      "name": "cpuUtilisation"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "customMetrics\n| where name == 'avis.agent.memory_mb'\n| extend agentId = tostring(customDimensions['agent.id'])\n| extend agentName = tostring(customDimensions['agent.name'])\n| summarize avgMemory = avg(valueSum) by bin(timestamp, 5m), agentName\n| render timechart",
+        "size": 0,
+        "title": "Agent Memory Utilisation (MB)",
+        "timeContext": {
+          "durationMs": 3600000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "visualization": "timechart"
+      },
+      "name": "memoryUtilisation"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "customEvents\n| where name has 'Error' or name has 'Failure' or name has 'Exception'\n| summarize errorCount = count() by bin(timestamp, 5m), name\n| render timechart",
+        "size": 0,
+        "title": "Error Rate Timeline",
+        "timeContext": {
+          "durationMs": 3600000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "visualization": "timechart"
+      },
+      "name": "errorRateTimeline"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "AzureMetrics\n| where ResourceProvider == 'MICROSOFT.SERVICEBUS'\n| where MetricName == 'DeadletteredMessages'\n| summarize dlqCount = sum(Total) by bin(TimeGenerated, 5m), Resource\n| render timechart",
+        "size": 0,
+        "title": "Dead-Letter Queue Depth",
+        "timeContext": {
+          "durationMs": 3600000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "timechart"
+      },
+      "name": "deadLetterQueue"
+    }
+  ],
+  "fallbackResourceIds": [],
+  "styleSettings": {},
+  "isLocked": false,
+  "name": "AVIS Platform Health"
+}

@@ -1,12 +1,13 @@
 """Echo agent implementation using Microsoft Agent Framework.
 
-Task: T034 (Phase 3 — US1)
+Tasks: T034 (Phase 3 — US1), T039 (Phase 4 — US2)
 
 A reference implementation that:
 - Extends ``AvisAgent`` (which extends Microsoft Agent Framework ``BaseAgent``)
 - Auto-serves A2A Agent Card declaring echo skills
 - Runs a heartbeat loop (30-second interval)
 - Echoes received messages back with original correlationId
+- Subscribes to ``echo-requests`` topic, echoes to ``echo-responses`` (T039)
 
 Registration is performed by the deployment pipeline — echo agent
 expects to be pre-registered via POST /v1/registry/agents before startup.
@@ -14,6 +15,7 @@ expects to be pre-registered via POST /v1/registry/agents before startup.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import os
 from typing import Any, Optional
@@ -21,8 +23,14 @@ from typing import Any, Optional
 from agent_framework import AgentResponse, AgentThread
 
 from agent_base.avis_agent import AvisAgent
+from agent_base.messaging import MessagePublisher, MessageSubscriber
+from registry.models.message_envelope import MessageEnvelope
 
 logger = logging.getLogger(__name__)
+
+_ECHO_REQUEST_TOPIC = "echo-requests"
+_ECHO_RESPONSE_TOPIC = "echo-responses"
+_ECHO_SUBSCRIPTION = "echo-agent"
 
 
 class EchoAgent(AvisAgent):
@@ -73,6 +81,8 @@ class EchoAgent(AvisAgent):
 
         return AgentResponse(message=echo_content)
 
+    # ── Messaging Integration (T039) ─────────────────────────────────────
+
     async def on_start(self) -> None:
         """Perform echo agent-specific initialisation."""
         logger.info(
@@ -82,9 +92,66 @@ class EchoAgent(AvisAgent):
             self.registry_url,
         )
 
+        # Initialise publisher and subscriber
+        self._publisher = MessagePublisher(
+            namespace=self.service_bus_namespace,
+            credential=self.credential,
+        )
+        self._subscriber = MessageSubscriber(
+            namespace=self.service_bus_namespace,
+            credential=self.credential,
+        )
+
+        # Start subscription listener in background
+        self._subscription_task: Optional[asyncio.Task[None]] = asyncio.create_task(
+            self._listen_for_messages()
+        )
+
     async def on_stop(self) -> None:
         """Perform echo agent-specific cleanup."""
         logger.info("Echo agent %s stopping", self.agent_id)
+        if hasattr(self, "_subscription_task") and self._subscription_task:
+            self._subscription_task.cancel()
+            try:
+                await self._subscription_task
+            except asyncio.CancelledError:
+                pass
+        if hasattr(self, "_publisher"):
+            await self._publisher.close()
+        if hasattr(self, "_subscriber"):
+            await self._subscriber.close()
+
+    async def _listen_for_messages(self) -> None:
+        """Subscribe to echo-requests and echo back to echo-responses."""
+        try:
+            await self._subscriber.subscribe(
+                topic=_ECHO_REQUEST_TOPIC,
+                subscription=_ECHO_SUBSCRIPTION,
+                handler=self._handle_echo_message,
+            )
+        except asyncio.CancelledError:
+            pass
+        except Exception:
+            logger.exception(
+                "Echo agent %s subscription listener failed", self.agent_id
+            )
+
+    async def _handle_echo_message(self, envelope: MessageEnvelope) -> None:
+        """Handle an incoming echo request — echo payload to response topic."""
+        logger.info(
+            "Echo agent received message %s from %s",
+            envelope.message_id,
+            envelope.source_agent_id,
+        )
+
+        await self._publisher.publish(
+            topic=_ECHO_RESPONSE_TOPIC,
+            payload=envelope.payload,
+            source_agent_id=self.agent_id,
+            correlation_id=str(envelope.correlation_id),
+            reply_to_topic=envelope.reply_to_topic,
+            published_topics=[_ECHO_RESPONSE_TOPIC],
+        )
 
 
 def create_echo_agent() -> EchoAgent:

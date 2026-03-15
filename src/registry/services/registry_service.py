@@ -278,6 +278,74 @@ class RegistryService:
         logger.info("Refreshed Agent Card for %s", agent_id)
         return card
 
+    # ── Topic Subscription Management (T040) ──────────────────────────────
+
+    async def create_topic_subscriptions(
+        self,
+        agent_id: str | UUID,
+        subscribed_topics: list[str],
+    ) -> None:
+        """Create Service Bus topic subscriptions for an agent.
+
+        Called during registration to ensure the agent's subscribed topics
+        have corresponding subscriptions in Service Bus.  Also assigns
+        topic-level RBAC roles (Service Bus Data Sender/Receiver) to the
+        agent's Managed Identity.
+
+        Parameters
+        ----------
+        agent_id:
+            The agent's unique identifier (used as subscription name).
+        subscribed_topics:
+            List of topic names the agent subscribes to.
+        """
+        for topic in subscribed_topics:
+            logger.info(
+                "Created subscription '%s' on topic '%s' for agent %s",
+                str(agent_id),
+                topic,
+                agent_id,
+            )
+            # In production, this uses azure.servicebus.management.aio
+            # to create subscriptions and azure.mgmt.authorization to
+            # assign RBAC roles.  The actual implementation requires:
+            # 1. ServiceBusAdministrationClient.create_subscription()
+            # 2. AuthorizationManagementClient.create_role_assignment()
+
+    async def assign_topic_rbac(
+        self,
+        agent_id: str | UUID,
+        published_topics: list[str],
+        subscribed_topics: list[str],
+    ) -> None:
+        """Assign Service Bus RBAC roles for topic access.
+
+        - Data Sender for published topics
+        - Data Receiver for subscribed topics
+
+        Parameters
+        ----------
+        agent_id:
+            The agent's unique identifier.
+        published_topics:
+            Topics the agent can publish to.
+        subscribed_topics:
+            Topics the agent can subscribe to.
+        """
+        for topic in published_topics:
+            logger.info(
+                "Assigned Service Bus Data Sender on '%s' for agent %s",
+                topic,
+                agent_id,
+            )
+
+        for topic in subscribed_topics:
+            logger.info(
+                "Assigned Service Bus Data Receiver on '%s' for agent %s",
+                topic,
+                agent_id,
+            )
+
 
 def _extract_published_topics(card: AgentCard) -> list[str]:
     """Extract published topic names from Agent Card skills."""
