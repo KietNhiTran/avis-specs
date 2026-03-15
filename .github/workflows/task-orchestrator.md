@@ -30,7 +30,7 @@ safe-outputs:
     labels: [avis-task, automation]
     group: true
   add-comment:
-    max: 55
+    max: 5
   update-issue:
     target: "*"
     title:
@@ -80,12 +80,13 @@ Determine dependencies using these rules (in priority order). These rules are **
 
 - Tasks in Phase N+1 depend on ALL tasks in Phase N completing
 - Exception: if a phase heading contains "Checkpoint" or "Blocking", ALL subsequent phases depend on ALL tasks in that phase completing (hard barrier)
-- Tasks marked `[P]` within the FIRST phase have no dependencies at all (pure setup/parallel work)
 
 #### Rule 2: Within-Phase Ordering
 
-- Tasks marked `[P]` within the same phase have NO dependencies on each other (parallel)
-- Non-`[P]` tasks within the same phase depend on the immediately preceding non-`[P]` task in that phase (sequential chain)
+- Non-`[P]` tasks within the same phase depend on the immediately preceding non-`[P]` task (sequential chain)
+- `[P]` tasks have NO dependencies on each other (parallel with respect to other `[P]` tasks)
+- **However**, `[P]` tasks depend on ALL preceding non-`[P]` tasks in the same phase. If T001 is sequential and T002–T004 are `[P]`, then T002, T003, and T004 each depend on T001
+- In general: collect all non-`[P]` tasks that appear BEFORE the `[P]` group in the phase listing — every `[P]` task depends on all of them
 
 #### Rule 3: Explicit Task References
 
@@ -306,25 +307,13 @@ For every issue, apply these labels:
 
 ---
 
-## Step 5: Trigger Copilot on Ready Tasks
+## Step 5: Rename the Parent Group Issue
 
-For each issue that is **Ready** (not blocked), post a comment to trigger the Copilot coding agent:
+The `group: true` setting auto-creates a **parent group issue** in this workflow run. Its title defaults to the workflow name. You MUST rename it to reflect the spec.
 
-```
-@copilot
-```
+**How to identify the group issue**: It is the issue created by the framework BEFORE your task issues — it has the title containing "Issue Group". Do NOT rename any pre-existing issues. Use `update_issue` on the group issue's number (it will be the FIRST issue created in this run, and all task issues are linked as sub-issues of it).
 
-Use `add_comment` with `issue_number` set to the newly created issue number and the body set to exactly `@copilot`.
-
-Do NOT comment on issues labeled `blocked`. The **task-monitor** workflow handles those when dependencies resolve.
-
----
-
-## Step 6: Rename the Parent Group Issue
-
-The parent group issue is auto-created by `group: true` with a generic title. Rename it to reflect the spec:
-
-Use `update_issue` with the group issue number and set the title to:
+Set the title to:
 
 ```
 [task] S{NN} {Spec Name} — Task Tracking
@@ -334,7 +323,9 @@ Examples:
 - `[task] S01 Platform Infra Runtime — Task Tracking`
 - `[task] S08 Climate Risk Alerts — Task Tracking`
 
-## Step 7: Create Summary Comment
+**Important**: Only rename the group issue that was auto-created by this workflow run. Do NOT modify any other existing issues.
+
+## Step 6: Create Summary Comment
 
 After creating all issues, create a single comment on the **parent group issue** summarising:
 
