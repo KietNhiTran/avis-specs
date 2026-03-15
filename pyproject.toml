@@ -8,7 +8,6 @@ version = "0.1.0"
 description = "AVIS Asia — Agentic Village Intelligence System for Climate-Resilient & Inclusive Agriculture"
 requires-python = ">=3.11"
 license = {text = "MIT"}
-readme = "README.md"
 
 dependencies = [
     "agent-framework-a2a",
@@ -57,7 +56,10 @@ test = [
     "coverage>=7.4.0",
 ]
 dev = [
-    "avis-platform[test]",
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.23.0",
+    "httpx>=0.27.0",
+    "coverage>=7.4.0",
     "ruff>=0.4.0",
     "black>=26.3.1",
     "mypy>=1.10.0",
