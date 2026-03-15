@@ -151,6 +151,7 @@ print('\\n=== ALL MODELS VALIDATED ===')
 ```bash
 PYTHONPATH=src python -c "
 from agent_base.avis_agent import AvisAgent, CircuitBreaker, CircuitState, ProbeStatus
+from agent_framework import BaseAgent
 
 # Test circuit breaker
 cb = CircuitBreaker(failure_threshold=5, cool_down_seconds=60.0)
@@ -164,10 +165,15 @@ cb.reset()
 assert cb.state == CircuitState.CLOSED
 print('Circuit breaker: reset to closed')
 
-# Test agent initialisation
+# Verify AvisAgent extends Microsoft Agent Framework BaseAgent
+assert issubclass(AvisAgent, BaseAgent), 'AvisAgent must extend BaseAgent'
+print(f'AvisAgent extends BaseAgent: {issubclass(AvisAgent, BaseAgent)}')
+
+# Test agent initialisation (uses Pydantic model fields)
 agent = AvisAgent(
+    name='echo-agent',
+    description='AVIS echo agent for testing',
     agent_id='test-agent-001',
-    agent_name='echo-agent',
     registry_url='https://registry.avis-platform.internal',
     service_bus_namespace='avis-sb.servicebus.windows.net',
     app_config_endpoint='https://avis-appconfig.azconfig.io',
@@ -184,10 +190,12 @@ print('\\n=== BASE AGENT VALIDATED ===')
 
 | Feature | Implementation | Description |
 |---------|---------------|-------------|
+| Framework Base | `avis_agent.py` | Extends `BaseAgent` from Microsoft Agent Framework |
+| A2A Calls | `avis_agent.py` | Uses `A2AAgent` from framework for inter-agent communication |
 | Health Probes | `avis_agent.py` | Readiness + liveness endpoints for ACA (30s default) |
 | Circuit Breaker | `avis_agent.py` | Opens after 5 failures, 60s cool-down (FR-026) |
 | Heartbeat Loop | `avis_agent.py` | Configurable interval (default 30s per FR-024) |
-| Observability | `observability.py` | OpenTelemetry + Azure Monitor + structured logging |
+| Observability | `observability.py` | Delegates to framework `configure_otel` + structured logging |
 | Container | `Dockerfile` | Python 3.11 slim with health check |
 
 ---

@@ -3,9 +3,8 @@
 Task: T020 (Phase 2)
 
 Provides:
-- AzureMonitorTraceExporter configuration
-- Correlation ID propagation (W3C traceparent)
-- Structured logging with JSON format
+- Telemetry configuration delegating to Agent Framework ``configure_otel``
+- Structured logging with JSON format for Azure Monitor log ingestion
 """
 
 from __future__ import annotations
@@ -28,6 +27,10 @@ def configure_logging(
 
     Uses JSON format by default for Azure Monitor log ingestion.
     Falls back to standard text format when ``json_format=False``.
+
+    This is separate from OpenTelemetry tracing — it configures the
+    Python ``logging`` module for structured output that can be
+    ingested by Azure Monitor alongside framework-managed traces.
     """
     log_level = getattr(logging, level.upper(), None)
     if log_level is None:
@@ -60,61 +63,71 @@ def configure_telemetry(
     connection_string: Optional[str] = None,
     service_name: Optional[str] = None,
     service_version: Optional[str] = None,
+    use_console_exporter: bool = False,
 ) -> None:
-    """Bootstrap OpenTelemetry with Azure Monitor exporter.
+    """Bootstrap OpenTelemetry using Microsoft Agent Framework.
 
-    Configures:
-    - TracerProvider with AzureMonitorTraceExporter
-    - W3C traceparent propagation for correlation ID mapping
-    - Resource attributes (service name and version)
+    Delegates to ``agent_framework.observability.configure_otel`` for
+    consistent distributed tracing setup.  The framework automatically
+    traces agent invocations, LLM calls, and tool executions.
 
-    The Application Insights connection string is read from the
-    ``APPLICATIONINSIGHTS_CONNECTION_STRING`` environment variable if not
-    provided explicitly.
+    When an Application Insights connection string is provided (or set
+    via the ``APPLICATIONINSIGHTS_CONNECTION_STRING`` environment
+    variable), traces are exported to Azure Monitor.  For local
+    development, pass ``use_console_exporter=True`` to print spans to
+    stdout.
 
-    NOTE: This function requires the ``azure-monitor-opentelemetry-exporter``
-    and ``opentelemetry-sdk`` packages. If they are not installed, telemetry
-    is skipped with a warning (allowing local development without Azure).
+    Parameters
+    ----------
+    connection_string:
+        Application Insights connection string.  Falls back to the
+        ``APPLICATIONINSIGHTS_CONNECTION_STRING`` environment variable.
+    service_name:
+        Logical service name attached to all emitted spans.
+    service_version:
+        Service version recorded as a resource attribute.
+    use_console_exporter:
+        If ``True``, spans are printed to stdout for local debugging
+        even when no connection string is available.
     """
     conn_str = connection_string or os.environ.get(
         "APPLICATIONINSIGHTS_CONNECTION_STRING"
     )
 
-    if not conn_str:
+    if not conn_str and not use_console_exporter:
         logger.warning(
-            "No Application Insights connection string found. "
-            "Telemetry export is disabled. Set APPLICATIONINSIGHTS_CONNECTION_STRING "
-            "to enable."
+            "No Application Insights connection string found and console "
+            "exporter is disabled.  Telemetry export is disabled.  Set "
+            "APPLICATIONINSIGHTS_CONNECTION_STRING or pass "
+            "use_console_exporter=True to enable."
         )
         return
 
     try:
-        from opentelemetry import trace
-        from opentelemetry.sdk.resources import Resource
-        from opentelemetry.sdk.trace import TracerProvider
-        from opentelemetry.sdk.trace.export import BatchSpanProcessor
-        from azure.monitor.opentelemetry.exporter import AzureMonitorTraceExporter
+        from agent_framework.observability import configure_otel
 
-        resource = Resource.create(
-            {
-                "service.name": service_name or "avis-agent",
-                "service.version": service_version or "0.1.0",
-            }
-        )
+        # Build kwargs — only include connection_string when available
+        # to avoid passing None to the framework function.
+        otel_kwargs: dict[str, object] = {
+            "service_name": service_name or "avis-agent",
+            "use_console_exporter": use_console_exporter,
+        }
+        if conn_str:
+            otel_kwargs["connection_string"] = conn_str
 
-        tracer_provider = TracerProvider(resource=resource)
-        exporter = AzureMonitorTraceExporter(connection_string=conn_str)
-        tracer_provider.add_span_processor(BatchSpanProcessor(exporter))
-        trace.set_tracer_provider(tracer_provider)
+        configure_otel(**otel_kwargs)  # type: ignore[arg-type]
 
         logger.info(
-            "OpenTelemetry configured with Azure Monitor exporter: service=%s",
+            "OpenTelemetry configured via Agent Framework configure_otel: "
+            "service=%s version=%s console=%s",
             service_name or "avis-agent",
+            service_version or "unknown",
+            use_console_exporter,
         )
 
     except ImportError:
         logger.warning(
-            "OpenTelemetry or Azure Monitor exporter packages not installed. "
-            "Install 'opentelemetry-sdk' and 'azure-monitor-opentelemetry-exporter' "
-            "to enable telemetry."
+            "agent-framework-a2a package not installed — cannot import "
+            "agent_framework.observability.configure_otel.  Install "
+            "'agent-framework-a2a' to enable OpenTelemetry tracing."
         )

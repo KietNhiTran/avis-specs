@@ -1,9 +1,10 @@
-"""AVIS Base Agent class extending Microsoft Agent Framework.
+"""AVIS Base Agent class extending Microsoft Agent Framework BaseAgent.
 
 Tasks: T019, T021a, T021b (Phase 2)
 
 Provides:
-- Base agent class with constructor accepting platform configuration
+- Base agent class extending Microsoft Agent Framework ``BaseAgent``
+- A2A inter-agent calls via framework ``A2AAgent`` with circuit breaker
 - Health probe endpoint (readiness/liveness) polled by ACA
 - Circuit breaker for agent-to-agent synchronous A2A calls
 """
@@ -15,10 +16,17 @@ import logging
 import time
 from datetime import datetime, timezone
 from enum import Enum
-from typing import Any, Optional
-from uuid import UUID, uuid4
+from typing import Any, AsyncIterable, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, PrivateAttr
+
+from agent_framework import (
+    AgentResponse,
+    AgentResponseUpdate,
+    AgentThread,
+    BaseAgent,
+)
+from agent_framework.a2a import A2AAgent
 
 logger = logging.getLogger(__name__)
 
@@ -108,6 +116,8 @@ class ProbeStatus(str, Enum):
 class HealthProbeResponse(BaseModel):
     """Response model for health probe endpoints."""
 
+    model_config = {"populate_by_name": True}
+
     agent_id: str = Field(..., alias="agentId")
     agent_name: str = Field(..., alias="agentName")
     readiness: ProbeStatus
@@ -119,72 +129,174 @@ class HealthProbeResponse(BaseModel):
 # ── Base Agent Class ──────────────────────────────────────────────────────────
 
 
-class AvisAgent:
-    """AVIS base agent class.
+class AvisAgent(BaseAgent):
+    """AVIS base agent class extending Microsoft Agent Framework ``BaseAgent``.
 
     All AVIS domain agents extend this class to gain:
+
+    - Microsoft Agent Framework ``BaseAgent`` semantics (``run`` / ``run_stream``)
+    - A2A inter-agent calls via framework ``A2AAgent`` with circuit breaker
     - Platform connectivity (registry, Service Bus, App Config)
     - Health probe endpoint (readiness + liveness)
-    - Circuit breaker for synchronous A2A calls
-    - Structured logging via OpenTelemetry
+    - Heartbeat loop for ACA health monitoring
 
-    Constructor accepts platform configuration so the agent can register
-    and communicate with the AVIS infrastructure.
+    ``name`` and ``description`` are forwarded to the framework ``BaseAgent``.
+    AVIS-specific fields (``agent_id``, platform endpoints, circuit breaker
+    tuning) are declared as Pydantic model fields alongside the framework
+    fields.
+
+    Subclasses **must** override ``run()`` to provide domain-specific logic
+    (e.g. climate analysis, agronomic advisory generation).  Override
+    ``run_stream()`` when streaming responses are required.
     """
 
-    def __init__(
-        self,
-        agent_id: str,
-        agent_name: str,
-        *,
-        registry_url: str,
-        service_bus_namespace: str,
-        app_config_endpoint: str,
-        credential: Any = None,
-        heartbeat_interval_seconds: int = 30,
-        circuit_breaker_failures: int = 5,
-        circuit_breaker_cool_down: float = 60.0,
-    ) -> None:
-        self.agent_id = agent_id
-        self.agent_name = agent_name
-        self.registry_url = registry_url
-        self.service_bus_namespace = service_bus_namespace
-        self.app_config_endpoint = app_config_endpoint
-        self.credential = credential
-        self.heartbeat_interval_seconds = heartbeat_interval_seconds
+    model_config = {"populate_by_name": True}
 
-        # Internal state
+    # ── AVIS-specific Pydantic model fields ───────────────────────────────
+
+    agent_id: str = Field(
+        ...,
+        alias="agentId",
+        description="Unique identifier for this agent instance.",
+    )
+    registry_url: str = Field(
+        ...,
+        alias="registryUrl",
+        description="URL of the AVIS agent registry API.",
+    )
+    service_bus_namespace: str = Field(
+        ...,
+        alias="serviceBusNamespace",
+        description="Azure Service Bus namespace for pub/sub messaging.",
+    )
+    app_config_endpoint: str = Field(
+        ...,
+        alias="appConfigEndpoint",
+        description="Azure App Configuration endpoint for feature flags.",
+    )
+    credential: Any = Field(
+        default=None,
+        exclude=True,
+        description="Azure credential (excluded from serialisation).",
+    )
+    heartbeat_interval_seconds: int = Field(
+        default=30,
+        alias="heartbeatIntervalSeconds",
+        description="Interval in seconds between heartbeat emissions.",
+    )
+    circuit_breaker_failures: int = Field(
+        default=5,
+        alias="circuitBreakerFailures",
+        description="Consecutive failures before circuit opens.",
+    )
+    circuit_breaker_cool_down: float = Field(
+        default=60.0,
+        alias="circuitBreakerCoolDown",
+        description="Seconds to wait before half-open probe.",
+    )
+
+    # ── Private runtime attributes (not serialised) ───────────────────────
+
+    _start_time: float = PrivateAttr()
+    _is_ready: bool = PrivateAttr(default=False)
+    _is_alive: bool = PrivateAttr(default=True)
+    _heartbeat_task: Optional[asyncio.Task[None]] = PrivateAttr(default=None)
+    _circuit_breaker: CircuitBreaker = PrivateAttr()
+
+    def model_post_init(self, __context: Any) -> None:
+        """Initialise runtime state after Pydantic model construction."""
+        super().model_post_init(__context)
         self._start_time = time.monotonic()
-        self._is_ready = False
-        self._is_alive = True
-        self._heartbeat_task: Optional[asyncio.Task[None]] = None
-
-        # Circuit breaker (FR-026)
-        self.circuit_breaker = CircuitBreaker(
-            failure_threshold=circuit_breaker_failures,
-            cool_down_seconds=circuit_breaker_cool_down,
+        self._circuit_breaker = CircuitBreaker(
+            failure_threshold=self.circuit_breaker_failures,
+            cool_down_seconds=self.circuit_breaker_cool_down,
         )
-
         logger.info(
             "AvisAgent initialised: id=%s name=%s registry=%s",
             self.agent_id,
-            self.agent_name,
+            self.name,
             self.registry_url,
         )
+
+    # ── Framework run() / run_stream() hooks ──────────────────────────────
+
+    async def run(
+        self,
+        messages: str | list[Any],
+        *,
+        thread: Optional[AgentThread] = None,
+        **kwargs: Any,
+    ) -> AgentResponse:
+        """Process messages and return a response.
+
+        Subclasses **must** override this method to provide domain-specific
+        agent logic (e.g. climate analysis, agronomic advisory generation).
+
+        Parameters
+        ----------
+        messages:
+            Input message string or list of ``ChatMessage`` objects.
+        thread:
+            Optional ``AgentThread`` for conversational context.
+        **kwargs:
+            Additional keyword arguments forwarded by the framework.
+
+        Returns
+        -------
+        AgentResponse
+            The agent's response containing generated content.
+        """
+        raise NotImplementedError(
+            f"Agent '{self.name}' ({self.agent_id}) must implement run(). "
+            f"Override this method to provide domain-specific logic."
+        )
+
+    async def run_stream(
+        self,
+        messages: str | list[Any],
+        *,
+        thread: Optional[AgentThread] = None,
+        **kwargs: Any,
+    ) -> AsyncIterable[AgentResponseUpdate]:
+        """Process messages and yield streaming response updates.
+
+        Subclasses **should** override this method when streaming responses
+        are required.  The default implementation raises ``NotImplementedError``.
+
+        Parameters
+        ----------
+        messages:
+            Input message string or list of ``ChatMessage`` objects.
+        thread:
+            Optional ``AgentThread`` for conversational context.
+        **kwargs:
+            Additional keyword arguments forwarded by the framework.
+
+        Yields
+        ------
+        AgentResponseUpdate
+            Incremental response updates streamed to the caller.
+        """
+        raise NotImplementedError(
+            f"Agent '{self.name}' ({self.agent_id}) does not support streaming. "
+            f"Override run_stream() to enable streaming responses."
+        )
+        # Unreachable, but keeps the type checker happy for AsyncIterable.
+        yield  # type: ignore[misc]  # pragma: no cover
 
     # ── Lifecycle ─────────────────────────────────────────────────────────
 
     async def start(self) -> None:
         """Start the agent — perform initialisation and begin heartbeat loop."""
-        logger.info("Starting agent %s (%s)", self.agent_name, self.agent_id)
+        logger.info("Starting agent %s (%s)", self.name, self.agent_id)
         await self.on_start()
         self._is_ready = True
         self._heartbeat_task = asyncio.create_task(self._heartbeat_loop())
-        logger.info("Agent %s is ready", self.agent_name)
+        logger.info("Agent %s is ready", self.name)
 
     async def stop(self) -> None:
         """Stop the agent gracefully."""
-        logger.info("Stopping agent %s (%s)", self.agent_name, self.agent_id)
+        logger.info("Stopping agent %s (%s)", self.name, self.agent_id)
         self._is_ready = False
         if self._heartbeat_task and not self._heartbeat_task.done():
             self._heartbeat_task.cancel()
@@ -193,13 +305,13 @@ class AvisAgent:
             except asyncio.CancelledError:
                 pass
         await self.on_stop()
-        logger.info("Agent %s stopped", self.agent_name)
+        logger.info("Agent %s stopped", self.name)
 
     async def on_start(self) -> None:
-        """Hook for subclasses to perform initialisation."""
+        """Hook for subclasses to perform initialisation (e.g. load models)."""
 
     async def on_stop(self) -> None:
-        """Hook for subclasses to perform cleanup."""
+        """Hook for subclasses to perform cleanup (e.g. close connections)."""
 
     # ── Health Probes (T021a) ─────────────────────────────────────────────
 
@@ -214,7 +326,7 @@ class AvisAgent:
         uptime = time.monotonic() - self._start_time
         return HealthProbeResponse(
             agentId=self.agent_id,
-            agentName=self.agent_name,
+            agentName=self.name,
             readiness=ProbeStatus.PASSING if self._is_ready else ProbeStatus.FAILING,
             liveness=ProbeStatus.PASSING if self._is_alive else ProbeStatus.FAILING,
             timestamp=datetime.now(timezone.utc).isoformat(),
@@ -243,46 +355,82 @@ class AvisAgent:
 
     # ── A2A Call with Circuit Breaker (T021b) ─────────────────────────────
 
+    @property
+    def circuit_breaker(self) -> CircuitBreaker:
+        """Expose the circuit breaker for inspection and testing."""
+        return self._circuit_breaker
+
     async def call_agent(
         self,
         target_agent_url: str,
-        payload: dict[str, Any],
+        message: str,
         *,
+        target_name: str = "remote-agent",
+        target_description: str = "Remote AVIS agent",
+        thread: Optional[AgentThread] = None,
         correlation_id: Optional[str] = None,
-    ) -> dict[str, Any]:
+    ) -> AgentResponse:
         """Make a synchronous A2A call to another agent with circuit breaker.
 
-        Raises ``CircuitOpenError`` if the circuit is open and no requests
-        are allowed through.
+        Uses the framework ``A2AAgent`` wrapper for standards-compliant A2A
+        protocol communication.  The call is guarded by the AVIS circuit
+        breaker (FR-026): if the circuit is open, ``CircuitOpenError`` is
+        raised immediately without issuing a network request.
+
+        Parameters
+        ----------
+        target_agent_url:
+            Base URL of the target agent
+            (e.g. ``https://climate-agent.internal``).
+        message:
+            The message payload to send to the target agent.
+        target_name:
+            Human-readable name for the ``A2AAgent`` wrapper.
+        target_description:
+            Description for the ``A2AAgent`` wrapper.
+        thread:
+            Optional ``AgentThread`` for conversational context.
+        correlation_id:
+            Optional correlation ID for distributed tracing (logged but
+            propagated via OpenTelemetry context automatically).
+
+        Returns
+        -------
+        AgentResponse
+            The response from the remote agent.
+
+        Raises
+        ------
+        CircuitOpenError
+            If the circuit breaker is open and no requests are allowed.
         """
-        if not self.circuit_breaker.allow_request():
+        if not self._circuit_breaker.allow_request():
             msg = (
                 f"Circuit breaker is open for calls from {self.agent_id}. "
                 f"Retry after cool-down period."
             )
             raise CircuitOpenError(msg)
 
+        if correlation_id:
+            logger.info(
+                "A2A call: source=%s target=%s correlation_id=%s",
+                self.agent_id,
+                target_agent_url,
+                correlation_id,
+            )
+
         try:
-            result = await self._execute_a2a_call(target_agent_url, payload, correlation_id)
-            self.circuit_breaker.record_success()
+            remote_agent = A2AAgent(
+                name=target_name,
+                description=target_description,
+                url=target_agent_url,
+            )
+            result = await remote_agent.run(message, thread=thread)
+            self._circuit_breaker.record_success()
             return result
-        except Exception as exc:
-            self.circuit_breaker.record_failure()
+        except Exception:
+            self._circuit_breaker.record_failure()
             raise
-
-    async def _execute_a2a_call(
-        self,
-        target_url: str,
-        payload: dict[str, Any],
-        correlation_id: Optional[str],
-    ) -> dict[str, Any]:
-        """Execute the actual A2A HTTP call.
-
-        Subclasses should override this with real HTTP client logic.
-        """
-        raise NotImplementedError(
-            "Subclasses must implement _execute_a2a_call for A2A communication."
-        )
 
 
 class CircuitOpenError(Exception):
