@@ -1,6 +1,6 @@
 [build-system]
 requires = ["setuptools>=68.0", "wheel"]
-build-backend = "setuptools.backends._legacy:_Backend"
+build-backend = "setuptools.build_meta"
 
 [project]
 name = "avis-platform"
@@ -34,6 +34,7 @@ registry = [
 ]
 agent-base = [
     "agent-framework-a2a",
+    "fastapi>=0.115.0",
     "pydantic>=2.7.0",
     "azure-identity>=1.17.0",
     "azure-servicebus>=7.12.0",
@@ -42,7 +43,12 @@ agent-base = [
 ]
 echo-agent = [
     "agent-framework-a2a",
+    "fastapi>=0.115.0",
     "pydantic>=2.7.0",
+    "azure-identity>=1.17.0",
+    "azure-servicebus>=7.12.0",
+    "azure-appconfiguration>=1.7.0",
+    "azure-data-tables>=12.5.0",
 ]
 test = [
     "pytest>=8.0.0",
