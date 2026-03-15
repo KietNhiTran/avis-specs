@@ -112,11 +112,15 @@ For each task, determine:
 - **Ready** (no unmet dependencies) → will be assigned to Copilot immediately
 - **Blocked** (has unmet dependencies) → created with `blocked` label, NOT assigned to Copilot
 
-{{#if (eq github.event.inputs.phase "all")}}
-Process ALL unchecked tasks across all phases.
-{{else}}
-Only process tasks under the heading matching the selected phase.
-{{/if}}
+### Phase Filtering (CRITICAL)
+
+The user has selected the phase filter: `${{ github.event.inputs.phase }}`
+
+**If the phase filter is `all`**: process ALL unchecked tasks across all phases.
+
+**If the phase filter is NOT `all`** (e.g., `phase-1`, `phase-3`): you MUST ONLY process tasks that belong to the matching `## Phase N:` heading. **Do NOT create issues for tasks in any other phase.** Extract the phase number from the filter value (e.g., `phase-1` → Phase 1) and only look at tasks under that heading.
+
+⚠️ **STOP**: Before creating any issues, verify you are only processing tasks from the correct phase. If the filter is `phase-1`, you should create issues ONLY for tasks under `## Phase 1:`. Count the tasks — Phase 1 typically has a small number of tasks (e.g., 4). If you find yourself creating dozens of issues when a single phase is selected, you are ignoring the filter.
 
 ---
 
@@ -195,7 +199,22 @@ If no tier produces a match (e.g., unknown spec, no file paths, no keywords), us
 
 First, search existing open issues with the label `avis-task` to avoid creating duplicates. If an issue title already contains a task ID (e.g., `[task] T005:`), skip that task.
 
+⚠️ **Phase check**: Confirm again that you are ONLY creating issues for tasks in the selected phase (`${{ github.event.inputs.phase }}`). If the filter is `phase-1`, create issues ONLY for Phase 1 tasks.
+
 For each pending task, create an issue with this body:
+
+### Issue Title Convention
+
+The `title-prefix` is automatically set to `[task] ` by the safe-output. After the prefix, format the title as:
+
+- **Parallel tasks** (marked `[P]`): `TXXX [P]: Brief description`
+- **Sequential tasks** (no `[P]`): `TXXX: Brief description`
+
+Examples:
+- `[task] T002 [P]: Initialise Python project with pyproject.toml`
+- `[task] T001: Create project directory structure`
+
+This way, parallel tasks are immediately identifiable by the `[P]` marker in the title.
 
 ### Issue Body Template
 
@@ -280,12 +299,14 @@ For every issue, apply these labels:
 
 For each issue that is **Ready** (not blocked):
 
-Assign Copilot coding agent to that issue with:
-- **custom-agent**: the **primary** agent ID from the routing table (e.g., `python-backend-dev`)
-- This makes Copilot use the instructions from `.github/agents/{primary-agent-id}.agent.md`
-- The collaborating agents are embedded in the issue body — the primary agent can read their `.agent.md` files during implementation for cross-domain guidance
+Use the `assign_to_agent` tool to assign Copilot to the issue:
+- Call: `assign_to_agent(issue_number=<ISSUE_NUMBER>, agent="copilot")`
+- The tool only accepts `issue_number` and `agent` parameters — do NOT pass any other parameters
+- The primary agent persona and collaborating agents are already embedded in the issue body — Copilot reads them when it starts working on the issue
 
 Do NOT assign Copilot to issues labeled `blocked`. The **task-monitor** workflow handles those when dependencies resolve.
+
+⚠️ **Important**: The `assign_to_agent` tool does NOT support a `custom-agent` parameter. Agent persona instructions are conveyed through the issue body content, not through the assignment call.
 
 ---
 

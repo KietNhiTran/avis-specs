@@ -110,11 +110,13 @@ Extract the `{AGENT_ID}` value (e.g., `python-backend-dev`, `devops-engineer`, `
 
 Also note the **Collaborating Agents** line — these are listed for reference in the unblock comment.
 
-### 4d. Assign Copilot with the Primary Agent
-Assign Copilot coding agent to the issue with:
-- **custom-agent**: the extracted primary agent ID
+### 4d. Assign Copilot to the Unblocked Issue
+Use the `assign_to_agent` tool to assign Copilot to the issue:
+- Call: `assign_to_agent(issue_number=<ISSUE_NUMBER>, agent="copilot")`
+- The tool only accepts `issue_number` and `agent` parameters — do NOT pass any other parameters
+- The primary agent persona and collaborating agents are already in the issue body — Copilot reads them when it starts working
 
-This makes Copilot use the instructions from `.github/agents/{primary-agent-id}.agent.md` when implementing the task. Collaborating agent instructions are referenced in the issue body — the primary agent reads those `.agent.md` files for cross-domain guidance during implementation.
+⚠️ **Important**: The `assign_to_agent` tool does NOT support a `custom-agent` parameter. Agent persona instructions are conveyed through the issue body content, not through the assignment call.
 
 ### 4e. Post a Comment on the Unblocked Issue
 
