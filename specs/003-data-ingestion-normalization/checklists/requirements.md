@@ -2,6 +2,7 @@
 
 **Purpose**: Validate specification completeness and quality before proceeding to planning
 **Created**: 2026-03-13
+**Updated**: 2026-03-14
 **Feature**: [spec.md](../spec.md)
 
 ## Content Quality
@@ -31,5 +32,7 @@
 
 ## Notes
 
-- All items passed on first validation pass.
+- All items passed on initial validation pass (2026-03-13).
+- Updated 2026-03-14: Added streaming/real-time ingestion (User Stories 6-7, FR-021 through FR-028, SC-008 through SC-010) per Issue #6 review feedback. Re-validated — all items pass.
+- Streaming/real-time intelligent observation responsibility split: S03 provides real-time data forwarding; S04 implements adaptive observation logic.
 - Spec is ready for `/speckit.clarify` or `/speckit.plan`.
