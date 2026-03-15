@@ -136,6 +136,18 @@ When a farmer or facilitator questions an advisory (e.g., "Why did the system sa
 - **SC-005**: Quality and anomaly thresholds can be updated by the operations team through configuration without code changes, taking effect within 10 minutes.
 - **SC-006**: The quality assessment step adds no more than 30 seconds of latency to the data pipeline per dataset.
 
+## Definition of Done
+
+A feature or user story is **DONE** when ALL of the following are satisfied:
+
+1. **Code merged**: All implementation code is reviewed, approved, and merged to the target branch.
+2. **Tests pass**: Unit, contract, and integration tests all pass in the CI pipeline with no regressions.
+3. **Deployed**: The artifact is deployed to the target environment (dev/staging or production) via the CI/CD pipeline — manual deployment does not satisfy this criterion.
+4. **Smoke tested**: Post-deployment smoke tests confirm the deployed component is healthy, registered, and operational.
+5. **Observable**: The deployed component emits structured logs, metrics, and traces visible in Application Insights.
+
+This Definition of Done applies to all specs (S01–S12). A user story that is coded and tested locally but not deployed and verified in a running environment is NOT done.
+
 ## Assumptions
 
 - Expected ranges for common data types (temperature, rainfall, major commodity prices) will be seeded with reasonable defaults during initial deployment, based on regional historical data.
@@ -149,3 +161,7 @@ When a farmer or facilitator questions an advisory (e.g., "Why did the system sa
 
 - Q: What should happen when the quality assessment service is unavailable? → A: Data passes through with an explicit "quality-unassessed" flag; downstream agents decide their own tolerance for unassessed data.
 - Q: What should happen when anomaly thresholds are not configured for a data type or region? → A: Skip anomaly detection; flag data with "no-thresholds-configured" and alert ops team to configure thresholds.
+
+### Session 2026-03-15
+
+- Q: What is the Definition of Done for user stories? → A: DONE = code merged + deployed to target environment via CI/CD pipeline + post-deployment smoke tests pass + observable in Application Insights. Manual deployment does not satisfy DoD. This applies to all specs (S01–S12). Defined in S01 spec and constitution v1.2.0.

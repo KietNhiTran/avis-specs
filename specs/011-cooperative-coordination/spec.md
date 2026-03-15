@@ -134,6 +134,18 @@ When a coordinated selling opportunity is approaching, the cooperative leader re
 - **SC-005**: Cooperative leaders rate coordination guidance as useful in at least 70% of post-delivery feedback (where collected).
 - **SC-006**: Zero instances of individual farmer data exposed through cooperative-level views (verified through access audits).
 
+## Definition of Done
+
+A feature or user story is **DONE** when ALL of the following are satisfied:
+
+1. **Code merged**: All implementation code is reviewed, approved, and merged to the target branch.
+2. **Tests pass**: Unit, contract, and integration tests all pass in the CI pipeline with no regressions.
+3. **Deployed**: The artifact is deployed to the target environment (dev/staging or production) via the CI/CD pipeline — manual deployment does not satisfy this criterion.
+4. **Smoke tested**: Post-deployment smoke tests confirm the deployed component is healthy, registered, and operational.
+5. **Observable**: The deployed component emits structured logs, metrics, and traces visible in Application Insights.
+
+This Definition of Done applies to all specs (S01–S12). A user story that is coded and tested locally but not deployed and verified in a running environment is NOT done.
+
 ## Assumptions
 
 - Village-level supply estimates are populated through S07 (Village Deployment) onboarding and updated by facilitators; the system does not independently estimate supply.
@@ -147,3 +159,7 @@ When a coordinated selling opportunity is approaching, the cooperative leader re
 ### Session 2026-03-13
 
 - Q: What is the minimum number of villages with supply data before a coordinated selling signal is generated? → A: Minimum 2 villages with submitted supply data. Single-village supply does not constitute meaningful coordination.
+
+### Session 2026-03-15
+
+- Q: What is the Definition of Done for user stories? → A: DONE = code merged + deployed to target environment via CI/CD pipeline + post-deployment smoke tests pass + observable in Application Insights. Manual deployment does not satisfy DoD. This applies to all specs (S01–S12). Defined in S01 spec and constitution v1.2.0.

@@ -135,6 +135,18 @@ In coastal and delta regions, farmers receive warnings when conditions indicate 
 - **SC-006**: Farmers report understanding the alert content and recommended actions in at least 80% of post-delivery feedback (where feedback is collected).
 - **SC-007**: Climate-related crop losses are reduced by at least 15% in villages receiving alerts compared to baseline (measured over pilot period).
 
+## Definition of Done
+
+A feature or user story is **DONE** when ALL of the following are satisfied:
+
+1. **Code merged**: All implementation code is reviewed, approved, and merged to the target branch.
+2. **Tests pass**: Unit, contract, and integration tests all pass in the CI pipeline with no regressions.
+3. **Deployed**: The artifact is deployed to the target environment (dev/staging or production) via the CI/CD pipeline — manual deployment does not satisfy this criterion.
+4. **Smoke tested**: Post-deployment smoke tests confirm the deployed component is healthy, registered, and operational.
+5. **Observable**: The deployed component emits structured logs, metrics, and traces visible in Application Insights.
+
+This Definition of Done applies to all specs (S01–S12). A user story that is coded and tested locally but not deployed and verified in a running environment is NOT done.
+
 ## Assumptions
 
 - Weather forecast data for the target region is available with 5-day forward coverage from at least one reliable source (configured via S03).
@@ -149,3 +161,7 @@ In coastal and delta regions, farmers receive warnings when conditions indicate 
 
 - Q: Should the agent generate climate alerts from stale or quality-flagged data? → A: Yes — generate with lowered confidence + quality caveat for HITL review. Include a safe default precautionary recommendation (e.g., "stay alert and monitor conditions") so farmers always receive basic safety guidance even when data certainty is low.
 - Q: How should the agent handle conflicting climate signals from different sources? → A: Assess data recency and quality to eliminate false alarms first. If genuine conflict persists, suppress farmer-facing alerts and raise a detailed conflict report (both signals, sources, timestamps, quality flags) to ops team for resolution.
+
+### Session 2026-03-15
+
+- Q: What is the Definition of Done for user stories? → A: DONE = code merged + deployed to target environment via CI/CD pipeline + post-deployment smoke tests pass + observable in Application Insights. Manual deployment does not satisfy DoD. This applies to all specs (S01–S12). Defined in S01 spec and constitution v1.2.0.

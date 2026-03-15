@@ -154,6 +154,18 @@ An exporter or trader accesses a read-only portal showing aggregate supply indic
 - **SC-006**: Cooperative leaders access the aggregated dashboard at least weekly during active selling seasons.
 - **SC-007**: Price data is refreshed within 24 hours of source update for at least 90% of configured markets.
 
+## Definition of Done
+
+A feature or user story is **DONE** when ALL of the following are satisfied:
+
+1. **Code merged**: All implementation code is reviewed, approved, and merged to the target branch.
+2. **Tests pass**: Unit, contract, and integration tests all pass in the CI pipeline with no regressions.
+3. **Deployed**: The artifact is deployed to the target environment (dev/staging or production) via the CI/CD pipeline — manual deployment does not satisfy this criterion.
+4. **Smoke tested**: Post-deployment smoke tests confirm the deployed component is healthy, registered, and operational.
+5. **Observable**: The deployed component emits structured logs, metrics, and traces visible in Application Insights.
+
+This Definition of Done applies to all specs (S01–S12). A user story that is coded and tested locally but not deployed and verified in a running environment is NOT done.
+
 ## Assumptions
 
 - Price feed data for local and regional markets is available through at least one source configured via S03; comprehensive cross-border price feeds are Phase 2.
@@ -167,3 +179,7 @@ An exporter or trader accesses a read-only portal showing aggregate supply indic
 ### Session 2026-03-13
 
 - Q: How should the agent handle conflicting price signals across market levels? → A: Base selling signals on local market price (the market the farmer can access); present all levels transparently with regional divergence noted as context.
+
+### Session 2026-03-15
+
+- Q: What is the Definition of Done for user stories? → A: DONE = code merged + deployed to target environment via CI/CD pipeline + post-deployment smoke tests pass + observable in Application Insights. Manual deployment does not satisfy DoD. This applies to all specs (S01–S12). Defined in S01 spec and constitution v1.2.0.

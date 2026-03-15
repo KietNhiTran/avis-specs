@@ -144,6 +144,18 @@ Before an advisory or data output is delivered, the orchestrator applies role-ba
 - **SC-006**: In-progress workflows survive orchestrator restarts — zero workflow state loss.
 - **SC-007**: All review decisions are logged with 100% completeness (reviewer, decision, timestamp).
 
+## Definition of Done
+
+A feature or user story is **DONE** when ALL of the following are satisfied:
+
+1. **Code merged**: All implementation code is reviewed, approved, and merged to the target branch.
+2. **Tests pass**: Unit, contract, and integration tests all pass in the CI pipeline with no regressions.
+3. **Deployed**: The artifact is deployed to the target environment (dev/staging or production) via the CI/CD pipeline — manual deployment does not satisfy this criterion.
+4. **Smoke tested**: Post-deployment smoke tests confirm the deployed component is healthy, registered, and operational.
+5. **Observable**: The deployed component emits structured logs, metrics, and traces visible in Application Insights.
+
+This Definition of Done applies to all specs (S01–S12). A user story that is coded and tested locally but not deployed and verified in a running environment is NOT done.
+
 ## Assumptions
 
 - Phase 1 workflows are sequential (no parallel agent steps); parallel execution is a Phase 2 enhancement.
@@ -159,3 +171,7 @@ Before an advisory or data output is delivered, the orchestrator applies role-ba
 
 - Q: How should the orchestrator handle a new workflow trigger when a previous instance for the same village/data type is still running? → A: Queue the new trigger; process after the current workflow completes. No concurrent duplicates.
 - Q: What happens when no HITL reviewer is available and the review timeout expires? → A: Advisory is held indefinitely; alert escalated to ops team. No advisory ever bypasses human review (Constitution Principle III).
+
+### Session 2026-03-15
+
+- Q: What is the Definition of Done for user stories? → A: DONE = code merged + deployed to target environment via CI/CD pipeline + post-deployment smoke tests pass + observable in Application Insights. Manual deployment does not satisfy DoD. This applies to all specs (S01–S12). Defined in S01 spec and constitution v1.2.0.

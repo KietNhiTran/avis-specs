@@ -214,6 +214,18 @@ As data volume and source diversity grow, static condition-based monitoring (fix
 - **SC-009**: Streaming source disconnections are detected and reconnection is attempted within 30 seconds.
 - **SC-010**: Streaming data is forwarded to the quality layer (S04) in real time, enabling adaptive observation alerts within 60 seconds of the anomalous data arriving.
 
+## Definition of Done
+
+A feature or user story is **DONE** when ALL of the following are satisfied:
+
+1. **Code merged**: All implementation code is reviewed, approved, and merged to the target branch.
+2. **Tests pass**: Unit, contract, and integration tests all pass in the CI pipeline with no regressions.
+3. **Deployed**: The artifact is deployed to the target environment (dev/staging or production) via the CI/CD pipeline — manual deployment does not satisfy this criterion.
+4. **Smoke tested**: Post-deployment smoke tests confirm the deployed component is healthy, registered, and operational.
+5. **Observable**: The deployed component emits structured logs, metrics, and traces visible in Application Insights.
+
+This Definition of Done applies to all specs (S01–S12). A user story that is coded and tested locally but not deployed and verified in a running environment is NOT done.
+
 ## Assumptions
 
 - Source endpoint formats (REST APIs, file drops, etc.) and authentication methods vary by provider; the system supports common patterns (API key, OAuth, basic auth) but custom authentication adapters may be needed for some sources.
@@ -237,3 +249,7 @@ As data volume and source diversity grow, static condition-based monitoring (fix
 - Q: How should the system handle conflicting data from multiple sources for the same area/time? → A: Keep all sources with source provenance tags; let S04 quality layer and downstream agents handle conflict resolution.
 - Q: How should the system handle unexpected source schema changes? → A: Auto-adapt — attempt best-effort field mapping to the new schema; publish with "schema-adapted" flag; alert ops team for connector update.
 - Q: How should the system handle source data with no timezone information? → A: Configurable default timezone per source connector; convert to UTC during normalization.
+
+### Session 2026-03-15
+
+- Q: What is the Definition of Done for user stories? → A: DONE = code merged + deployed to target environment via CI/CD pipeline + post-deployment smoke tests pass + observable in Application Insights. Manual deployment does not satisfy DoD. This applies to all specs (S01–S12). Defined in S01 spec and constitution v1.2.0.
