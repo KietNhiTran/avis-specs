@@ -40,33 +40,33 @@
 
 ### Infrastructure as Code (Bicep Modules)
 
-- [ ] T005 [P] Create Azure Container Registry Bicep module with Standard SKU, admin user disabled, and Managed Identity RBAC (AcrPull for ACA runtime identities, AcrPush for CI identity) in infra/modules/acr.bicep
-- [ ] T006 [P] Create Container Apps Environment Bicep module with Log Analytics binding, internal VNet, and zone redundancy in infra/modules/container-apps-env.bicep
-- [ ] T007 [P] Create Service Bus namespace Bicep module (Standard tier) with default topics, subscriptions, 72-hour retention, dead-letter queues, and session support per data-model.md Topic entity in infra/modules/service-bus.bicep
-- [ ] T008 [P] Create App Configuration store Bicep module with well-known system config keys (avis/messaging/retention-hours, avis/agent/heartbeat-interval-seconds, etc.) and label hierarchy in infra/modules/app-configuration.bicep
-- [ ] T009 [P] Create Fabric workspace and OneLake lakehouse Bicep module for shared dataset storage in Delta Lake format in infra/modules/fabric-workspace.bicep
-- [ ] T010 [P] Create Log Analytics workspace and Application Insights Bicep module with 90-day retention in infra/modules/monitor.bicep
-- [ ] T011 Create top-level Bicep orchestration file composing all modules with resource group, Managed Identity definitions, and output variables (registryApiUrl, serviceBusNamespace, appConfigEndpoint, containerAppsEnvironment) in infra/main.bicep
-- [ ] T011a [P] Create Azure Key Vault Bicep module with RBAC access policy (no access policies based on shared keys per FR-021a), Managed Identity integration for secret access, and default secret entries for external system credentials in infra/modules/key-vault.bicep
-- [ ] T011b [P] Create VNet and Private Endpoints Bicep module with private DNS zones and private endpoint connections for Service Bus, Key Vault, App Configuration, and Fabric OneLake (FR-021b — public network access disabled in production) in infra/modules/network.bicep
+- [x] T005 [P] Create Azure Container Registry Bicep module with Standard SKU, admin user disabled, and Managed Identity RBAC (AcrPull for ACA runtime identities, AcrPush for CI identity) in infra/modules/acr.bicep
+- [x] T006 [P] Create Container Apps Environment Bicep module with Log Analytics binding, internal VNet, and zone redundancy in infra/modules/container-apps-env.bicep
+- [x] T007 [P] Create Service Bus namespace Bicep module (Standard tier) with default topics, subscriptions, 72-hour retention, dead-letter queues, and session support per data-model.md Topic entity in infra/modules/service-bus.bicep
+- [x] T008 [P] Create App Configuration store Bicep module with well-known system config keys (avis/messaging/retention-hours, avis/agent/heartbeat-interval-seconds, etc.) and label hierarchy in infra/modules/app-configuration.bicep
+- [x] T009 [P] Create Fabric workspace and OneLake lakehouse Bicep module for shared dataset storage in Delta Lake format in infra/modules/fabric-workspace.bicep
+- [x] T010 [P] Create Log Analytics workspace and Application Insights Bicep module with 90-day retention in infra/modules/monitor.bicep
+- [x] T011 Create top-level Bicep orchestration file composing all modules with resource group, Managed Identity definitions, and output variables (registryApiUrl, serviceBusNamespace, appConfigEndpoint, containerAppsEnvironment) in infra/main.bicep
+- [x] T011a [P] Create Azure Key Vault Bicep module with RBAC access policy (no access policies based on shared keys per FR-021a), Managed Identity integration for secret access, and default secret entries for external system credentials in infra/modules/key-vault.bicep
+- [x] T011b [P] Create VNet and Private Endpoints Bicep module with private DNS zones and private endpoint connections for Service Bus, Key Vault, App Configuration, and Fabric OneLake (FR-021b — public network access disabled in production) in infra/modules/network.bicep
 
 ### Core Pydantic Models (Registry API)
 
-- [ ] T012 [P] Create Agent and AgentStatus Pydantic models with lifecycle state enum (pending, starting, active, inactive, error, stopped, rejected), state machine transition validation, and all fields from data-model.md Agent entity in src/registry/models/agent.py
-- [ ] T013 [P] Create AgentCard, AgentInterface, AgentSkill, AgentCapabilities, AgentCardSignature, SecuritySchemeDefinition, and SecurityRequirement Pydantic models per contracts/agent-card.schema.json with full A2A v1.0 field validation — including required `capabilities` (pushNotifications, streaming, stateTransitionHistory), `security` (renamed from `securityRequirements`), and optional `signatures`, `preferredTransport` (default JSONRPC), `supportsAuthenticatedExtendedCard` fields in src/registry/models/agent_card.py
-- [ ] T014 [P] Create Topic Pydantic model with name pattern validation (^[a-z][a-z0-9-]{0,49}$), retention, partition count, and alert threshold fields per data-model.md in src/registry/models/topic.py
-- [ ] T015 [P] Create MessageEnvelope, MessagePart, and PushNotificationConfig Pydantic models with all required fields (protocolVersion, messageId, correlationId, sourceAgentId, targetTopic, schemaVersion, timestamp, payload) and optional A2A v1.0 fields (claimCheckUri, replyToTopic, sessionId, taskState with 9 states including REJECTED/AUTH_REQUIRED, contextId for message threading, role ROLE_USER/ROLE_AGENT, parts[] for multi-part messages, pushNotificationConfig with callbackUrl/authentication/events) per contracts/message-envelope.schema.json in src/registry/models/message_envelope.py
-- [ ] T016 [P] Create ConfigEntry and ConfigAuditEvent Pydantic models with scope enum (system, region, village), key pattern validation, and ETag versioning per data-model.md in src/registry/models/config.py
-- [ ] T017 [P] Create HealthEvent Pydantic model with status enum, CPU/memory metrics, and correlation ID per data-model.md in src/registry/models/health.py
-- [ ] T018 Create shared API response models (ProblemDetails, ValidationProblemDetails, AgentListResponse with pagination, RegisterAgentRequest, UpdateAgentStatusRequest, HeartbeatRequest) per contracts/registry-api.yaml components in src/registry/models/api.py
+- [x] T012 [P] Create Agent and AgentStatus Pydantic models with lifecycle state enum (pending, starting, active, inactive, error, stopped, rejected), state machine transition validation, and all fields from data-model.md Agent entity in src/registry/models/agent.py
+- [x] T013 [P] Create AgentCard, AgentInterface, AgentSkill, AgentCapabilities, AgentCardSignature, SecuritySchemeDefinition, and SecurityRequirement Pydantic models per contracts/agent-card.schema.json with full A2A v1.0 field validation — including required `capabilities` (pushNotifications, streaming, stateTransitionHistory), `security` (renamed from `securityRequirements`), and optional `signatures`, `preferredTransport` (default JSONRPC), `supportsAuthenticatedExtendedCard` fields in src/registry/models/agent_card.py
+- [x] T014 [P] Create Topic Pydantic model with name pattern validation (^[a-z][a-z0-9-]{0,49}$), retention, partition count, and alert threshold fields per data-model.md in src/registry/models/topic.py
+- [x] T015 [P] Create MessageEnvelope, MessagePart, and PushNotificationConfig Pydantic models with all required fields (protocolVersion, messageId, correlationId, sourceAgentId, targetTopic, schemaVersion, timestamp, payload) and optional A2A v1.0 fields (claimCheckUri, replyToTopic, sessionId, taskState with 9 states including REJECTED/AUTH_REQUIRED, contextId for message threading, role ROLE_USER/ROLE_AGENT, parts[] for multi-part messages, pushNotificationConfig with callbackUrl/authentication/events) per contracts/message-envelope.schema.json in src/registry/models/message_envelope.py
+- [x] T016 [P] Create ConfigEntry and ConfigAuditEvent Pydantic models with scope enum (system, region, village), key pattern validation, and ETag versioning per data-model.md in src/registry/models/config.py
+- [x] T017 [P] Create HealthEvent Pydantic model with status enum, CPU/memory metrics, and correlation ID per data-model.md in src/registry/models/health.py
+- [x] T018 Create shared API response models (ProblemDetails, ValidationProblemDetails, AgentListResponse with pagination, RegisterAgentRequest, UpdateAgentStatusRequest, HeartbeatRequest) per contracts/registry-api.yaml components in src/registry/models/api.py
 
 ### Base Agent Image
 
-- [ ] T019 Create AVIS base agent class extending Microsoft Agent Framework Agent with constructor accepting registry URL, Service Bus namespace, App Config endpoint, and Azure credential in src/agent_base/avis_agent.py
-- [ ] T020 [P] Create OpenTelemetry and Application Insights observability bootstrap with AzureMonitorTraceExporter, correlation ID propagation (W3C traceparent), and structured logging configuration in src/agent_base/observability.py
-- [ ] T021 Create base agent Dockerfile with Python 3.11 slim base image, agent-framework-a2a, Azure SDK dependencies, and health check command in src/agent_base/Dockerfile
-- [ ] T021a Implement health probe endpoint in base agent class that returns readiness and liveness status — polled by ACA at configurable interval (default 30s per FR-024), transitions unresponsive agents to error state in src/agent_base/avis_agent.py
-- [ ] T021b Implement circuit breaker for agent-to-agent synchronous A2A calls — open circuit after 5 consecutive failures, configurable cool-down period (default 60s), single probe request to test recovery before closing (FR-026) in src/agent_base/avis_agent.py
+- [x] T019 Create AVIS base agent class extending Microsoft Agent Framework Agent with constructor accepting registry URL, Service Bus namespace, App Config endpoint, and Azure credential in src/agent_base/avis_agent.py
+- [x] T020 [P] Create OpenTelemetry and Application Insights observability bootstrap with AzureMonitorTraceExporter, correlation ID propagation (W3C traceparent), and structured logging configuration in src/agent_base/observability.py
+- [x] T021 Create base agent Dockerfile with Python 3.11 slim base image, agent-framework-a2a, Azure SDK dependencies, and health check command in src/agent_base/Dockerfile
+- [x] T021a Implement health probe endpoint in base agent class that returns readiness and liveness status — polled by ACA at configurable interval (default 30s per FR-024), transitions unresponsive agents to error state in src/agent_base/avis_agent.py
+- [x] T021b Implement circuit breaker for agent-to-agent synchronous A2A calls — open circuit after 5 consecutive failures, configurable cool-down period (default 60s), single probe request to test recovery before closing (FR-026) in src/agent_base/avis_agent.py
 
 **Checkpoint**: Foundation ready — user story implementation can now begin in parallel
 
