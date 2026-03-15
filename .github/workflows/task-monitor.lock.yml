@@ -23,7 +23,7 @@
 #
 # Monitor task issue closures, check if blocked tasks are now unblocked, assign Copilot coding agent with the correct primary agent persona to newly unblocked tasks, and track overall progress on the parent issue.
 #
-# gh-aw-metadata: {"schema_version":"v2","frontmatter_hash":"631ba0b54dbf57e90c988dc1c5c80ed001388525906b571987ff1650a547bbdf","compiler_version":"v0.57.2","strict":true}
+# gh-aw-metadata: {"schema_version":"v2","frontmatter_hash":"7d5af1584d88ec645c6d3f2ff7834ac890e9646c96441da9c1c5df2135c8f642","compiler_version":"v0.57.2","strict":true}
 
 name: "Task Monitor — Dependency Resolver & Progress Tracker"
 "on":
@@ -1264,7 +1264,7 @@ jobs:
           GH_AW_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           GH_AW_AGENT_CONCLUSION: ${{ needs.agent.result }}
           GH_AW_NOOP_MESSAGE: ${{ steps.noop.outputs.noop_message }}
-          GH_AW_NOOP_REPORT_AS_ISSUE: "true"
+          GH_AW_NOOP_REPORT_AS_ISSUE: "false"
         with:
           github-token: ${{ secrets.GH_AW_GITHUB_TOKEN || secrets.GITHUB_TOKEN }}
           script: |
