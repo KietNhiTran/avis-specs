@@ -41,6 +41,14 @@ Read the file `${{ github.event.inputs.task_file }}` from the repository. This c
 - `- [ ]` = Task not yet started
 - `- [x]` = Task already completed
 
+**Spec context discovery:** Derive the spec directory from the task file path (e.g., `specs/001-platform-infra-runtime/tasks.md` → `specs/001-platform-infra-runtime/`). Read sibling artifacts for context:
+- `spec.md` — feature requirements and user stories
+- `plan.md` — architecture, tech stack, project structure
+- `data-model.md` — entity definitions and relationships
+- `contracts/` — OpenAPI specs and JSON Schemas
+- `research.md` — technical decisions and trade-offs
+- `checklists/` — design review checklists (if all items are not checked off, note this in the summary)
+
 ## Step 2: Determine Current State
 
 Scan the task file for completed (`[x]`) vs pending (`[ ]`) tasks. Determine:
@@ -59,6 +67,8 @@ Scan the task file for completed (`[x]`) vs pending (`[ ]`) tasks. Determine:
 - Optional `[P]` markers for parallelizable tasks
 - Optional `[USN]` markers for user story grouping
 
+**Checklist gating:** If `checklists/` exists in the spec directory, scan for incomplete items (`- [ ]`). If any checklist has incomplete items, include a warning in the summary issue but do NOT block task dispatch — checklists are advisory, not blocking.
+
 ## Step 3: Build Parallel Execution Waves
 
 Group the ready tasks into **waves** — a wave is a set of tasks that can run simultaneously because they touch different files and have no inter-dependencies.
@@ -68,10 +78,17 @@ Group the ready tasks into **waves** — a wave is a set of tasks that can run s
 1. **All `[P]` tasks within the same phase** can run in the same wave
 2. **Non-`[P]` tasks** must wait for their dependencies (models before services, services before routers)
 3. **Cross-phase parallelism** is allowed when the task file's dependency rules permit it — check the "Dependencies & Execution Order" section for which user stories or phases can proceed in parallel
+4. **File-collision detection**: Even if two tasks are both marked `[P]`, they MUST be placed in separate waves if they modify the same file. Extract target file paths from task descriptions and check for overlaps. Common collision patterns:
+   - Multiple tasks modifying `pyproject.toml` (e.g., project init vs linting config)
+   - Multiple tasks modifying the same source file (e.g., adding methods to an existing class)
+   - Multiple tasks modifying `main.bicep` or other orchestration files
+5. **Implicit dependency inference**: When a task description mentions creating a file and another task modifies that same file, the creating task must come first — even if both are marked `[P]`
 
 ### Agent Routing Table
 
-Map each task to the appropriate coding agent based on file paths:
+Map each task to the appropriate coding agent based on file paths. Use the **most specific match** — longer path patterns take priority over shorter ones.
+
+#### Platform Infrastructure (S01)
 
 | File Path Pattern | Primary Agent | Fallback |
 |---|---|---|
@@ -89,10 +106,55 @@ Map each task to the appropriate coding agent based on file paths:
 | `src/agent_base/**` | `@ai-ml-engineer` | `@python-backend-dev` |
 | `src/agent_base/content_safety.py` | `@security-engineer` | `@ai-ml-engineer` |
 | `src/agents/**` | `@python-backend-dev` | `@ai-ml-engineer` |
+
+#### Domain Agents (S08–S12)
+
+| File Path Pattern | Primary Agent | Fallback |
+|---|---|---|
+| `src/agents/climate_risk/**` | `@domain-climate` | `@python-backend-dev` |
+| `src/agents/agronomic_advisory/**` | `@domain-agronomy` | `@python-backend-dev` |
+| `src/agents/market_intelligence/**` | `@domain-markets` | `@python-backend-dev` |
+| `src/agents/cooperative/**` | `@domain-cooperative` | `@python-backend-dev` |
+| `src/agents/microinsurance/**` | `@domain-finance` | `@python-backend-dev` |
+
+#### Orchestration & Delivery (S05–S07)
+
+| File Path Pattern | Primary Agent | Fallback |
+|---|---|---|
+| `src/orchestrator/**` | `@ai-ml-engineer` | `@python-backend-dev` |
+| `src/delivery/**` | `@ux-designer` | `@python-backend-dev` |
+| `src/delivery/voice/**` | `@localisation-nlp` | `@ux-designer` |
+| `src/delivery/sms/**` | `@ux-designer` | `@python-backend-dev` |
+| `src/village/**` | `@python-backend-dev` | `@devops-engineer` |
+
+#### Data Pipeline (S02–S04)
+
+| File Path Pattern | Primary Agent | Fallback |
+|---|---|---|
+| `src/data/ingestion/**` | `@data-engineer` | `@python-backend-dev` |
+| `src/data/quality/**` | `@data-engineer` | `@python-backend-dev` |
+| `src/data/normalization/**` | `@data-engineer` | `@python-backend-dev` |
+| `src/identity/**` | `@security-engineer` | `@python-backend-dev` |
+| `src/governance/**` | `@security-engineer` | `@python-backend-dev` |
+
+#### Cross-Cutting
+
+| File Path Pattern | Primary Agent | Fallback |
+|---|---|---|
 | `tests/**` | `@qa-engineer` | `@python-backend-dev` |
+| `tests/contract/**` | `@qa-engineer` | — |
+| `tests/integration/**` | `@qa-engineer` | `@python-backend-dev` |
 | `docs/**` | `@product-manager` | — |
 | `.github/workflows/**` | `@devops-engineer` | — |
 | `pyproject.toml` | `@python-backend-dev` | — |
+| `**/Dockerfile` | `@devops-engineer` | `@python-backend-dev` |
+| `**/*security*` | `@security-engineer` | `@python-backend-dev` |
+| `**/*observability*` | `@sre-engineer` | `@python-backend-dev` |
+| `**/*monitoring*` | `@sre-engineer` | `@python-backend-dev` |
+| `**/locales/**` | `@localisation-nlp` | `@ux-designer` |
+| `**/*i18n*` | `@localisation-nlp` | `@python-backend-dev` |
+
+**Routing priority**: When a file matches multiple patterns, use the most specific (longest) path match. If the task mentions multiple files spanning different agents, assign to the agent who owns the primary file and list others as collaborators in the issue body.
 
 ## Step 4: Create GitHub Issues
 
@@ -174,6 +236,14 @@ After creating all task issues for the current wave(s), create a single **summar
 | ... | ... | ... | ... |
 | **Total** | **X** | **Y** | **Z** |
 
+### Checklist Status
+
+[If checklists/ exists in the spec directory, include a table showing completion status]
+
+| Checklist | Total | Completed | Incomplete | Status |
+|-----------|-------|-----------|------------|--------|
+| name.md   | X     | Y         | Z          | ✓/✗    |
+
 ### Execution Waves
 
 **Wave 1** — N tasks dispatched in parallel:
@@ -190,6 +260,14 @@ After creating all task issues for the current wave(s), create a single **summar
 
 [Continue for all waves in current phase]
 
+### File Collision Map
+
+[List any tasks that were separated into different waves due to file collisions]
+
+| File | Wave N Task | Wave M Task | Reason |
+|------|------------|------------|--------|
+| `path/file` | TXXX | TXXX | Both modify same file |
+
 ### Parallelisation Factor
 
 - **Total tasks in scope**: N
@@ -200,16 +278,19 @@ After creating all task issues for the current wave(s), create a single **summar
 ### Next Steps
 
 After current wave(s) complete:
-1. Re-run this workflow to dispatch the next wave
-2. Or manually check off completed tasks in tasks.md and re-trigger
+1. Mark completed tasks as `[x]` in `${{ github.event.inputs.task_file }}`
+2. Re-run this workflow to dispatch the next wave
+3. Check the summary for any checklist warnings before proceeding
 ```
 
 ## Execution Principles
 
 1. **Only dispatch tasks that are currently unblocked** — never create issues for tasks whose dependencies are incomplete. Only the current wave's tasks get issues; future waves are shown in the summary issue but do NOT get their own issues yet
-2. **Maximise parallelism** — put every `[P]` task and every independent task into the same wave
+2. **Maximise parallelism** — put every `[P]` task and every independent task into the same wave, subject to file-collision constraints
 3. **Respect phase gating** — follow the dependency rules defined in the task file; blocking phases MUST complete before dependent phases start
-4. **Be precise** — copy task descriptions verbatim from tasks.md; do not paraphrase or omit details
-5. **Be idempotent** — check if issues already exist (by searching for task ID in issue titles) before creating duplicates
-6. **Route to specialists** — use the agent routing table to assign the right agent for each task's file paths
-7. **Stay within limits** — the workflow creates at most 25 issues per run (including the summary). Since only the current wave is dispatched per run, re-run the workflow after each wave completes to dispatch the next batch. For very large waves (>23 tasks), split into sub-waves by dependency order
+4. **Detect file collisions** — two tasks that modify the same file MUST be in different waves, even if both are marked `[P]`. Extract file paths from task descriptions to detect this
+5. **Be precise** — copy task descriptions verbatim from tasks.md; do not paraphrase or omit details
+6. **Be idempotent** — check if issues already exist (by searching for task ID in issue titles) before creating duplicates
+7. **Route to specialists** — use the agent routing table to assign the right agent for each task's file paths; use the most specific path match
+8. **Stay within limits** — the workflow creates at most 25 issues per run (including the summary). Since only the current wave is dispatched per run, re-run the workflow after each wave completes to dispatch the next batch. For very large waves (>23 tasks), split into sub-waves by dependency order
+9. **Surface context** — include the spec directory path and available artifacts in each issue so agents can read design documents alongside task descriptions
