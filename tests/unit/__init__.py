@@ -1,1 +1,1 @@
-"""AVIS unit tests — registry package."""
+"""AVIS unit tests package."""

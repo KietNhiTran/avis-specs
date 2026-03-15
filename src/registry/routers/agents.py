@@ -267,6 +267,10 @@ async def update_agent_status(
         status=AgentStatus(agent.status),
         agentCardUrl=agent.agent_card_url,
         containerImage=agent.container_image,
+        resourceLimits=ResourceLimits(
+            cpuCores=agent.resource_limits_cpu,
+            memoryMb=agent.resource_limits_memory_mb,
+        ),
         publishedTopics=agent.published_topics,
         subscribedTopics=agent.subscribed_topics,
         registeredAt=agent.registered_at,
@@ -326,6 +330,10 @@ async def heartbeat(
         status=AgentStatus(agent.status),
         agentCardUrl=agent.agent_card_url,
         containerImage=agent.container_image,
+        resourceLimits=ResourceLimits(
+            cpuCores=agent.resource_limits_cpu,
+            memoryMb=agent.resource_limits_memory_mb,
+        ),
         publishedTopics=agent.published_topics,
         subscribedTopics=agent.subscribed_topics,
         registeredAt=agent.registered_at,
