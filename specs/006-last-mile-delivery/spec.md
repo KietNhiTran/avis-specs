@@ -165,6 +165,18 @@ Different villages use different delivery channels. One village may rely primari
 - **SC-006**: Every delivery attempt is logged with full traceability (advisory, channel, recipient, status, timestamp).
 - **SC-007**: Dashboard cards are accessible within 5 seconds of advisory approval for facilitators viewing the village dashboard.
 
+## Definition of Done
+
+A feature or user story is **DONE** when ALL of the following are satisfied:
+
+1. **Code merged**: All implementation code is reviewed, approved, and merged to the target branch.
+2. **Tests pass**: Unit, contract, and integration tests all pass in the CI pipeline with no regressions.
+3. **Deployed**: The artifact is deployed to the target environment (dev/staging or production) via the CI/CD pipeline — manual deployment does not satisfy this criterion.
+4. **Smoke tested**: Post-deployment smoke tests confirm the deployed component is healthy, registered, and operational.
+5. **Observable**: The deployed component emits structured logs, metrics, and traces visible in Application Insights.
+
+This Definition of Done applies to all specs (S01–S12). A user story that is coded and tested locally but not deployed and verified in a running environment is NOT done.
+
 ## Assumptions
 
 - Voice audio generation uses text-to-speech services; the specific provider will be selected during planning. Pre-recorded voice is not required for Phase 1.
@@ -178,3 +190,7 @@ Different villages use different delivery channels. One village may rely primari
 ### Session 2026-03-13
 
 - Q: What should happen when an advisory targets a village with no delivery channels configured? → A: Log failure, alert ops, retain advisory for delivery once channels are configured. No silent drops.
+
+### Session 2026-03-15
+
+- Q: What is the Definition of Done for user stories? → A: DONE = code merged + deployed to target environment via CI/CD pipeline + post-deployment smoke tests pass + observable in Application Insights. Manual deployment does not satisfy DoD. This applies to all specs (S01–S12). Defined in S01 spec and constitution v1.2.0.
