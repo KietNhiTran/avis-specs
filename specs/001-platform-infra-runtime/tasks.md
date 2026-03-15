@@ -80,29 +80,29 @@
 
 ### Registry Services
 
-- [ ] T022 [US1] Implement Azure Table Storage client for agent and agent card CRUD operations (create, read, update, delete, list with filtering by status and tags, pagination via continuation token) in src/registry/services/table_storage.py
-- [ ] T023 [P] [US1] Implement A2ACardResolver integration for fetching Agent Cards from agent /.well-known/agent-card.json endpoints, validating against agent-card.schema.json, and caching resolved cards in Table Storage in src/registry/services/card_resolver.py
-- [ ] T024 [US1] Implement agent registration business logic (fetch card via A2ACardResolver, validate schema, verify declared topics exist, assign initial "pending" state, create Service Bus subscriptions for declared subscribedTopics, transition to "starting") in src/registry/services/registry_service.py
+- [x] T022 [US1] Implement Azure Table Storage client for agent and agent card CRUD operations (create, read, update, delete, list with filtering by status and tags, pagination via continuation token) in src/registry/services/table_storage.py
+- [x] T023 [P] [US1] Implement A2ACardResolver integration for fetching Agent Cards from agent /.well-known/agent-card.json endpoints, validating against agent-card.schema.json, and caching resolved cards in Table Storage in src/registry/services/card_resolver.py
+- [x] T024 [US1] Implement agent registration business logic (fetch card via A2ACardResolver, validate schema, verify declared topics exist, assign initial "pending" state, create Service Bus subscriptions for declared subscribedTopics, transition to "starting") in src/registry/services/registry_service.py
 
 ### Registry API Endpoints
 
-- [ ] T025 [US1] Implement agent registration endpoint (POST /v1/registry/agents) accepting RegisterAgentRequest, returning 201 with AgentRegistration and Location header, 409 for duplicate, 422 for validation failures, per contracts/registry-api.yaml in src/registry/routers/agents.py
-- [ ] T026 [US1] Implement agent listing and discovery endpoint (GET /v1/registry/agents) with query parameters for status filter, skill tag filter (comma-separated, AND logic), pageSize, and continuationToken, returning AgentListResponse per contracts/registry-api.yaml in src/registry/routers/agents.py
-- [ ] T027 [US1] Implement agent detail retrieval (GET /v1/registry/agents/{agentId}) returning AgentDetail with cached Agent Card, agent status update (PUT /v1/registry/agents/{agentId}/status) with state machine validation returning 409 for invalid transitions, and agent deregistration (DELETE /v1/registry/agents/{agentId}) with idempotent 204 response in src/registry/routers/agents.py
-- [ ] T028 [US1] Implement heartbeat endpoint (POST /v1/registry/agents/{agentId}/heartbeat) accepting HeartbeatRequest with CPU/memory metrics, updating lastHeartbeat timestamp and agent status in src/registry/routers/agents.py
-- [ ] T029 [US1] Implement card refresh endpoint (POST /v1/registry/agents/{agentId}/card/refresh) that re-fetches Agent Card from agent endpoint via A2ACardResolver, re-validates, and updates cache, returning 422 if refreshed card fails validation in src/registry/routers/agents.py
+- [x] T025 [US1] Implement agent registration endpoint (POST /v1/registry/agents) accepting RegisterAgentRequest, returning 201 with AgentRegistration and Location header, 409 for duplicate, 422 for validation failures, per contracts/registry-api.yaml in src/registry/routers/agents.py
+- [x] T026 [US1] Implement agent listing and discovery endpoint (GET /v1/registry/agents) with query parameters for status filter, skill tag filter (comma-separated, AND logic), pageSize, and continuationToken, returning AgentListResponse per contracts/registry-api.yaml in src/registry/routers/agents.py
+- [x] T027 [US1] Implement agent detail retrieval (GET /v1/registry/agents/{agentId}) returning AgentDetail with cached Agent Card, agent status update (PUT /v1/registry/agents/{agentId}/status) with state machine validation returning 409 for invalid transitions, and agent deregistration (DELETE /v1/registry/agents/{agentId}) with idempotent 204 response in src/registry/routers/agents.py
+- [x] T028 [US1] Implement heartbeat endpoint (POST /v1/registry/agents/{agentId}/heartbeat) accepting HeartbeatRequest with CPU/memory metrics, updating lastHeartbeat timestamp and agent status in src/registry/routers/agents.py
+- [x] T029 [US1] Implement card refresh endpoint (POST /v1/registry/agents/{agentId}/card/refresh) that re-fetches Agent Card from agent endpoint via A2ACardResolver, re-validates, and updates cache, returning 422 if refreshed card fails validation in src/registry/routers/agents.py
 
 ### Registry Application
 
-- [ ] T030 [US1] Implement registry well-known Agent Card endpoint (GET /.well-known/agent-card.json) serving the registry's own A2A v1.0 card with discovery and health-check skills in src/registry/routers/well_known.py
-- [ ] T031 [US1] Implement platform health summary endpoint (GET /health) returning overall platform status and per-component status (registry, Service Bus, App Configuration) with 200 for healthy/degraded and 503 for unhealthy in src/registry/routers/health.py
-- [ ] T032 [US1] Create FastAPI application entry point with CORS middleware, X-Correlation-Id header injection middleware, global exception handlers mapping to ProblemDetails format, and router includes for agents, well_known, and health in src/registry/main.py
-- [ ] T033 [US1] Create registry API Dockerfile for ACA deployment (Python 3.11, FastAPI + uvicorn, exposes port 8080, includes health check) in src/registry/Dockerfile
+- [x] T030 [US1] Implement registry well-known Agent Card endpoint (GET /.well-known/agent-card.json) serving the registry's own A2A v1.0 card with discovery and health-check skills in src/registry/routers/well_known.py
+- [x] T031 [US1] Implement platform health summary endpoint (GET /health) returning overall platform status and per-component status (registry, Service Bus, App Configuration) with 200 for healthy/degraded and 503 for unhealthy in src/registry/routers/health.py
+- [x] T032 [US1] Create FastAPI application entry point with CORS middleware, X-Correlation-Id header injection middleware, global exception handlers mapping to ProblemDetails format, and router includes for agents, well_known, and health in src/registry/main.py
+- [x] T033 [US1] Create registry API Dockerfile for ACA deployment (Python 3.11, FastAPI + uvicorn, exposes port 8080, includes health check) in src/registry/Dockerfile
 
 ### Echo Agent (Reference Implementation)
 
-- [ ] T034 [US1] Create echo agent implementation using Microsoft Agent Framework with auto-served A2A Agent Card declaring echo skills and heartbeat loop (30-second interval). Registration is performed by the deployment pipeline (not self-registration) — echo agent expects to be pre-registered via POST /v1/registry/agents before startup in src/agents/echo_agent/echo_agent.py
-- [ ] T035 [US1] Create echo agent Dockerfile (extends base agent image) and requirements.txt for ACA deployment in src/agents/echo_agent/Dockerfile and src/agents/echo_agent/requirements.txt
+- [x] T034 [US1] Create echo agent implementation using Microsoft Agent Framework with auto-served A2A Agent Card declaring echo skills and heartbeat loop (30-second interval). Registration is performed by the deployment pipeline (not self-registration) — echo agent expects to be pre-registered via POST /v1/registry/agents before startup in src/agents/echo_agent/echo_agent.py
+- [x] T035 [US1] Create echo agent Dockerfile (extends base agent image) and requirements.txt for ACA deployment in src/agents/echo_agent/Dockerfile and src/agents/echo_agent/requirements.txt
 
 **Checkpoint**: Agents can be registered, discovered, and managed via the registry API. Echo agent runs on ACA, serves its A2A Agent Card, and is discoverable.
 
@@ -116,14 +116,14 @@
 
 ### Messaging Layer
 
-- [ ] T036 [US2] Implement Service Bus async publisher with envelope wrapping per message-envelope.schema.json, messageId-based deduplication, correlation ID propagation, and topic validation against agent's publishedTopics in src/agent_base/messaging.py
-- [ ] T037 [US2] Implement Service Bus async subscriber with envelope validation, exponential backoff retry policy with jitter (initial delay 1s, max 3 retries, max delay 30s per FR-025), dead-letter queue routing after retry exhaustion (FR-028), and session-based ordering support (FR-008) in src/agent_base/messaging.py
-- [ ] T038 [P] [US2] Implement claim-check pattern for payloads exceeding 200 KB (safety margin below Service Bus Standard 256 KB limit to account for envelope overhead) — store payload in OneLake at Files/claim-check/{messageId}.json, set envelope payload to empty object, and populate claimCheckUri field in src/agent_base/messaging.py
+- [x] T036 [US2] Implement Service Bus async publisher with envelope wrapping per message-envelope.schema.json, messageId-based deduplication, correlation ID propagation, and topic validation against agent's publishedTopics in src/agent_base/messaging.py
+- [x] T037 [US2] Implement Service Bus async subscriber with envelope validation, exponential backoff retry policy with jitter (initial delay 1s, max 3 retries, max delay 30s per FR-025), dead-letter queue routing after retry exhaustion (FR-028), and session-based ordering support (FR-008) in src/agent_base/messaging.py
+- [x] T038 [P] [US2] Implement claim-check pattern for payloads exceeding 200 KB (safety margin below Service Bus Standard 256 KB limit to account for envelope overhead) — store payload in OneLake at Files/claim-check/{messageId}.json, set envelope payload to empty object, and populate claimCheckUri field in src/agent_base/messaging.py
 
 ### Echo Agent Messaging Integration
 
-- [ ] T039 [US2] Integrate echo agent with Service Bus pub/sub — subscribe to echo-requests topic, echo received payload back to echo-responses topic with original correlationId preserved, handle dead-letter scenarios in src/agents/echo_agent/echo_agent.py
-- [ ] T040 [US2] Extend registry service to create Service Bus topic subscriptions and assign topic-level RBAC roles (Service Bus Data Sender/Receiver) to agent Managed Identity during registration in src/registry/services/registry_service.py
+- [x] T039 [US2] Integrate echo agent with Service Bus pub/sub — subscribe to echo-requests topic, echo received payload back to echo-responses topic with original correlationId preserved, handle dead-letter scenarios in src/agents/echo_agent/echo_agent.py
+- [x] T040 [US2] Extend registry service to create Service Bus topic subscriptions and assign topic-level RBAC roles (Service Bus Data Sender/Receiver) to agent Managed Identity during registration in src/registry/services/registry_service.py
 
 **Checkpoint**: Agents exchange messages via Service Bus with proper envelope formatting, at-least-once delivery, dead-letter handling, and correlation ID tracing.
 
@@ -137,14 +137,14 @@
 
 ### Health Monitoring
 
-- [ ] T041 [US3] Implement agent heartbeat monitoring service with background task that checks lastHeartbeat timestamps, transitions agents to error state if heartbeat timeout (90 seconds default per avis/agent/inactive-timeout-seconds config) is exceeded, and raises alerts in src/registry/services/health_monitor.py
-- [ ] T042 [US3] Extend observability module with health event emission — custom metrics (avis.agent.status gauge, avis.agent.cpu_pct, avis.agent.memory_mb) emitted every heartbeat interval via OpenTelemetry to Application Insights in src/agent_base/observability.py
-- [ ] T043 [US3] Create structured logging middleware with correlation ID extraction from X-Correlation-Id header, request/response logging, and W3C traceparent propagation for cross-agent tracing in src/registry/middleware/logging.py
+- [x] T041 [US3] Implement agent heartbeat monitoring service with background task that checks lastHeartbeat timestamps, transitions agents to error state if heartbeat timeout (90 seconds default per avis/agent/inactive-timeout-seconds config) is exceeded, and raises alerts in src/registry/services/health_monitor.py
+- [x] T042 [US3] Extend observability module with health event emission — custom metrics (avis.agent.status gauge, avis.agent.cpu_pct, avis.agent.memory_mb) emitted every heartbeat interval via OpenTelemetry to Application Insights in src/agent_base/observability.py
+- [x] T043 [US3] Create structured logging middleware with correlation ID extraction from X-Correlation-Id header, request/response logging, and W3C traceparent propagation for cross-agent tracing in src/registry/middleware/logging.py
 
 ### Alerting and Dashboards
 
-- [ ] T044 [P] [US3] Add Azure Monitor alert rules to monitor Bicep module — agent error state alert, Service Bus queue depth >80% threshold alert (FR-009a), dead-letter queue growth alert (FR-028), delivery failure rate alert, resource utilisation threshold alert, and Action Group for email/webhook notification (FR-034) in infra/modules/monitor.bicep
-- [ ] T045 [P] [US3] Create Azure Monitor Workbook dashboard template with panels for agent status table, message throughput (messages/second), queue depth and consumer lag per topic, agent CPU/memory utilisation, and error rate timeline in infra/dashboards/platform-health.json
+- [x] T044 [P] [US3] Add Azure Monitor alert rules to monitor Bicep module — agent error state alert, Service Bus queue depth >80% threshold alert (FR-009a), dead-letter queue growth alert (FR-028), delivery failure rate alert, resource utilisation threshold alert, and Action Group for email/webhook notification (FR-034) in infra/modules/monitor.bicep
+- [x] T045 [P] [US3] Create Azure Monitor Workbook dashboard template with panels for agent status table, message throughput (messages/second), queue depth and consumer lag per topic, agent CPU/memory utilisation, and error rate timeline in infra/dashboards/platform-health.json
 
 **Checkpoint**: Operations team can monitor all agents and messaging via dashboards and receive alerts for anomalies within the 5-minute detection window (SC-004).
 
@@ -158,9 +158,9 @@
 
 ### Configuration Client
 
-- [ ] T046 [US4] Implement App Configuration client with hierarchical label resolution (village:{village-id} > region:{region-id} > system fallback), dynamic refresh polling with configurable interval (< 60 seconds for SC-005), and type-safe value parsing in src/agent_base/config.py
-- [ ] T047 [US4] Implement configuration audit logging service — on every config write, record ConfigAuditEvent (auditId, key, scope, actorIdentity, oldValue, newValue, changeType, timestamp) to Azure Table Storage append-only table in src/registry/services/config_audit.py
-- [ ] T048 [US4] Integrate echo agent with App Configuration client — demonstrate runtime config reads for heartbeat interval and messaging retention, log config changes on refresh to verify hot-reload works without restart in src/agents/echo_agent/echo_agent.py
+- [x] T046 [US4] Implement App Configuration client with hierarchical label resolution (village:{village-id} > region:{region-id} > system fallback), dynamic refresh polling with configurable interval (< 60 seconds for SC-005), and type-safe value parsing in src/agent_base/config.py
+- [x] T047 [US4] Implement configuration audit logging service — on every config write, record ConfigAuditEvent (auditId, key, scope, actorIdentity, oldValue, newValue, changeType, timestamp) to Azure Table Storage append-only table in src/registry/services/config_audit.py
+- [x] T048 [US4] Integrate echo agent with App Configuration client — demonstrate runtime config reads for heartbeat interval and messaging retention, log config changes on refresh to verify hot-reload works without restart in src/agents/echo_agent/echo_agent.py
 
 **Checkpoint**: Configuration values can be set at system/region/village scope, agents dynamically read updated values within 60 seconds without restart, and an audit log records all changes.
 
@@ -174,17 +174,17 @@
 
 ### Authentication and Authorisation
 
-- [ ] T049 [US5] Implement Entra ID Bearer token authentication middleware for registry API — validate JWT from Authorization header, extract caller identity (Managed Identity object ID), return 401 for missing/invalid tokens, and attach caller identity to request context in src/registry/middleware/auth.py
-- [ ] T049a [US5] Implement OAuth 2.0 client credentials flow for agent-to-agent authentication — each agent's Managed Identity obtains tokens scoped to the target agent's audience (FR-017a) in src/agent_base/avis_agent.py
-- [ ] T050 [US5] Implement topic-level authorisation validation — verify that a publishing/subscribing agent's Managed Identity is only permitted to access topics declared in its registration (Agent.publishedTopics, Agent.subscribedTopics), enforced via Azure RBAC role assignments tied to each agent's Managed Identity (FR-018), return 403 for undeclared topic access in src/registry/services/authorization.py
-- [ ] T051 [US5] Extend base agent class with explicit Managed Identity token acquisition (system-assigned, no API keys/connection strings/shared secrets per FR-017) for Service Bus (azure.servicebus), App Configuration (azure.appconfiguration), Key Vault (azure.keyvault.secrets), and Fabric OneLake (azure.identity.ManagedIdentityCredential) in src/agent_base/avis_agent.py
+- [x] T049 [US5] Implement Entra ID Bearer token authentication middleware for registry API — validate JWT from Authorization header, extract caller identity (Managed Identity object ID), return 401 for missing/invalid tokens, and attach caller identity to request context in src/registry/middleware/auth.py
+- [x] T049a [US5] Implement OAuth 2.0 client credentials flow for agent-to-agent authentication — each agent's Managed Identity obtains tokens scoped to the target agent's audience (FR-017a) in src/agent_base/avis_agent.py
+- [x] T050 [US5] Implement topic-level authorisation validation — verify that a publishing/subscribing agent's Managed Identity is only permitted to access topics declared in its registration (Agent.publishedTopics, Agent.subscribedTopics), enforced via Azure RBAC role assignments tied to each agent's Managed Identity (FR-018), return 403 for undeclared topic access in src/registry/services/authorization.py
+- [x] T051 [US5] Extend base agent class with explicit Managed Identity token acquisition (system-assigned, no API keys/connection strings/shared secrets per FR-017) for Service Bus (azure.servicebus), App Configuration (azure.appconfiguration), Key Vault (azure.keyvault.secrets), and Fabric OneLake (azure.identity.ManagedIdentityCredential) in src/agent_base/avis_agent.py
 
 ### Security Infrastructure
 
-- [ ] T052 [P] [US5] Add per-agent system-assigned Managed Identity and RBAC role assignments to Bicep — Azure Service Bus Data Sender/Receiver scoped to specific topics, App Configuration Data Reader for agents, Key Vault Secrets User for secret access (FR-021a), Fabric Workspace Contributor/Viewer per producing/consuming role in infra/main.bicep
-- [ ] T053 [P] [US5] Enforce TLS 1.2+ minimum version and mTLS for Container Apps internal communication (FR-019), configure encryption-at-rest (AES-256 platform-managed keys) on Storage Accounts and Service Bus (FR-020), enable zone redundancy on ACA (FR-027) in infra/modules/container-apps-env.bicep and infra/modules/service-bus.bicep
-- [ ] T053a [P] [US5] Integrate Azure AI Content Safety for AI agent I/O filtering — filter for hate speech, violence, sexual content, and self-harm categories; block delivery and log security event with detected category when harmful content is detected; raise alert to operations team (FR-021c) in src/agent_base/content_safety.py
-- [ ] T054 [US5] Implement security event logging for failed authentication attempts and unauthorised topic access — log structured security events with caller identity, attempted resource, timestamp, and denial reason to Log Analytics for ops team investigation (FR-021) in src/registry/middleware/security_events.py
+- [x] T052 [P] [US5] Add per-agent system-assigned Managed Identity and RBAC role assignments to Bicep — Azure Service Bus Data Sender/Receiver scoped to specific topics, App Configuration Data Reader for agents, Key Vault Secrets User for secret access (FR-021a), Fabric Workspace Contributor/Viewer per producing/consuming role in infra/main.bicep
+- [x] T053 [P] [US5] Enforce TLS 1.2+ minimum version and mTLS for Container Apps internal communication (FR-019), configure encryption-at-rest (AES-256 platform-managed keys) on Storage Accounts and Service Bus (FR-020), enable zone redundancy on ACA (FR-027) in infra/modules/container-apps-env.bicep and infra/modules/service-bus.bicep
+- [x] T053a [P] [US5] Integrate Azure AI Content Safety for AI agent I/O filtering — filter for hate speech, violence, sexual content, and self-harm categories; block delivery and log security event with detected category when harmful content is detected; raise alert to operations team (FR-021c) in src/agent_base/content_safety.py
+- [x] T054 [US5] Implement security event logging for failed authentication attempts and unauthorised topic access — log structured security events with caller identity, attempted resource, timestamp, and denial reason to Log Analytics for ops team investigation (FR-021) in src/registry/middleware/security_events.py
 
 **Checkpoint**: All platform communication is authenticated via Entra ID, authorised at topic level, encrypted in transit and at rest, with security events logged for investigation.
 
@@ -194,12 +194,12 @@
 
 **Purpose**: Documentation, validation, and improvements that affect multiple user stories
 
-- [ ] T055 [P] Create platform developer guide with architecture overview, agent development workflow, and API reference in docs/platform-guide.md
-- [ ] T055a [P] Create GitHub Actions workflow for automated contract validation — validate OpenAPI 3.1 and JSON Schema definitions on every pull request (FR-031) in .github/workflows/contract-validation.yml
-- [ ] T056 [P] Add comprehensive type hints (PEP 484) and docstrings (PEP 257) across all Python modules in src/registry/ and src/agent_base/
-- [ ] T057 Validate end-to-end workflow per quickstart.md scenarios — deploy infrastructure via Bicep, register echo agent, send and receive a message via Service Bus, read hierarchical configuration value, verify observability dashboards and alerts
-- [ ] T058 [P] Create contract validation tests for registry-api.yaml (OpenAPI 3.1), agent-card.schema.json, and message-envelope.schema.json using pytest and jsonschema in tests/contract/
-- [ ] T059 Code cleanup — consistent error handling, input sanitisation, and response format alignment across all API endpoints in src/registry/
+- [x] T055 [P] Create platform developer guide with architecture overview, agent development workflow, and API reference in docs/platform-guide.md
+- [x] T055a [P] Create GitHub Actions workflow for automated contract validation — validate OpenAPI 3.1 and JSON Schema definitions on every pull request (FR-031) in .github/workflows/contract-validation.yml
+- [x] T056 [P] Add comprehensive type hints (PEP 484) and docstrings (PEP 257) across all Python modules in src/registry/ and src/agent_base/
+- [x] T057 Validate end-to-end workflow per quickstart.md scenarios — deploy infrastructure via Bicep, register echo agent, send and receive a message via Service Bus, read hierarchical configuration value, verify observability dashboards and alerts
+- [x] T058 [P] Create contract validation tests for registry-api.yaml (OpenAPI 3.1), agent-card.schema.json, and message-envelope.schema.json using pytest and jsonschema in tests/contract/
+- [x] T059 Code cleanup — consistent error handling, input sanitisation, and response format alignment across all API endpoints in src/registry/
 
 ---
 
