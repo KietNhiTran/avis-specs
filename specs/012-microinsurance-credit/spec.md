@@ -138,6 +138,18 @@ An insurer or financial institution partner receives anonymized, aggregated regi
 - **SC-006**: Cooperative leaders access the aggregated readiness view at least once per quarter during the pilot.
 - **SC-007**: Zero instances of readiness content containing financial jargon, credit terminology, or language interpretable as a financial assessment (verified through content audits).
 
+## Definition of Done
+
+A feature or user story is **DONE** when ALL of the following are satisfied:
+
+1. **Code merged**: All implementation code is reviewed, approved, and merged to the target branch.
+2. **Tests pass**: Unit, contract, and integration tests all pass in the CI pipeline with no regressions.
+3. **Deployed**: The artifact is deployed to the target environment (dev/staging or production) via the CI/CD pipeline — manual deployment does not satisfy this criterion.
+4. **Smoke tested**: Post-deployment smoke tests confirm the deployed component is healthy, registered, and operational.
+5. **Observable**: The deployed component emits structured logs, metrics, and traces visible in Application Insights.
+
+This Definition of Done applies to all specs (S01–S12). A user story that is coded and tested locally but not deployed and verified in a running environment is NOT done.
+
 ## Assumptions
 
 - Risk and readiness assessments in Phase 1 are rule-based, combining climate risk levels (from S08) with available income/livelihood indicators; ML-based risk modeling is Phase 2.
@@ -151,3 +163,7 @@ An insurer or financial institution partner receives anonymized, aggregated regi
 ### Session 2026-03-13
 
 - Q: Should the system track farmer preparedness progress over time? → A: No — Phase 1 generates static point-in-time snapshots, regenerated each cycle with latest data. Progress tracking deferred to Phase 2.
+
+### Session 2026-03-15
+
+- Q: What is the Definition of Done for user stories? → A: DONE = code merged + deployed to target environment via CI/CD pipeline + post-deployment smoke tests pass + observable in Application Insights. Manual deployment does not satisfy DoD. This applies to all specs (S01–S12). Defined in S01 spec and constitution v1.2.0.
