@@ -137,6 +137,18 @@ A village facilitator receives a consolidated view of all agronomic guidance iss
 - **SC-006**: Guidance content is understood by at least 85% of farmers receiving it (measured through post-delivery comprehension checks where conducted).
 - **SC-007**: Updated guidance is generated within 24 hours when conditions change significantly during a season.
 
+## Definition of Done
+
+A feature or user story is **DONE** when ALL of the following are satisfied:
+
+1. **Code merged**: All implementation code is reviewed, approved, and merged to the target branch.
+2. **Tests pass**: Unit, contract, and integration tests all pass in the CI pipeline with no regressions.
+3. **Deployed**: The artifact is deployed to the target environment (dev/staging or production) via the CI/CD pipeline — manual deployment does not satisfy this criterion.
+4. **Smoke tested**: Post-deployment smoke tests confirm the deployed component is healthy, registered, and operational.
+5. **Observable**: The deployed component emits structured logs, metrics, and traces visible in Application Insights.
+
+This Definition of Done applies to all specs (S01–S12). A user story that is coded and tested locally but not deployed and verified in a running environment is NOT done.
+
 ## Assumptions
 
 - Agronomic advisory rules in Phase 1 are based on established best practices and expert knowledge for the region's primary crops; machine-learning-based adaptive recommendations are Phase 2.
@@ -150,3 +162,7 @@ A village facilitator receives a consolidated view of all agronomic guidance iss
 ### Session 2026-03-13
 
 - Q: How should the agent handle conflicting data signals (soil vs weather) for agronomic advice? → A: Prioritize weather for time-sensitive decisions (planting/harvest); note soil context transparently in rationale; HITL reviewer validates.
+
+### Session 2026-03-15
+
+- Q: What is the Definition of Done for user stories? → A: DONE = code merged + deployed to target environment via CI/CD pipeline + post-deployment smoke tests pass + observable in Application Insights. Manual deployment does not satisfy DoD. This applies to all specs (S01–S12). Defined in S01 spec and constitution v1.2.0.
