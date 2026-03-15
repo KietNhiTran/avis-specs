@@ -2,7 +2,7 @@
 // Module:  Azure Container Apps Environment
 // Purpose: Managed compute environment for AVIS agent containers
 //          (FR-003a – container-per-agent, SC-009 – 99.9% uptime)
-// Task:    T006 (Phase 2)
+// Tasks:   T006 (Phase 2), T053 (Phase 7 — US5)
 // ──────────────────────────────────────────────────────────────────────────────
 
 @description('Name of the Container Apps Environment resource.')
@@ -49,6 +49,12 @@ resource containerAppsEnv 'Microsoft.App/managedEnvironments@2024-03-01' = {
       internal: true
     } : null
     zoneRedundant: zoneRedundant
+    // T053: mTLS for internal Container Apps communication (FR-019)
+    peerTrafficConfiguration: {
+      encryption: {
+        enabled: true
+      }
+    }
   }
 }
 

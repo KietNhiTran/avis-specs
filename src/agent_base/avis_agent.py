@@ -1,12 +1,14 @@
 """AVIS Base Agent class extending Microsoft Agent Framework BaseAgent.
 
-Tasks: T019, T021a, T021b (Phase 2)
+Tasks: T019, T021a, T021b (Phase 2), T049a, T051 (Phase 7 — US5)
 
 Provides:
 - Base agent class extending Microsoft Agent Framework ``BaseAgent``
 - A2A inter-agent calls via framework ``A2AAgent`` with circuit breaker
 - Health probe endpoint (readiness/liveness) polled by ACA
 - Circuit breaker for agent-to-agent synchronous A2A calls
+- OAuth 2.0 client credentials for agent-to-agent auth (T049a)
+- Managed Identity token acquisition for Azure services (T051)
 """
 
 from __future__ import annotations
@@ -430,6 +432,103 @@ class AvisAgent(BaseAgent):
             return result
         except Exception:
             self._circuit_breaker.record_failure()
+            raise
+
+    # ── OAuth 2.0 Client Credentials (T049a) ─────────────────────────────
+
+    async def get_agent_token(
+        self,
+        target_audience: str,
+    ) -> str:
+        """Obtain an OAuth 2.0 access token for agent-to-agent auth.
+
+        Each agent's Managed Identity obtains tokens scoped to the
+        target agent's audience (FR-017a).
+
+        Parameters
+        ----------
+        target_audience:
+            The audience (scope) of the target agent's Entra ID app
+            registration.
+
+        Returns
+        -------
+        str
+            Bearer token for authenticating to the target agent.
+        """
+        if self.credential is None:
+            raise RuntimeError(
+                "No Azure credential configured — cannot acquire token"
+            )
+
+        try:
+            token = self.credential.get_token(
+                f"{target_audience}/.default"
+            )
+            if asyncio.iscoroutine(token):
+                token = await token
+            logger.debug(
+                "Acquired token for agent %s → audience %s",
+                self.agent_id,
+                target_audience,
+            )
+            return token.token
+        except Exception as exc:
+            logger.error(
+                "Failed to acquire token for %s → %s: %s",
+                self.agent_id,
+                target_audience,
+                exc,
+            )
+            raise
+
+    # ── Managed Identity Token Acquisition (T051) ─────────────────────────
+
+    async def get_service_token(
+        self,
+        resource: str,
+    ) -> str:
+        """Acquire a token for an Azure service via Managed Identity.
+
+        Supports token acquisition for:
+        - Service Bus (``https://servicebus.azure.net``)
+        - App Configuration (``https://azconfig.io``)
+        - Key Vault (``https://vault.azure.net``)
+        - Fabric OneLake (``https://storage.azure.com``)
+
+        Parameters
+        ----------
+        resource:
+            The Azure resource URI to acquire a token for.
+
+        Returns
+        -------
+        str
+            Access token for the specified Azure service.
+        """
+        if self.credential is None:
+            raise RuntimeError(
+                "No Azure credential configured — cannot acquire "
+                "Managed Identity token"
+            )
+
+        try:
+            token = self.credential.get_token(f"{resource}/.default")
+            if asyncio.iscoroutine(token):
+                token = await token
+            logger.debug(
+                "Acquired Managed Identity token for %s → %s",
+                self.agent_id,
+                resource,
+            )
+            return token.token
+        except Exception as exc:
+            logger.error(
+                "Managed Identity token acquisition failed for %s → %s: %s",
+                self.agent_id,
+                resource,
+                exc,
+            )
             raise
 
 

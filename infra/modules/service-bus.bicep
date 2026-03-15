@@ -3,7 +3,7 @@
 // Purpose: Async pub/sub messaging for inter-agent communication
 //          (FR-005 – topic-based, FR-007 – at-least-once, FR-008 – ordering,
 //           FR-009 – 72h retention, FR-025 – retry, FR-028 – dead-letter)
-// Task:    T007 (Phase 2)
+// Tasks:   T007 (Phase 2), T053 (Phase 7 — US5)
 // ──────────────────────────────────────────────────────────────────────────────
 
 @description('Name of the Service Bus namespace.')
@@ -32,6 +32,7 @@ resource serviceBusNamespace 'Microsoft.ServiceBus/namespaces@2022-10-01-preview
   }
   properties: {
     publicNetworkAccess: 'Enabled' // Restricted via Private Endpoints in production
+    minimumTlsVersion: '1.2'      // T053: Enforce TLS 1.2+ minimum (FR-019)
   }
 }
 

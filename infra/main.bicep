@@ -2,7 +2,7 @@
 // AVIS Platform Infrastructure — Top-Level Orchestration
 // Purpose: Composes all infrastructure modules for the AVIS platform
 //          with Managed Identity definitions and output variables
-// Task:    T011 (Phase 2)
+// Tasks:   T011 (Phase 2), T052 (Phase 7 — US5)
 //
 // Usage:
 //   az deployment group create \
@@ -188,3 +188,61 @@ output agentIdentityClientId string = agentIdentity.properties.clientId
 
 @description('Agent Managed Identity principal ID.')
 output agentIdentityPrincipalId string = agentIdentity.properties.principalId
+
+// ── Per-Agent RBAC Role Assignments (T052 — Phase 7 — US5) ──────────────────
+
+// Service Bus Data Sender — allows agents to publish to topics
+var serviceBusDataSenderRoleId = '69a216fc-b8fb-44d8-bc22-1f3c2cd27a39'
+
+resource agentServiceBusSender 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(resourceGroup().id, agentIdentity.id, serviceBusDataSenderRoleId)
+  scope: resourceGroup()
+  properties: {
+    principalId: agentIdentity.properties.principalId
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', serviceBusDataSenderRoleId)
+    principalType: 'ServicePrincipal'
+    description: 'AVIS agents — Service Bus Data Sender for topic publishing'
+  }
+}
+
+// Service Bus Data Receiver — allows agents to consume from topic subscriptions
+var serviceBusDataReceiverRoleId = '4f6d3b9b-027b-4f4c-9142-0e5a2a2247e0'
+
+resource agentServiceBusReceiver 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(resourceGroup().id, agentIdentity.id, serviceBusDataReceiverRoleId)
+  scope: resourceGroup()
+  properties: {
+    principalId: agentIdentity.properties.principalId
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', serviceBusDataReceiverRoleId)
+    principalType: 'ServicePrincipal'
+    description: 'AVIS agents — Service Bus Data Receiver for topic subscription'
+  }
+}
+
+// App Configuration Data Reader — allows agents to read configuration
+var appConfigDataReaderRoleId = '516239f1-63e1-4d78-a4de-a74fb236a071'
+
+resource agentAppConfigReader 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(resourceGroup().id, agentIdentity.id, appConfigDataReaderRoleId)
+  scope: resourceGroup()
+  properties: {
+    principalId: agentIdentity.properties.principalId
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', appConfigDataReaderRoleId)
+    principalType: 'ServicePrincipal'
+    description: 'AVIS agents — App Configuration Data Reader'
+  }
+}
+
+// Key Vault Secrets User — allows agents to read secrets (FR-021a)
+var keyVaultSecretsUserRoleId = '4633458b-17de-408a-b874-0445c86b69e6'
+
+resource agentKeyVaultReader 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(resourceGroup().id, agentIdentity.id, keyVaultSecretsUserRoleId)
+  scope: resourceGroup()
+  properties: {
+    principalId: agentIdentity.properties.principalId
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', keyVaultSecretsUserRoleId)
+    principalType: 'ServicePrincipal'
+    description: 'AVIS agents — Key Vault Secrets User for secret access'
+  }
+}
