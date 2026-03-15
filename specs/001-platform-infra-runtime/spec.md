@@ -169,6 +169,13 @@ The platform enforces baseline security for all communication and data at rest. 
 - **FR-033**: All platform components MUST produce structured logs (JSON format) with correlation ID propagation across agent hops.
 - **FR-034**: The platform MUST define alerting rules for: agent health state changes, message queue depth exceeding thresholds, delivery failure rates, dead-letter queue growth, and resource utilization exceeding limits.
 
+**CI/CD Deployment Pipeline**
+- **FR-035**: The platform MUST provide a GitHub Actions CI/CD pipeline that builds container images from agent Dockerfiles, pushes them to Azure Container Registry (ACR), and deploys them to Azure Container Apps (ACA). The pipeline MUST authenticate to Azure using the CI/CD Managed Identity (ci-identity) defined in the platform infrastructure.
+- **FR-036**: The CI/CD pipeline MUST run automated tests (unit, contract, integration) as a quality gate before deployment — a failing test suite MUST block the deployment.
+- **FR-037**: The CI/CD pipeline MUST execute post-deployment smoke tests that verify the deployed agent is healthy (health probe responds), registered in the agent registry, and reachable via the messaging layer. A failed smoke test MUST trigger an automatic rollback to the previous container image revision.
+- **FR-038**: The CI/CD pipeline MUST support environment promotion with at least two stages: a non-production environment (dev/staging) for validation and a production environment for live traffic. Promotion from non-production to production MUST require explicit approval.
+- **FR-039**: Every pipeline run MUST be logged with: trigger (commit SHA, branch, actor), build result, test results, deployed image tag, target environment, and deployment outcome (success/rollback). Pipeline logs MUST be retained for at least 90 days.
+
 ### Key Entities
 
 - **Agent**: A deployable unit of intelligence with a unique ID, version, A2A Agent Card (capabilities, input/output schemas, endpoint), lifecycle state, and resource allocation. Each agent performs a single defined role.
@@ -192,6 +199,19 @@ The platform enforces baseline security for all communication and data at rest. 
 - **SC-007**: Zero successful unauthorized topic access attempts (100% enforcement of topic-level authorization).
 - **SC-008**: Platform recovers from a full restart with all agent registrations and subscriptions restored within 10 minutes.
 - **SC-009**: The platform MUST maintain 99.9% uptime (~8.7 hours maximum downtime per year), achieved via single-region deployment with redundancy.
+- **SC-010**: The CI/CD pipeline completes a full cycle (build → test → deploy → smoke test) within 15 minutes for a single agent.
+
+## Definition of Done
+
+A feature or user story is **DONE** when ALL of the following are satisfied:
+
+1. **Code merged**: All implementation code is reviewed, approved, and merged to the target branch.
+2. **Tests pass**: Unit, contract, and integration tests all pass in the CI pipeline with no regressions.
+3. **Deployed**: The artifact is deployed to the target environment (dev/staging or production) via the CI/CD pipeline — manual deployment does not satisfy this criterion.
+4. **Smoke tested**: Post-deployment smoke tests confirm the deployed component is healthy, registered, and operational.
+5. **Observable**: The deployed component emits structured logs, metrics, and traces visible in Application Insights.
+
+This Definition of Done applies to all specs (S01–S12). A user story that is coded and tested locally but not deployed and verified in a running environment is NOT done.
 
 ## Assumptions
 
@@ -210,3 +230,8 @@ The platform enforces baseline security for all communication and data at rest. 
 - Q: What should happen when a consumer agent cannot keep up with message volume? → A: Buffer with configurable queue size limit + alert ops at 80% capacity. *Future enhancement: adopt auto-scaling of consumer instances to match incoming volume.*
 - Q: What contract versioning/discovery strategy should agents use? → A: A2A (Agent-to-Agent) protocol — agents publish Agent Cards for runtime discovery and capability negotiation; schema compatibility is resolved through the A2A discovery mechanism rather than static registration-time validation.
 - Q: What should agents do when the messaging layer becomes unavailable? → A: Fail fast — immediately enter error state and alert ops team. *Future enhancement: local queuing with automatic retry on messaging recovery.*
+
+### Session 2026-03-15
+
+- Q: Where should the CI/CD deployment pipeline be specified? → A: In S01 (Platform Infrastructure & Agent Runtime). S01 owns the foundational infrastructure (ACR, ACA, Bicep IaC, contract validation CI) and all agents depend on it. S07 (Village Deployment & Operations) consumes the pipeline for village-level operational deployment (canary, rollback) but does not define the build-deploy-test pipeline itself. Added FR-035–FR-039 to S01.
+- Q: What is the Definition of Done for user stories? → A: DONE = code merged + deployed to target environment via CI/CD pipeline + post-deployment smoke tests pass. Manual deployment does not satisfy DoD. This applies to all specs (S01–S12). Added Definition of Done section to S01 spec.

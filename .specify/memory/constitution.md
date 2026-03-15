@@ -1,10 +1,11 @@
 <!--
   Sync Impact Report
   ==================
-  Version change: 1.0.0 → 1.1.0 (MINOR — new principle added)
+  Version change: 1.1.0 → 1.2.0 (MINOR — new standard added)
   Modified principles: None renamed or redefined
   Added sections:
-    - Principle VIII. Azure-First Platform Strategy (new)
+    - Principle VIII. Azure-First Platform Strategy (1.1.0)
+    - Development & Quality Standards: Definition of Done bullet (1.2.0)
   Removed sections: None
   Templates requiring updates:
     - .specify/templates/plan-template.md ✅ no changes needed
@@ -130,6 +131,10 @@
   testable user stories ordered by priority.
 - Documentation for village-facing outputs MUST be reviewed
   for clarity and accessibility before delivery.
+- A user story is DONE only when code is merged, deployed to
+  the target environment via the CI/CD pipeline, and
+  post-deployment smoke tests pass. Manual deployment or
+  local-only testing does not satisfy the Definition of Done.
 
 ## Review & Compliance Process
 
@@ -164,4 +169,4 @@ documents where conflicts arise.
   verify compliance with this constitution. Non-compliance
   MUST be flagged and resolved before merge.
 
-**Version**: 1.1.0 | **Ratified**: 2026-03-12 | **Last Amended**: 2026-03-13
+**Version**: 1.2.0 | **Ratified**: 2026-03-12 | **Last Amended**: 2026-03-15
