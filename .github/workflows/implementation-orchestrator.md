@@ -149,6 +149,8 @@ Use this template for every implementation issue:
 - [ ] Implementation matches task description from tasks.md
 - [ ] Pull request created with passing checks
 - [ ] [Any specific validation criteria from the task]
+
+> *Note: These criteria are for the implementing coding agent, not the orchestrator.*
 ```
 
 ## Step 5: Create Summary Issue
@@ -305,3 +307,4 @@ After verifying dispatch and checking progress, create a **completion report** a
 8. **Dispatch every issue** — every task issue MUST carry the `copilot` label so the coding agent is triggered. Confirm dispatch status in the summary issue before finishing
 9. **Report progress** — always create a dispatch confirmation (Step 6), check prior-wave progress (Step 7), and produce a completion report (Step 8), using `add-comment` on the summary issue
 10. **Complete the full cycle** — do not stop after creating issues. Execute Steps 1 through 8 in order. The workflow is only complete after the completion report has been posted
+11. **Manage comment budget** — Steps 6, 7, and 8 each require one `add-comment` on the summary issue (3 comments total). The remaining comment capacity is available for additional progress updates if needed. If the comment limit is reached, consolidate Steps 7 and 8 into a single combined comment
