@@ -25,10 +25,10 @@
 
 **Purpose**: Project initialisation, directory structure, and dependency configuration
 
-- [ ] T001 Create project directory structure per implementation plan (infra/modules/, infra/parameters/, src/registry/models/, src/registry/routers/, src/registry/services/, src/registry/middleware/, src/agent_base/, src/agents/echo_agent/, tests/contract/, tests/integration/, tests/unit/, infra/dashboards/, docs/)
-- [ ] T002 [P] Initialise Python project with pyproject.toml and per-component requirements files (src/registry/requirements.txt, src/agent_base/requirements.txt, src/agents/echo_agent/requirements.txt) including agent-framework-a2a, FastAPI, azure-servicebus, azure-identity, azure-appconfiguration, azure-data-tables, pydantic, and pytest
-- [ ] T003 [P] Configure Python linting and formatting tools (ruff, black, mypy) with settings in pyproject.toml
-- [ ] T004 [P] Create Bicep parameter files for dev and prod environments in infra/parameters/dev.bicepparam and infra/parameters/prod.bicepparam with location, environmentName, and fabricWorkspaceId parameters
+- [x] T001 Create project directory structure per implementation plan (infra/modules/, infra/parameters/, src/registry/models/, src/registry/routers/, src/registry/services/, src/registry/middleware/, src/agent_base/, src/agents/echo_agent/, tests/contract/, tests/integration/, tests/unit/, infra/dashboards/, docs/)
+- [x] T002 [P] Initialise Python project with pyproject.toml and per-component requirements files (src/registry/requirements.txt, src/agent_base/requirements.txt, src/agents/echo_agent/requirements.txt) including agent-framework-a2a, FastAPI, azure-servicebus, azure-identity, azure-appconfiguration, azure-data-tables, pydantic, and pytest
+- [x] T003 [P] Configure Python linting and formatting tools (ruff, black, mypy) with settings in pyproject.toml
+- [x] T004 [P] Create Bicep parameter files for dev and prod environments in infra/parameters/dev.bicepparam and infra/parameters/prod.bicepparam with location, environmentName, and fabricWorkspaceId parameters
 
 ---
 
