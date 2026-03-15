@@ -1,7 +1,13 @@
 ---
-description: "Orchestrate parallel implementation of tasks from specs/001-platform-infra-runtime/tasks.md by creating GitHub issues for each parallelizable batch, maximising throughput across coding agents."
+description: "Orchestrate parallel implementation of tasks from any tasks.md file by creating GitHub issues for each parallelizable batch, maximising throughput across coding agents."
 on:
   workflow_dispatch:
+    inputs:
+      task_file:
+        description: "Path to tasks.md file in the repository"
+        required: true
+        type: string
+        default: "specs/001-platform-infra-runtime/tasks.md"
 permissions:
   contents: read
   issues: read
@@ -26,26 +32,31 @@ You do NOT write code. You create well-structured GitHub issues that coding agen
 
 ## Step 1: Read the Task Source
 
-Read the file `specs/001-platform-infra-runtime/tasks.md` from the repository. This contains all implementation tasks organised into 8 phases with dependency annotations.
+Read the file `${{ github.event.inputs.task_file }}` from the repository. This contains all implementation tasks organised into phases with dependency annotations.
 
 **Key annotations to understand:**
 - `[P]` = Can run in parallel (no file conflicts, no dependencies on sibling tasks)
-- `[US1]`, `[US2]`, etc. = Which user story this task belongs to
+- `[US1]`, `[US2]`, etc. = Which user story this task belongs to (if the task file uses story labels)
 - `- [ ]` = Task not yet started
 - `- [x]` = Task already completed
 
 ## Step 2: Determine Current State
 
-Scan `tasks.md` for completed (`[x]`) vs pending (`[ ]`) tasks. Determine:
+Scan the task file for completed (`[x]`) vs pending (`[ ]`) tasks. Determine:
 1. Which phase is currently active (the earliest phase with incomplete tasks)
 2. Which tasks in that phase are already done
 3. Which tasks are now unblocked and ready to execute
 
-**Phase gating rules (from tasks.md "Dependencies & Execution Order"):**
-- Phase 1 (Setup): No dependencies — can start immediately
-- Phase 2 (Foundational): Depends on Phase 1 — BLOCKS all user stories
-- Phase 3–7 (User Stories 1–5): Depend on Phase 2 completion; US1/US3/US4 can run in parallel after Phase 2
-- Phase 8 (Polish): Depends on all user stories being complete
+**Phase gating rules:** Look for a "Dependencies & Execution Order" section in the task file. If present, follow its rules exactly. If absent, infer dependencies from:
+- Phase numbering (earlier phases block later ones)
+- Task IDs referenced in other task descriptions (e.g., "Depends on T005" or "after T012 completes")
+- Implicit ordering within each phase: models → services → routers → application entry points
+
+**Expected task file format:** The task file should use markdown with:
+- `## Phase N: Name` headings to delimit phases
+- `- [ ] TXXX Description` checkbox items for individual tasks
+- Optional `[P]` markers for parallelizable tasks
+- Optional `[USN]` markers for user story grouping
 
 ## Step 3: Build Parallel Execution Waves
 
@@ -55,10 +66,7 @@ Group the ready tasks into **waves** — a wave is a set of tasks that can run s
 
 1. **All `[P]` tasks within the same phase** can run in the same wave
 2. **Non-`[P]` tasks** must wait for their dependencies (models before services, services before routers)
-3. **Cross-phase parallelism** is allowed when phase gating rules permit it:
-   - After Phase 2 completes: US1, US3, and US4 can all start simultaneously
-   - US2 can start after Phase 2 (messaging layer is independently testable)
-   - US5 can start after Phase 2 (auth middleware is independently testable)
+3. **Cross-phase parallelism** is allowed when the task file's dependency rules permit it — check the "Dependencies & Execution Order" section for which user stories or phases can proceed in parallel
 
 ### Agent Routing Table
 
@@ -122,11 +130,8 @@ Use this template for every implementation issue:
 
 ## Context & References
 
-- **Spec**: `specs/001-platform-infra-runtime/spec.md`
-- **Plan**: `specs/001-platform-infra-runtime/plan.md`
-- **Data Model**: `specs/001-platform-infra-runtime/data-model.md`
-- **Contracts**: `specs/001-platform-infra-runtime/contracts/` (agent-card.schema.json, message-envelope.schema.json, registry-api.openapi.yaml)
-- **Research**: `specs/001-platform-infra-runtime/research.md`
+- **Task Source**: `${{ github.event.inputs.task_file }}`
+- **Spec Directory**: [Derive the parent directory from the task file path. List sibling files found there (e.g., spec.md, plan.md, data-model.md, contracts/, research.md). If no sibling spec files exist, omit this section.]
 
 ## Routing
 
@@ -155,22 +160,18 @@ After creating all task issues for the current wave(s), create a single **summar
 ## 📊 Implementation Orchestration Report
 
 **Date**: YYYY-MM-DD
-**Source**: `specs/001-platform-infra-runtime/tasks.md`
+**Source**: `${{ github.event.inputs.task_file }}`
 **Current Phase**: N — Phase Name
 
 ### Progress
 
+[Generate a table from the task file with one row per phase (identified by `## Phase` headings) showing total/completed/remaining counts]
+
 | Phase | Total Tasks | Completed | Remaining |
 |-------|------------|-----------|-----------|
-| Phase 1: Setup | 4 | X | Y |
-| Phase 2: Foundational | 17 | X | Y |
-| Phase 3: US1 (MVP) | 14 | X | Y |
-| Phase 4: US2 | 5 | X | Y |
-| Phase 5: US3 | 5 | X | Y |
-| Phase 6: US4 | 3 | X | Y |
-| Phase 7: US5 | 8 | X | Y |
-| Phase 8: Polish | 5 | X | Y |
-| **Total** | **59** | **X** | **Y** |
+| Phase N: Name | X | Y | Z |
+| ... | ... | ... | ... |
+| **Total** | **X** | **Y** | **Z** |
 
 ### Execution Waves
 
@@ -206,7 +207,7 @@ After current wave(s) complete:
 
 1. **Only dispatch tasks that are currently unblocked** — never create issues for tasks whose dependencies are incomplete
 2. **Maximise parallelism** — put every `[P]` task and every independent task into the same wave
-3. **Respect phase gating** — Phase 2 MUST complete before any Phase 3–7 work
+3. **Respect phase gating** — follow the dependency rules defined in the task file; blocking phases MUST complete before dependent phases start
 4. **Be precise** — copy task descriptions verbatim from tasks.md; do not paraphrase or omit details
 5. **Be idempotent** — check if issues already exist (by searching for task ID in issue titles) before creating duplicates
 6. **Route to specialists** — use the agent routing table to assign the right agent for each task's file paths
