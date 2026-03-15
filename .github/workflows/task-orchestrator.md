@@ -31,6 +31,10 @@ safe-outputs:
     group: true
   add-comment:
     max: 55
+  update-issue:
+    target: "*"
+    title:
+    max: 3
 ---
 
 # Task Orchestrator — Dependency-Aware Issue Creator & Agent Dispatcher
@@ -199,18 +203,29 @@ First, search existing open issues with the label `avis-task` to avoid creating 
 
 For each pending task, create an issue with this body:
 
+### Derive Spec ID and Spec Name
+
+From the `task_file` input path, derive:
+- **Spec ID**: the directory name prefix number, e.g., `specs/001-platform-infra-runtime/tasks.md` → `S01`
+  - Rule: take the numeric prefix (e.g., `001`), strip leading zeros → `1`, format as `S{NN}` → `S01`
+  - Examples: `001-...` → `S01`, `008-...` → `S08`, `012-...` → `S12`
+- **Spec Name**: the directory name after the number, replacing hyphens with spaces and title-casing, e.g., `001-platform-infra-runtime` → `Platform Infra Runtime`
+
 ### Issue Title Convention
 
 The `title-prefix` is automatically set to `[task] ` by the safe-output. After the prefix, format the title as:
 
-- **Parallel tasks** (marked `[P]`): `TXXX [P]: Brief description`
-- **Sequential tasks** (no `[P]`): `TXXX: Brief description`
+- **Parallel tasks** (marked `[P]`): `S{NN}/P{PHASE} TXXX [P]: Brief description`
+- **Sequential tasks** (no `[P]`): `S{NN}/P{PHASE} TXXX: Brief description`
 
-Examples:
-- `[task] T002 [P]: Initialise Python project with pyproject.toml`
-- `[task] T001: Create project directory structure`
+Examples (for spec `001-platform-infra-runtime`, Phase 1):
+- `[task] S01/P1 T002 [P]: Initialise Python project with pyproject.toml`
+- `[task] S01/P1 T001: Create project directory structure`
 
-This way, parallel tasks are immediately identifiable by the `[P]` marker in the title.
+Examples (for spec `008-climate-risk-alerts`, Phase 3):
+- `[task] S08/P3 T015: Implement alert threshold engine`
+
+This way, every task issue clearly shows which spec and phase it belongs to.
 
 ### Issue Body Template
 
@@ -305,9 +320,23 @@ Do NOT comment on issues labeled `blocked`. The **task-monitor** workflow handle
 
 ---
 
-## Step 6: Create Summary Comment
+## Step 6: Rename the Parent Group Issue
 
-After creating all issues, create a single comment on the **parent group issue** (auto-created by `group: true`) summarising:
+The parent group issue is auto-created by `group: true` with a generic title. Rename it to reflect the spec:
+
+Use `update_issue` with the group issue number and set the title to:
+
+```
+[task] S{NN} {Spec Name} — Task Tracking
+```
+
+Examples:
+- `[task] S01 Platform Infra Runtime — Task Tracking`
+- `[task] S08 Climate Risk Alerts — Task Tracking`
+
+## Step 7: Create Summary Comment
+
+After creating all issues, create a single comment on the **parent group issue** summarising:
 
 ```markdown
 ## Orchestration Summary
