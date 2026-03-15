@@ -20,6 +20,7 @@ safe-outputs:
     max: 25
     title-prefix: "⚡ "
     labels: [implementation, auto-orchestrated]
+    group: true
   add-comment:
     max: 5
 ---
@@ -205,9 +206,10 @@ After current wave(s) complete:
 
 ## Execution Principles
 
-1. **Only dispatch tasks that are currently unblocked** — never create issues for tasks whose dependencies are incomplete
+1. **Only dispatch tasks that are currently unblocked** — never create issues for tasks whose dependencies are incomplete. Only the current wave's tasks get issues; future waves are shown in the summary issue but do NOT get their own issues yet
 2. **Maximise parallelism** — put every `[P]` task and every independent task into the same wave
 3. **Respect phase gating** — follow the dependency rules defined in the task file; blocking phases MUST complete before dependent phases start
 4. **Be precise** — copy task descriptions verbatim from tasks.md; do not paraphrase or omit details
 5. **Be idempotent** — check if issues already exist (by searching for task ID in issue titles) before creating duplicates
 6. **Route to specialists** — use the agent routing table to assign the right agent for each task's file paths
+7. **Stay within limits** — the workflow creates at most 25 issues per run (including the summary). Since only the current wave is dispatched per run, re-run the workflow after each wave completes to dispatch the next batch. For very large waves (>23 tasks), split into sub-waves by dependency order
