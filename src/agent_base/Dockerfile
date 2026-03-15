@@ -6,7 +6,7 @@
 # All AVIS domain agents extend this image via multi-stage build.
 # ──────────────────────────────────────────────────────────────────────────────
 
-FROM python:3.11-slim AS base
+FROM python:3.14-slim AS base
 
 # Metadata
 LABEL maintainer="AVIS Platform Team"
