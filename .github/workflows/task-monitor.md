@@ -21,7 +21,7 @@ safe-outputs:
     target: "*"
     max: 10
   add-labels:
-    allowed: [unblocked, completed]
+    allowed: [ready, completed]
     target: "*"
     max: 10
   add-comment:
@@ -63,10 +63,10 @@ If it does NOT have the `avis-task` label, call noop immediately:
 
 From the closed issue title, extract the task ID. The title format is:
 ```
-[task] TXXX: description
+[task] S{NN}/P{PHASE} TXXX: description
 ```
 
-Extract `TXXX` (e.g., `T005`, `T011a`).
+Extract `TXXX` (e.g., `T005`, `T011a`). Also extract `S{NN}` and `P{PHASE}` — you'll need these to find the correct parent group issue.
 
 Also read the issue body to find the **"Blocks"** line which lists task IDs that depend on this task.
 
@@ -95,8 +95,8 @@ For each newly unblocked task:
 ### 4a. Remove the `blocked` label
 Remove the `blocked` label from the issue.
 
-### 4b. Add the `unblocked` label
-Add the `unblocked` label to track when it was unblocked.
+### 4b. Add the `ready` label
+Add the `ready` label to indicate the task is now actionable.
 
 ### 4c. Extract the Primary Agent ID
 From the issue body, find the line:
@@ -131,15 +131,23 @@ All dependencies for this task are now complete:
 *Unblocked by closure of #{TRIGGERING_ISSUE_NUMBER} ({TRIGGERING_TASK_ID})*
 ```
 
+### 4e. Add `completed` label to the closed (triggering) issue
+
+Add the `completed` label to the issue that was just closed, so its status is visible at a glance.
+
 ---
 
 ## Step 5: Update Progress on the Parent Issue
 
-Find the **parent group issue** — it's the issue that all `avis-task` sub-issues are linked to. You can find it by:
-- Searching for an open issue with labels `avis-task` and `automation` whose title starts with `[task]` and contains "sub-issues" or is the group parent
-- Or by looking at the sub-issue relationships of the closed issue
+Find the **parent group issue** for the SAME spec and phase as the closed task. Use the `S{NN}` and `P{PHASE}` extracted in Step 2 to locate the correct parent:
 
-Count the current state across ALL `avis-task` issues (both open and closed):
+- Search for an open issue with labels `avis-task` and `automation` whose title starts with `[task] S{NN}/P{PHASE}` and contains "Task Tracking"
+- Example: if the closed task title is `[task] S01/P1 T001: ...`, search for an issue titled `[task] S01/P1 Platform Infra Runtime — Phase 1 Task Tracking`
+- If the title uses "All Phases" format (i.e., `[task] S{NN} ... — All Phases Task Tracking`), that is also a valid parent
+
+**Important**: Do NOT post progress updates on a parent from a different spec or phase. Each phase dispatch has its own parent group issue.
+
+Count the current state across `avis-task` issues that belong to the SAME spec/phase group (sub-issues of this parent):
 
 | Status | Count |
 |--------|-------|

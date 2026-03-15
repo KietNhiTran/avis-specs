@@ -239,8 +239,6 @@ This way, every task issue clearly shows which spec and phase it belongs to.
 **User Story**: {US_LABEL or "N/A"}
 **Primary Agent**: `{PRIMARY_AGENT_ID}` (`.github/agents/{PRIMARY_AGENT_ID}.agent.md`)
 **Collaborating Agents**: {COMMA_SEPARATED_COLLABORATOR_IDS with links, or "None"}
-**Status**: {Ready or Blocked}
-
 ## Description
 
 {FULL_TASK_DESCRIPTION — copy verbatim from tasks.md}
@@ -290,10 +288,21 @@ Read these files for full implementation context before starting work.
 
 ## Acceptance Criteria
 
+> **Agent instruction**: When you complete each criterion below, update this issue and check off the checkbox (`- [x]`). When ALL criteria are checked, the task is done.
+
 - [ ] Implementation matches the task description exactly
 - [ ] Code follows project conventions in `.github/agents/copilot-instructions.md`
 - [ ] Cross-domain code follows collaborating agent conventions (if applicable)
 - [ ] {ANY_ADDITIONAL_CRITERIA_FROM_TASK_DESCRIPTION}
+- [ ] Task marked complete in `${{ github.event.inputs.task_file }}` (change `- [ ] {TASK_ID}` to `- [x] {TASK_ID}`)
+
+## Completion Checklist (for the assigned agent)
+
+When you finish implementing this task:
+
+1. **Check off** every acceptance criterion above by editing this issue body
+2. **Update `${{ github.event.inputs.task_file }}`** — find the line `- [ ] {TASK_ID} ...` and change it to `- [x] {TASK_ID} ...` so the task source stays in sync
+3. **Close the issue** once all criteria are met and the PR is ready
 ```
 
 ### Label Rules
@@ -301,27 +310,40 @@ Read these files for full implementation context before starting work.
 For every issue, apply these labels:
 - `avis-task` (always)
 - `automation` (always)
-- `blocked` — **ONLY** if the task has unmet dependencies (Status = Blocked)
+- `ready` — if the task has NO unmet dependencies (can start immediately)
+- `blocked` — if the task has unmet dependencies (waiting on other tasks)
 - `phase-{N}` — e.g., `phase-1`, `phase-2`, etc.
 - `agent:{PRIMARY_AGENT_ID}` — e.g., `agent:python-backend-dev`, `agent:devops-engineer`
+
+> **Important**: Use `ready` and `blocked` labels to convey task status. Do NOT put status text in the issue body — it becomes stale and misleading.
 
 ---
 
 ## Step 5: Rename the Parent Group Issue
 
-The `group: true` setting auto-creates a **parent group issue** in this workflow run. Its title defaults to the workflow name. You MUST rename it to reflect the spec.
+The `group: true` setting auto-creates a **parent group issue** in this workflow run. Its title defaults to the workflow name. You MUST rename it to reflect the spec AND the phase being dispatched.
 
 **How to identify the group issue**: It is the issue created by the framework BEFORE your task issues — it has the title containing "Issue Group". Do NOT rename any pre-existing issues. Use `update_issue` on the group issue's number (it will be the FIRST issue created in this run, and all task issues are linked as sub-issues of it).
 
-Set the title to:
+### Title Format
 
+**When a specific phase is selected** (e.g., `phase-1`):
 ```
-[task] S{NN} {Spec Name} — Task Tracking
+[task] S{NN}/P{PHASE} {Spec Name} — Phase {PHASE} Task Tracking
+```
+
+**When `all` phases are selected**:
+```
+[task] S{NN} {Spec Name} — All Phases Task Tracking
 ```
 
 Examples:
-- `[task] S01 Platform Infra Runtime — Task Tracking`
-- `[task] S08 Climate Risk Alerts — Task Tracking`
+- `[task] S01/P1 Platform Infra Runtime — Phase 1 Task Tracking` (phase=phase-1)
+- `[task] S01/P2 Platform Infra Runtime — Phase 2 Task Tracking` (phase=phase-2)
+- `[task] S08/P3 Climate Risk Alerts — Phase 3 Task Tracking` (phase=phase-3)
+- `[task] S01 Platform Infra Runtime — All Phases Task Tracking` (phase=all)
+
+**Why this matters**: Each phase dispatch gets its OWN parent group issue. This prevents Copilot from posting progress updates or completion comments on the wrong parent when tasks across different phases are being tracked.
 
 **Important**: Only rename the group issue that was auto-created by this workflow run. Do NOT modify any other existing issues.
 
@@ -349,16 +371,16 @@ After creating all issues, create a single comment on the **parent group issue**
 
 ### Ready Tasks (Copilot Assigned)
 
-| Task | Primary Agent | Collaborators | Target Files |
-|------|---------------|---------------|-------------|
-| T001: Description | `python-backend-dev` | — | `path/file` |
+| Task | Primary Agent | Collaborators | Labels |
+|------|---------------|---------------|--------|
+| T001: Description | `python-backend-dev` | — | `ready`, `phase-1` |
 | ... | ... | ... | ... |
 
 ### Blocked Tasks (Awaiting Dependencies)
 
-| Task | Blocked By | Primary Agent | Collaborators |
-|------|-----------|---------------|---------------|
-| T011: Description | T005, T006, T007, T008, T009, T010 | `devops-engineer` | `azure-cloud` |
+| Task | Blocked By | Primary Agent | Labels |
+|------|-----------|---------------|--------|
+| T011: Description | T005, T006, T007, T008, T009, T010 | `devops-engineer` | `blocked`, `phase-2` |
 | ... | ... | ... | ... |
 
 ### Dependency Chain
