@@ -78,7 +78,7 @@ Group the ready tasks into **waves** — a wave is a set of tasks that can run s
 1. **All `[P]` tasks within the same phase** can run in the same wave
 2. **Non-`[P]` tasks** must wait for their dependencies (models before services, services before routers)
 3. **Cross-phase parallelism** is allowed when the task file's dependency rules permit it — check the "Dependencies & Execution Order" section for which user stories or phases can proceed in parallel
-4. **File-collision detection**: Even if two tasks are both marked `[P]`, they MUST be placed in separate waves if they modify the same file. Extract target file paths from task descriptions and check for overlaps. Common collision patterns:
+4. **File-collision detection**: Even if two tasks are both marked `[P]`, they MUST be placed in separate waves if they modify the same file. Extract target file paths from task descriptions — look for paths in backticks (e.g., `` `src/registry/main.py` ``) or after "in" clauses (e.g., "in src/registry/models/agent.py"). Common collision patterns:
    - Multiple tasks modifying `pyproject.toml` (e.g., project init vs linting config)
    - Multiple tasks modifying the same source file (e.g., adding methods to an existing class)
    - Multiple tasks modifying `main.bicep` or other orchestration files
@@ -154,7 +154,7 @@ Map each task to the appropriate coding agent based on file paths. Use the **mos
 | `**/locales/**` | `@localisation-nlp` | `@ux-designer` |
 | `**/*i18n*` | `@localisation-nlp` | `@python-backend-dev` |
 
-**Routing priority**: When a file matches multiple patterns, use the most specific (longest) path match. If the task mentions multiple files spanning different agents, assign to the agent who owns the primary file and list others as collaborators in the issue body.
+**Routing priority**: When a file matches multiple patterns, use the most specific (longest) path match. If the task mentions multiple files spanning different agents, assign to the agent who owns the file listed last in the task description (typically the primary deliverable) and list others as collaborators in the issue body.
 
 ## Step 4: Create GitHub Issues
 

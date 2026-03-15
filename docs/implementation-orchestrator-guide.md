@@ -4,7 +4,7 @@
 
 ## Overview
 
-The Implementation Orchestrator is a [GitHub Agentic Workflow](https://github.github.com/gh-aw/introduction/overview/) that reads a structured task file, analyses the dependency graph, and creates GitHub Issues for each parallelisable batch of tasks. Each issue is routed to the appropriate specialist agent based on file path patterns.
+The Implementation Orchestrator is a [GitHub Agentic Workflow](https://github.github.com/gh-aw/introduction/overview/) that reads a structured task file, analyses the dependency graph, and creates GitHub Issues for each parallelisable batch of tasks. Each issue is routed to the appropriate specialist agent based on file-path patterns.
 
 **Workflow file**: `.github/workflows/implementation-orchestrator.md`
 **Compiled lock**: `.github/workflows/implementation-orchestrator.lock.yml`
@@ -26,7 +26,7 @@ tasks.md → Parse phases & dependencies → Build parallel waves → Create Git
 ### Wave Lifecycle
 
 1. **Read** — The workflow reads the specified `tasks.md` file
-2. **Analyse** — Determines which phase is active and which tasks are unblocked
+2. **Analyse** — Determines which phase is active and which tasks are unblocked (scans for `[x]` vs `[ ]`)
 3. **Wave** — Groups unblocked tasks into parallel waves (respecting file collisions and dependencies)
 4. **Dispatch** — Creates a GitHub Issue for each task in the current wave, plus a summary issue
 5. **Execute** — Coding agents pick up and implement the tasks
