@@ -1,0 +1,68 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.backends._legacy:_Backend"
+
+[project]
+name = "avis-platform"
+version = "0.1.0"
+description = "AVIS Asia — Agentic Village Intelligence System for Climate-Resilient & Inclusive Agriculture"
+requires-python = ">=3.11"
+license = {text = "MIT"}
+readme = "README.md"
+
+dependencies = [
+    "agent-framework-a2a",
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.30.0",
+    "pydantic>=2.7.0",
+    "azure-servicebus>=7.12.0",
+    "azure-identity>=1.17.0",
+    "azure-appconfiguration>=1.7.0",
+    "azure-data-tables>=12.5.0",
+]
+
+[project.optional-dependencies]
+registry = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.30.0",
+    "pydantic>=2.7.0",
+    "azure-identity>=1.17.0",
+    "azure-data-tables>=12.5.0",
+    "azure-appconfiguration>=1.7.0",
+    "azure-servicebus>=7.12.0",
+    "agent-framework-a2a",
+]
+agent-base = [
+    "agent-framework-a2a",
+    "pydantic>=2.7.0",
+    "azure-identity>=1.17.0",
+    "azure-servicebus>=7.12.0",
+    "azure-appconfiguration>=1.7.0",
+    "azure-data-tables>=12.5.0",
+]
+echo-agent = [
+    "agent-framework-a2a",
+    "pydantic>=2.7.0",
+]
+test = [
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.23.0",
+    "httpx>=0.27.0",
+    "coverage>=7.4.0",
+]
+dev = [
+    "avis-platform[test]",
+    "ruff>=0.4.0",
+    "black>=24.0.0",
+    "mypy>=1.10.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+asyncio_mode = "auto"
+
+[tool.setuptools.packages.find]
+where = ["src"]
