@@ -157,6 +157,18 @@ The operations team views a central dashboard showing the status of all deployed
 - **SC-006**: The central dashboard supports monitoring at least 100 villages without UI performance degradation.
 - **SC-007**: Zero advisory loss due to deployment updates — in-progress workflows complete under their original version.
 
+## Definition of Done
+
+A feature or user story is **DONE** when ALL of the following are satisfied:
+
+1. **Code merged**: All implementation code is reviewed, approved, and merged to the target branch.
+2. **Tests pass**: Unit, contract, and integration tests all pass in the CI pipeline with no regressions.
+3. **Deployed**: The artifact is deployed to the target environment (dev/staging or production) via the CI/CD pipeline — manual deployment does not satisfy this criterion.
+4. **Smoke tested**: Post-deployment smoke tests confirm the deployed component is healthy, registered, and operational.
+5. **Observable**: The deployed component emits structured logs, metrics, and traces visible in Application Insights.
+
+This Definition of Done applies to all specs (S01–S12). A user story that is coded and tested locally but not deployed and verified in a running environment is NOT done.
+
 ## Assumptions
 
 - Facilitators access the status view through a web interface on a shared device; a native app is Phase 2.
@@ -170,3 +182,7 @@ The operations team views a central dashboard showing the status of all deployed
 ### Session 2026-03-13
 
 - Q: How should the system handle a partial onboarding failure? → A: Village is marked "onboarding-incomplete" and remains non-operational; operator resumes from the specific failed step.
+
+### Session 2026-03-15
+
+- Q: What is the Definition of Done for user stories? → A: DONE = code merged + deployed to target environment via CI/CD pipeline + post-deployment smoke tests pass + observable in Application Insights. Manual deployment does not satisfy DoD. This applies to all specs (S01–S12). Defined in S01 spec and constitution v1.2.0.
