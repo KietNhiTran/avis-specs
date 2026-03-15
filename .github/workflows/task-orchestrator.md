@@ -30,11 +30,7 @@ safe-outputs:
     labels: [avis-task, automation]
     group: true
   add-comment:
-    max: 3
-  assign-to-agent:
-    name: "copilot"
-    target: "*"
-    max: 25
+    max: 55
 ---
 
 # Task Orchestrator — Dependency-Aware Issue Creator & Agent Dispatcher
@@ -295,18 +291,17 @@ For every issue, apply these labels:
 
 ---
 
-## Step 5: Assign Copilot to Ready Tasks
+## Step 5: Trigger Copilot on Ready Tasks
 
-For each issue that is **Ready** (not blocked):
+For each issue that is **Ready** (not blocked), post a comment to trigger the Copilot coding agent:
 
-Use the `assign_to_agent` tool to assign Copilot to the issue:
-- Call: `assign_to_agent(issue_number=<ISSUE_NUMBER>, agent="copilot")`
-- The tool only accepts `issue_number` and `agent` parameters — do NOT pass any other parameters
-- The primary agent persona and collaborating agents are already embedded in the issue body — Copilot reads them when it starts working on the issue
+```
+@copilot
+```
 
-Do NOT assign Copilot to issues labeled `blocked`. The **task-monitor** workflow handles those when dependencies resolve.
+Use `add_comment` with `issue_number` set to the newly created issue number and the body set to exactly `@copilot`.
 
-⚠️ **Important**: The `assign_to_agent` tool does NOT support a `custom-agent` parameter. Agent persona instructions are conveyed through the issue body content, not through the assignment call.
+Do NOT comment on issues labeled `blocked`. The **task-monitor** workflow handles those when dependencies resolve.
 
 ---
 
