@@ -30,7 +30,7 @@ The proposed solution is built around a **modular, multi‑agent architecture**,
   Provides crop‑ and season‑specific guidance (planting, input use, harvesting timing) tailored to local conditions, delivered via voice, text, or shared village interfaces.
 
 - **Market Intelligence Agent**  
-  Monitors local, regional, and cross‑border price trends, identifies favorable selling windows, and highlights demand signals to increase bargaining power and reduce forced early selling.
+  Monitors local, regional, and cross‑border price trends, identifies favorable selling windows, matching seller and buyer, and highlights demand signals to increase bargaining power and reduce forced early selling.
 
 - **Farmer & Cooperative Coordination Agent**  
   Supports collective decision‑making by aggregating village‑level supply signals, enabling coordinated sales, input purchases, or negotiations with buyers.
@@ -46,19 +46,19 @@ Success is measured not only by technical performance, but by **human, economic,
 - **Poverty Reduction & Income Stability (15–20%)**  
   Farmers achieve more stable and predictable incomes through improved production and sales timing, reducing distress selling and debt cycles.
 
-- **Sustainable Farming as a Career (Generational Impact)**  
+- **Sustainable Farming as a Career (Human and community Impact)**  
   Improved resilience and profitability make agriculture a viable long‑term livelihood, encouraging youth to remain in or return to farming communities.
 
-- **Last‑Mile Reach & Inclusion**  
-  The system reaches farmers without smartphones or digital skills through shared village infrastructure and multilingual, voice‑first interfaces.
+- **Last‑Mile Reach & Inclusion**  (increase adoption rate to 30% more)
+  The system reaches farmers without smartphones or digital skills through shared village infrastructure and multilingual, voice‑first interfaces. 
 
-- **Reduced Climate‑Related Losses**  
+- **Reduced Climate‑Related Losses (reduce 30% lost)**  
   Early warnings and adaptive guidance reduce preventable yield loss and input waste caused by extreme weather and pests.
 
-- **Improved Market Transparency & Power Balance**  
+- **Improved Market Transparency & Power Balance (increase income by 15%)** 
   Access to trusted price intelligence strengthens farmer bargaining power and increases their share of final market value.
 
-- **Business & Ecosystem Impact**  
+- **Business & Ecosystem Impact (build an economic system)**  
   Governments gain reliable local‑level data for policy targeting, subsidy delivery, and disaster response. Agribusinesses, insurers, and financial institutions engage with lower risk and higher trust.
 
 - **Economic & Business Impact**  

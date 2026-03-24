@@ -3,7 +3,7 @@
 ## Human Impact
 - Income stability improvement (15–20%)
 - Youth retention in agriculture
-- Last-mile inclusion (voice-first, non-smartphone)
+- Last-mile inclusion (SMS, voice-first, non-smartphone)
 
 ## Climate & Resilience
 - Reduced climate-related losses
