@@ -7,6 +7,6 @@ Key commitments:
 - Explainable and understandable recommendations
 - Avoidance of opaque scoring or black‑box decision‑making
 - Clear communication of uncertainty and limitations
-- No automated financial or legal decisions in Phase 1
+- No automated financial or legal decisions in MVP scope
 
 Ethical safeguards ensure that the system empowers farmers rather than displacing agency, reinforces trust rather than dependency, and prioritizes long‑term resilience over short‑term optimization.

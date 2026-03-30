@@ -1,0 +1,226 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 670" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <filter id="s" x="-1%" y="-1%" width="102%" height="102%">
+      <feDropShadow dx="1" dy="1.5" stdDeviation="2" flood-color="#00000018"/>
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1100" height="670" rx="12" fill="#F7FAF3"/>
+
+  <!-- Title -->
+  <text x="550" y="36" text-anchor="middle" font-size="18" font-weight="700" fill="#1B4332">Agricultural Intelligence Agent Marketplace</text>
+
+  <!-- ═══════════════════════════════════════ -->
+  <!-- LEFT COLUMN: DATA SOURCES             -->
+  <!-- ═══════════════════════════════════════ -->
+  <g filter="url(#s)">
+    <rect x="30" y="60" width="200" height="520" rx="10" fill="#4A90D9"/>
+    <text x="130" y="88" text-anchor="middle" font-size="12" font-weight="700" fill="#fff" letter-spacing="0.8">DATA SOURCES</text>
+
+    <rect x="46" y="104" width="168" height="54" rx="6" fill="#3672B5"/>
+    <text x="130" y="126" text-anchor="middle" font-size="11" fill="#E3F2FD">🌦 Weather</text>
+    <text x="130" y="144" text-anchor="middle" font-size="9" fill="#BBDEFB">Rainfall · Temp · Alerts</text>
+
+    <rect x="46" y="168" width="168" height="54" rx="6" fill="#3672B5"/>
+    <text x="130" y="190" text-anchor="middle" font-size="11" fill="#E3F2FD">🌍 Soil</text>
+    <text x="130" y="208" text-anchor="middle" font-size="9" fill="#BBDEFB">Moisture · Type · Landscape</text>
+
+    <rect x="46" y="232" width="168" height="54" rx="6" fill="#3672B5"/>
+    <text x="130" y="254" text-anchor="middle" font-size="11" fill="#E3F2FD">🛰 Satellite Imagery</text>
+    <text x="130" y="272" text-anchor="middle" font-size="9" fill="#BBDEFB">NDVI · Crop Health</text>
+
+    <rect x="46" y="296" width="168" height="54" rx="6" fill="#3672B5"/>
+    <text x="130" y="318" text-anchor="middle" font-size="11" fill="#E3F2FD">💰 Market Prices</text>
+    <text x="130" y="336" text-anchor="middle" font-size="9" fill="#BBDEFB">Commodity · Regional</text>
+
+    <rect x="46" y="360" width="168" height="54" rx="6" fill="#3672B5"/>
+    <text x="130" y="382" text-anchor="middle" font-size="11" fill="#E3F2FD">📡 Farm Sensors</text>
+    <text x="130" y="400" text-anchor="middle" font-size="9" fill="#BBDEFB">IoT · Real-time telemetry</text>
+
+    <rect x="46" y="424" width="168" height="54" rx="6" fill="#3672B5"/>
+    <text x="130" y="446" text-anchor="middle" font-size="11" fill="#E3F2FD">📋 Government &amp; Policy</text>
+    <text x="130" y="464" text-anchor="middle" font-size="9" fill="#BBDEFB">Regulations · Subsidies</text>
+
+    <rect x="46" y="488" width="168" height="54" rx="6" fill="#3672B5"/>
+    <text x="130" y="510" text-anchor="middle" font-size="11" fill="#E3F2FD">🗺 Geospatial</text>
+    <text x="130" y="528" text-anchor="middle" font-size="9" fill="#BBDEFB">Maps · Boundaries · Terrain</text>
+  </g>
+
+  <!-- Arrows: Data Sources → Middle column -->
+  <line x1="230" y1="320" x2="260" y2="320" stroke="#4A90D9" stroke-width="2" marker-end="url(#arrowBlue)"/>
+  <defs>
+    <marker id="arrowBlue" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#4A90D9"/>
+    </marker>
+    <marker id="arrowAmber" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#E9A825"/>
+    </marker>
+    <marker id="arrowCoral" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#E76F51"/>
+    </marker>
+  </defs>
+
+  <!-- ═══════════════════════════════════════ -->
+  <!-- MIDDLE COLUMN                          -->
+  <!-- ═══════════════════════════════════════ -->
+
+  <!-- LAYER 1 (bottom): Unified Data Platform -->
+  <g filter="url(#s)">
+    <rect x="262" y="330" width="500" height="250" rx="10" fill="#264653"/>
+    <text x="512" y="358" text-anchor="middle" font-size="13" font-weight="700" fill="#A8DADC" letter-spacing="0.8">UNIFIED DATA PLATFORM</text>
+
+    <!-- Data Agent (full width, top) -->
+    <rect x="282" y="374" width="463" height="42" rx="6" fill="#1D3557"/>
+    <text x="512" y="400" text-anchor="middle" font-size="12" fill="#A8DADC">Data Agent</text>
+
+    <!-- Row: Real-time Data Feed, Data Pipeline, Data Analytics -->
+    <rect x="282" y="424" width="150" height="42" rx="6" fill="#1D3557"/>
+    <text x="357" y="450" text-anchor="middle" font-size="11" fill="#A8DADC">Real-time Data Feed</text>
+
+    <rect x="440" y="424" width="150" height="42" rx="6" fill="#1D3557"/>
+    <text x="515" y="450" text-anchor="middle" font-size="11" fill="#A8DADC">Data Pipeline</text>
+
+    <rect x="598" y="424" width="147" height="42" rx="6" fill="#1D3557"/>
+    <text x="671" y="450" text-anchor="middle" font-size="11" fill="#A8DADC">Analytics &amp; ML</text>
+
+    <!-- OneLake -->
+    <rect x="282" y="474" width="463" height="42" rx="6" fill="#1D3557"/>
+    <text x="512" y="492" text-anchor="middle" font-size="12" fill="#A8DADC">OneLake</text>
+    <text x="512" y="506" text-anchor="middle" font-size="9" fill="#7FBBCC">Medallion Architecture</text>
+
+    <!-- Governance bar -->
+    <rect x="282" y="524" width="463" height="34" rx="6" fill="#1B4332" stroke="#52B78840" stroke-width="1"/>
+    <text x="512" y="546" text-anchor="middle" font-size="10" fill="#B7E4C7">Data Mesh · Federation Governance · Regional Residency</text>
+  </g>
+
+  <!-- LAYER 2 (top): Multi-Agent Platform -->
+  <g filter="url(#s)">
+    <rect x="262" y="60" width="500" height="258" rx="10" fill="#F4A261"/>
+    <text x="512" y="88" text-anchor="middle" font-size="13" font-weight="700" fill="#4A2800" letter-spacing="0.8">MULTI-AGENT PLATFORM</text>
+    <text x="512" y="104" text-anchor="middle" font-size="9" fill="#6B3A00">Foundry — Observability · Evaluation · Lifecycle</text>
+
+    <!-- Orchestrator (centered, top) -->
+    <rect x="402" y="114" width="220" height="36" rx="6" fill="#E9C46A" stroke="#C4A035" stroke-width="1"/>
+    <text x="512" y="137" text-anchor="middle" font-size="12" font-weight="600" fill="#4A2800">Orchestrator Agent</text>
+
+    <!-- All agents + A2A Registry in one row under Orchestrator -->
+    <rect x="282" y="160" width="92" height="44" rx="6" fill="#FDEBD0" stroke="#C4A035" stroke-width="1"/>
+    <text x="328" y="177" text-anchor="middle" font-size="8.5" fill="#4A2800">Climate Risk &amp;</text>
+    <text x="328" y="190" text-anchor="middle" font-size="8.5" fill="#4A2800">Early Advisory</text>
+
+    <rect x="380" y="160" width="92" height="44" rx="6" fill="#FDEBD0" stroke="#C4A035" stroke-width="1"/>
+    <text x="426" y="177" text-anchor="middle" font-size="8.5" fill="#4A2800">Market</text>
+    <text x="426" y="190" text-anchor="middle" font-size="8.5" fill="#4A2800">Intelligence</text>
+
+    <rect x="478" y="160" width="92" height="44" rx="6" fill="#FDEBD0" stroke="#C4A035" stroke-width="1"/>
+    <text x="524" y="177" text-anchor="middle" font-size="8.5" fill="#4A2800">Seller–Buyer</text>
+    <text x="524" y="190" text-anchor="middle" font-size="8.5" fill="#4A2800">Matching</text>
+
+    <rect x="576" y="160" width="92" height="44" rx="6" fill="#FDEBD0" stroke="#C4A035" stroke-width="1"/>
+    <text x="622" y="177" text-anchor="middle" font-size="8.5" fill="#4A2800">Financial</text>
+    <text x="622" y="190" text-anchor="middle" font-size="8.5" fill="#4A2800">Access</text>
+
+    <rect x="674" y="160" width="72" height="44" rx="6" fill="#FDEBD0" stroke="#C4A035" stroke-width="1" stroke-dasharray="4 2"/>
+    <text x="710" y="177" text-anchor="middle" font-size="8.5" fill="#4A2800">A2A Registry</text>
+    <text x="710" y="190" text-anchor="middle" font-size="7.5" fill="#6B3A00">+ new agents</text>
+
+    <!-- Agent Context & Knowledge -->
+    <rect x="282" y="220" width="461" height="86" rx="8" fill="#8B6914" opacity="0.92"/>
+    <text x="512" y="244" text-anchor="middle" font-size="11" font-weight="600" fill="#FFF8E1">Agent Context &amp; Knowledge</text>
+
+    <rect x="298" y="256" width="135" height="36" rx="5" fill="#A67C00"/>
+    <text x="365" y="279" text-anchor="middle" font-size="10" fill="#FFF8E1">Farmer Profiles</text>
+
+    <rect x="445" y="256" width="135" height="36" rx="5" fill="#A67C00"/>
+    <text x="512" y="279" text-anchor="middle" font-size="10" fill="#FFF8E1">Agronomy Playbooks</text>
+
+    <rect x="592" y="256" width="135" height="36" rx="5" fill="#A67C00"/>
+    <text x="659" y="279" text-anchor="middle" font-size="10" fill="#FFF8E1">Domain Ontology</text>
+  </g>
+
+  <!-- Arrow: Data Platform ↑ Agents -->
+  <line x1="512" y1="330" x2="512" y2="318" stroke="#264653" stroke-width="2" marker-end="url(#arrowUp)"/>
+  <defs>
+    <marker id="arrowUp" markerWidth="8" markerHeight="6" refX="4" refY="6" orient="auto">
+      <polygon points="0 6, 4 0, 8 6" fill="#264653"/>
+    </marker>
+  </defs>
+
+  <!-- ═══════════════════════════════════════ -->
+  <!-- RIGHT COLUMN: DELIVERY CHANNELS        -->
+  <!-- ═══════════════════════════════════════ -->
+
+  <!-- Arrows: Middle → Right -->
+  <line x1="762" y1="200" x2="792" y2="200" stroke="#E76F51" stroke-width="2" marker-end="url(#arrowCoral)"/>
+
+  <g filter="url(#s)">
+    <rect x="794" y="60" width="276" height="520" rx="10" fill="#E76F51"/>
+    <text x="932" y="88" text-anchor="middle" font-size="12" font-weight="700" fill="#fff" letter-spacing="0.8">DELIVERY CHANNELS</text>
+
+    <!-- Group 1: Mobile + SMS + Voice → Farmer, Exporter/Buyer -->
+    <rect x="810" y="104" width="244" height="188" rx="8" fill="#C75B3F"/>
+    <text x="932" y="126" text-anchor="middle" font-size="10" font-weight="600" fill="#FFE0B2">FIELD CHANNELS</text>
+
+    <rect x="826" y="138" width="100" height="34" rx="6" fill="#B5503A"/>
+    <text x="876" y="160" text-anchor="middle" font-size="11" fill="#fff">📱 Mobile</text>
+
+    <rect x="938" y="138" width="100" height="34" rx="6" fill="#B5503A"/>
+    <text x="988" y="160" text-anchor="middle" font-size="11" fill="#fff">💬 SMS</text>
+
+    <rect x="826" y="182" width="212" height="34" rx="6" fill="#B5503A"/>
+    <text x="932" y="204" text-anchor="middle" font-size="11" fill="#fff">🎙 Voice</text>
+
+    <line x1="860" y1="226" x2="1004" y2="226" stroke="#FFE0B240" stroke-width="0.8"/>
+    <text x="932" y="246" text-anchor="middle" font-size="10" fill="#FFE0B2" font-style="italic">Multilingual · Local language</text>
+
+    <rect x="826" y="258" width="100" height="26" rx="12" fill="#795548"/>
+    <text x="876" y="276" text-anchor="middle" font-size="10" fill="#fff">🧑‍🌾 Farmer</text>
+
+    <rect x="938" y="258" width="100" height="26" rx="12" fill="#795548"/>
+    <text x="988" y="276" text-anchor="middle" font-size="10" fill="#fff">📦 Buyer</text>
+
+    <!-- Group 2: Dashboard → Policy Maker, Cooperative -->
+    <rect x="810" y="304" width="244" height="118" rx="8" fill="#C75B3F"/>
+    <text x="932" y="326" text-anchor="middle" font-size="10" font-weight="600" fill="#FFE0B2">ANALYTICS</text>
+
+    <rect x="826" y="338" width="212" height="34" rx="6" fill="#B5503A"/>
+    <text x="932" y="360" text-anchor="middle" font-size="11" fill="#fff">📊 Dashboard</text>
+
+    <rect x="826" y="384" width="100" height="26" rx="12" fill="#795548"/>
+    <text x="876" y="402" text-anchor="middle" font-size="10" fill="#fff">🏛 Policy</text>
+
+    <rect x="938" y="384" width="100" height="26" rx="12" fill="#795548"/>
+    <text x="988" y="402" text-anchor="middle" font-size="10" fill="#fff">🤝 Co-op</text>
+
+    <!-- Group 3: Website Portal → Operation Team -->
+    <rect x="810" y="434" width="244" height="104" rx="8" fill="#C75B3F"/>
+    <text x="932" y="456" text-anchor="middle" font-size="10" font-weight="600" fill="#FFE0B2">MANAGEMENT</text>
+
+    <rect x="826" y="468" width="212" height="34" rx="6" fill="#B5503A"/>
+    <text x="932" y="490" text-anchor="middle" font-size="11" fill="#fff">🌐 Web Portal</text>
+
+    <rect x="862" y="514" width="140" height="26" rx="12" fill="#795548"/>
+    <text x="932" y="532" text-anchor="middle" font-size="10" fill="#fff">⚙️ Operations</text>
+  </g>
+
+  <!-- FULL-WIDTH ROW: Infrastructure Bar -->
+  <g filter="url(#s)">
+    <rect x="30" y="592" width="1040" height="48" rx="10" fill="#37474F" opacity="0.94"/>
+    <text x="550" y="612" text-anchor="middle" font-size="11" font-weight="700" fill="#B0BEC5" letter-spacing="0.8">PLATFORM &amp; OPERATIONS</text>
+
+    <rect x="50" y="620" width="310" height="0" rx="0" fill="none"/>
+    <text x="195" y="632" text-anchor="middle" font-size="10" fill="#CFD8DC">🌍 Stamp Deployment per Region</text>
+
+    <text x="390" y="632" text-anchor="middle" font-size="10" fill="#78909C">│</text>
+
+    <text x="550" y="632" text-anchor="middle" font-size="10" fill="#CFD8DC">🔒 Security &amp; RBAC</text>
+
+    <text x="710" y="632" text-anchor="middle" font-size="10" fill="#78909C">│</text>
+
+    <text x="870" y="632" text-anchor="middle" font-size="10" fill="#CFD8DC">📊 Logging &amp; Monitoring</text>
+  </g>
+
+  <!-- Footer -->
+  <text x="1080" y="658" text-anchor="end" font-size="7.5" fill="#aaa">v3 — 3-column layout</text>
+</svg>

@@ -3,7 +3,6 @@
 The system is designed to reach farmers who are typically excluded from digital platforms.
 
 Inclusion principles include:
-- No dependency on smartphones or continuous internet access
 - Voice‑first and multilingual interaction models
 - Shared village infrastructure such as noticeboards, kiosks, and cooperative dashboards
 - Simple, explainable outputs suitable for low digital literacy environments

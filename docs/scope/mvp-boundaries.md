@@ -1,20 +1,16 @@
 # MVP Boundaries
 
-Phase 1 is explicitly scoped to validate human impact and business value with minimal risk.
+MVP for AMA submission is explicitly scoped to validate human impact and business value with minimal vaiable product to test the approach and adoption.
 
 Included in MVP:
-- Informational insights only
-- Climate risk alerts and advisories
-- Agronomic and market guidance
-- Village‑level aggregation and coordination signals
-- Human‑in‑the‑loop review before delivery
-- Read‑only access for exporters and traders
+- Informational insights only and simulated data for rice crop.
+- Climate risk alerts and advisories for Rice crop.
+- Market guidance, buyer and seller matching for Rice market.
+- Follow architecture principles to build foundation: Extensible agent runtime, modular aprpoach.
+- Simulated data with standardized data structure for real data integration in the future.
+- Preonboarded farmer prifiles, buyer profile, and primary users.
+- CI/CD pipeline, automated stamp deployment. 
+- Role Based access control to access the service.
+- Voice authentication and voice first approach for farmer, the primary persona
 
-Explicitly excluded from MVP:
-- Automated financial execution
-- Payments, payouts, or settlements
-- Insurance underwriting or claim processing
-- Credit approval or disbursement
-- Autonomous decision‑making without human oversight
-
-The MVP focuses on learning, trust‑building, and validation. Phase 2 may introduce financial execution and autonomous orchestration based on demonstrated impact and governance readiness.
+The MVP focuses on learning, build standard data structure, improve inclusiveness, trust‑building, and validation. 
