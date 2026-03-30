@@ -8,13 +8,14 @@ Each agent:
 - Communicates through stable data contracts and Agent A2A protocol 
 
 Platform choice:
-- Microosft technology irst approach.
+- Microosft technology first approach.
 - Azure as primary cloud platform
 - Azure API Management for AI gateway
 - Microsoft Agent Framework for agent implementation and agentic workflow implementation
 - Microsoft Foundry as hosting environment, agent life cycle management, evaluation, and obserbility if applicable.
 - Microsoft Fabric as unified data platform, semantic models, analytics and ontology.
 - Microsoft Entra ID as identity and agent identity security
+- Microsoft AI services for voice, speech, vision and LLM models.
 
 
 
