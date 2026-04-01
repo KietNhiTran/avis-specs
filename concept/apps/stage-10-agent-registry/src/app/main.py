@@ -12,6 +12,7 @@ from fastapi import FastAPI
 from app.config import get_settings
 from app.identity import get_credential
 from app.repository import AgentRegistryRepository
+from app.routes import a2a as a2a_routes
 from app.routes import agents as agents_routes
 from app.routes import health as health_routes
 from app.telemetry import configure_telemetry
@@ -47,14 +48,17 @@ def create_app() -> FastAPI:
     # Wire up dependency overrides for both route modules
     agents_routes.get_repository = lambda: repository  # type: ignore[assignment]
     health_routes.get_repository = lambda: repository  # type: ignore[assignment]
+    a2a_routes.get_repository = lambda: repository  # type: ignore[assignment]
 
     # Override the Depends callables used by the routers
     app.dependency_overrides[agents_routes.get_repository] = lambda: repository
     app.dependency_overrides[health_routes.get_repository] = lambda: repository
+    app.dependency_overrides[a2a_routes.get_repository] = lambda: repository
 
     # Include routers
     app.include_router(agents_routes.router)
     app.include_router(health_routes.router)
+    app.include_router(a2a_routes.router)
 
     logger.info(
         "Agent Registry started (env=%s, cosmos=%s, db=%s, container=%s)",
