@@ -1,0 +1,48 @@
+project:
+  id: 8b1d6867-cc60-4ba0-ab04-67ccc102d987
+  name: avis-prototype
+  location: australiaeast
+  environment: dev
+  created: '2026-03-30T22:42:45.293880+00:00'
+  iac_tool: bicep
+naming:
+  strategy: microsoft-alz
+  org: ''
+  env: dev
+  zone_id: zd
+ai:
+  provider: copilot
+  model: claude-opus-4.6
+agents:
+  custom_dir: .prototype/agents/
+  custom: {}
+  overrides: {}
+deploy:
+  track_changes: true
+  subscription: ''
+  resource_group: ''
+  tenant: ''
+  service_principal: ''
+  generated_secrets: ''
+backlog:
+  provider: github
+  org: ''
+  project: ''
+  token: ''
+mcp:
+  servers: ''
+  custom_dir: .prototype/mcp/
+stages:
+  init:
+    completed: true
+    timestamp: '2026-03-30T22:42:45.302113+00:00'
+  design:
+    completed: true
+    timestamp: '2026-03-31T12:16:01.577083+00:00'
+    iterations: 4
+  build:
+    completed: true
+    timestamp: '2026-04-01T05:23:25.396637+00:00'
+  deploy:
+    completed: false
+    timestamp: null
