@@ -515,24 +515,13 @@ deployment_stages:
     computed_name: avis-ops-dashboard
     resource_type: Microsoft.Graph/applications
     sku: ''
-  status: pending
-  files: []
+  status: accepted
+  files:
+  - concept\infra\bicep\stage-19-entra-config\setup-github-oidc.sh
+  - concept\infra\bicep\stage-19-entra-config\setup-entra.sh
   deploy_mode: manual
-  manual_instructions: '1. In Microsoft Entra ID (main tenant), register application ''avis-ops-dashboard''.
-
-    2. Configure redirect URIs: https://zd-ca-dashboard-dev-ase.<cae-default-domain>/auth/callback and http://localhost:3000/auth/callback.
-
-    3. Create security group ''avis-ops-team'' and add operations team members.
-
-    4. Create security group ''avis-developers'' and add the developer.
-
-    5. Assign ''Reader'' role on zd-rg-avis-dev-ase to ''avis-ops-team'' group.
-
-    6. Store the dashboard app client ID in Key Vault zd-kv-avis-dev-ase as secret ''ops-dashboard-client-id''.
-
-    7. Store the Entra tenant ID in Key Vault as secret ''entra-tenant-id''.
-
-    8. For GitHub Actions OIDC: register application ''avis-github-deploy'' with federated credential for the repository.'
+  manual_instructions: 'Run 19a now: GITHUB_REPO=<owner/repo> bash concept/infra/bicep/stage-19-entra-config/setup-github-oidc.sh
+    — Run 19b after infra deploy: bash concept/infra/bicep/stage-19-entra-config/setup-entra.sh'
   id: entra-id-app-registrations
 - stage: 20
   name: CI/CD Pipeline
@@ -543,8 +532,18 @@ deployment_stages:
     computed_name: avis-deploy.yml
     resource_type: GitHub Actions
     sku: ''
-  status: pending
-  files: []
+  status: accepted
+  files:
+  - .github\workflows\ci.yml
+  - .github\workflows\deploy-infra.yml
+  - .github\workflows\deploy-apps.yml
+  - concept\cicd\README.md
+  - concept\apps\stage-10-agent-registry\Dockerfile
+  - concept\apps\stage-11-climate-agent\Dockerfile
+  - concept\apps\stage-12-market-agent\Dockerfile
+  - concept\apps\stage-14-voice-gateway\Dockerfile
+  - concept\apps\stage-15-dashboard\Dockerfile
+  - concept\apps\stage-16-data-generator\Dockerfile
   deploy_mode: auto
   manual_instructions: null
   id: ci-cd-pipeline

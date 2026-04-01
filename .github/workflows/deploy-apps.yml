@@ -1,0 +1,258 @@
+# ---------------------------------------------------------------------------
+# Deploy Apps — Build container images and deploy to Container Apps
+#
+# Triggers on push to main when app files change, or via manual dispatch.
+# Uses ACR Tasks (az acr build) — builds happen on Azure, no local Docker needed.
+#
+# Required secrets:
+#   AZURE_CLIENT_ID        — avis-github-deploy app registration client ID
+#   AZURE_TENANT_ID        — Entra tenant ID
+#   AZURE_SUBSCRIPTION_ID  — Target subscription
+# ---------------------------------------------------------------------------
+name: Deploy Apps
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "concept/apps/**"
+  workflow_dispatch:
+    inputs:
+      app:
+        description: "App to deploy (leave empty for all changed)"
+        required: false
+        type: choice
+        options:
+          - ""
+          - agent-registry
+          - climate-agent
+          - market-agent
+          - voice-gateway
+          - dashboard
+          - data-generator
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: deploy-apps-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  RESOURCE_GROUP: zd-rg-avis-dev-ase
+  ACR_NAME: zdacravisdevase
+  CAE_NAME: zd-cae-agents-dev-ase
+  LOCATION: australiaeast
+  IDENTITY_NAME: zd-id-avis-dev-ase
+
+jobs:
+  # -------------------------------------------------------------------
+  # Detect which apps changed and build the deploy matrix
+  # -------------------------------------------------------------------
+  detect-changes:
+    name: Detect changes
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.build-matrix.outputs.matrix }}
+      has_changes: ${{ steps.build-matrix.outputs.has_changes }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - id: build-matrix
+        run: |
+          # Full app catalog — maps short name → stage dir, image, container app
+          declare -A APP_DIR APP_IMAGE APP_CA
+          APP_DIR[agent-registry]="concept/apps/stage-10-agent-registry"
+          APP_DIR[climate-agent]="concept/apps/stage-11-climate-agent"
+          APP_DIR[market-agent]="concept/apps/stage-12-market-agent"
+          APP_DIR[voice-gateway]="concept/apps/stage-14-voice-gateway"
+          APP_DIR[dashboard]="concept/apps/stage-15-dashboard"
+          APP_DIR[data-generator]="concept/apps/stage-16-data-generator"
+
+          APP_IMAGE[agent-registry]="avis/agent-registry"
+          APP_IMAGE[climate-agent]="avis/climate-agent"
+          APP_IMAGE[market-agent]="avis/market-agent"
+          APP_IMAGE[voice-gateway]="avis/voice-gateway"
+          APP_IMAGE[dashboard]="avis/dashboard"
+          APP_IMAGE[data-generator]="avis/data-generator"
+
+          APP_CA[agent-registry]="zd-ca-registry-dev-ase"
+          APP_CA[climate-agent]="zd-ca-climate-dev-ase"
+          APP_CA[market-agent]="zd-ca-market-dev-ase"
+          APP_CA[voice-gateway]="zd-ca-voicegw-dev-ase"
+          APP_CA[dashboard]="zd-ca-dashboard-dev-ase"
+          APP_CA[data-generator]="zd-ca-datagen-dev-ase"
+
+          ALL_APPS="agent-registry climate-agent market-agent voice-gateway dashboard data-generator"
+
+          # Determine which apps to deploy
+          DEPLOY_APPS=""
+
+          if [ -n "${{ inputs.app }}" ]; then
+            DEPLOY_APPS="${{ inputs.app }}"
+          else
+            # Auto-detect from git diff
+            CHANGED_DIRS=$(git diff --name-only HEAD~1 HEAD -- concept/apps/ 2>/dev/null | \
+              grep -oP 'concept/apps/\K[^/]+' | sort -u)
+
+            for DIR in $CHANGED_DIRS; do
+              case "$DIR" in
+                stage-10-agent-registry) DEPLOY_APPS="$DEPLOY_APPS agent-registry" ;;
+                stage-11-climate-agent)  DEPLOY_APPS="$DEPLOY_APPS climate-agent" ;;
+                stage-12-market-agent)   DEPLOY_APPS="$DEPLOY_APPS market-agent" ;;
+                stage-14-voice-gateway)  DEPLOY_APPS="$DEPLOY_APPS voice-gateway" ;;
+                stage-15-dashboard)      DEPLOY_APPS="$DEPLOY_APPS dashboard" ;;
+                stage-16-data-generator) DEPLOY_APPS="$DEPLOY_APPS data-generator" ;;
+              esac
+            done
+          fi
+
+          # Build JSON matrix
+          MATRIX="[]"
+          for APP in $DEPLOY_APPS; do
+            MATRIX=$(echo "$MATRIX" | jq -c \
+              --arg name "$APP" \
+              --arg dir "${APP_DIR[$APP]}" \
+              --arg image "${APP_IMAGE[$APP]}" \
+              --arg ca "${APP_CA[$APP]}" \
+              '. += [{"name": $name, "dir": $dir, "image": $image, "container_app": $ca}]')
+          done
+
+          if [ "$MATRIX" = "[]" ]; then
+            echo "has_changes=false" >> "$GITHUB_OUTPUT"
+            echo "matrix={\"include\":[]}" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_changes=true" >> "$GITHUB_OUTPUT"
+            echo "matrix={\"include\":${MATRIX}}" >> "$GITHUB_OUTPUT"
+          fi
+
+  # -------------------------------------------------------------------
+  # Build & deploy each changed app
+  # -------------------------------------------------------------------
+  deploy:
+    name: "Deploy ${{ matrix.name }}"
+    needs: detect-changes
+    if: needs.detect-changes.outputs.has_changes == 'true'
+    runs-on: ubuntu-latest
+    environment: dev
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.detect-changes.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Azure Login (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      # ---------------------------------------------------------------
+      # Build & push image via ACR Tasks (build happens on Azure)
+      # ---------------------------------------------------------------
+      - name: Build & push image
+        run: |
+          IMAGE_TAG="${{ github.sha }}"
+          IMAGE_REF="${{ matrix.image }}:${IMAGE_TAG}"
+          IMAGE_LATEST="${{ matrix.image }}:latest"
+
+          echo "::group::Building ${IMAGE_REF}"
+          az acr build \
+            --registry "${{ env.ACR_NAME }}" \
+            --image "${IMAGE_REF}" \
+            --image "${IMAGE_LATEST}" \
+            --file "${{ matrix.dir }}/Dockerfile" \
+            "${{ matrix.dir }}"
+          echo "::endgroup::"
+
+      # ---------------------------------------------------------------
+      # Resolve managed identity resource ID
+      # ---------------------------------------------------------------
+      - name: Resolve identity
+        id: identity
+        run: |
+          IDENTITY_ID=$(az identity show \
+            --resource-group "${{ env.RESOURCE_GROUP }}" \
+            --name "${{ env.IDENTITY_NAME }}" \
+            --query id -o tsv)
+          IDENTITY_CLIENT=$(az identity show \
+            --resource-group "${{ env.RESOURCE_GROUP }}" \
+            --name "${{ env.IDENTITY_NAME }}" \
+            --query clientId -o tsv)
+          echo "resource_id=${IDENTITY_ID}" >> "$GITHUB_OUTPUT"
+          echo "client_id=${IDENTITY_CLIENT}" >> "$GITHUB_OUTPUT"
+
+      # ---------------------------------------------------------------
+      # Deploy / update Container App
+      # ---------------------------------------------------------------
+      - name: Deploy to Container Apps
+        run: |
+          IMAGE_TAG="${{ github.sha }}"
+          IMAGE_REF="${{ env.ACR_NAME }}.azurecr.io/${{ matrix.image }}:${IMAGE_TAG}"
+          CA_NAME="${{ matrix.container_app }}"
+
+          # Check if Container App already exists
+          EXISTS=$(az containerapp show \
+            --name "${CA_NAME}" \
+            --resource-group "${{ env.RESOURCE_GROUP }}" \
+            --query "name" -o tsv 2>/dev/null || echo "")
+
+          if [ -n "$EXISTS" ]; then
+            echo "Updating existing Container App: ${CA_NAME}"
+            az containerapp update \
+              --name "${CA_NAME}" \
+              --resource-group "${{ env.RESOURCE_GROUP }}" \
+              --image "${IMAGE_REF}"
+          else
+            echo "Creating Container App: ${CA_NAME}"
+            az containerapp create \
+              --name "${CA_NAME}" \
+              --resource-group "${{ env.RESOURCE_GROUP }}" \
+              --environment "${{ env.CAE_NAME }}" \
+              --image "${IMAGE_REF}" \
+              --registry-server "${{ env.ACR_NAME }}.azurecr.io" \
+              --registry-identity "${{ steps.identity.outputs.resource_id }}" \
+              --user-assigned "${{ steps.identity.outputs.resource_id }}" \
+              --target-port 8080 \
+              --ingress internal \
+              --min-replicas 0 \
+              --max-replicas 1 \
+              --env-vars \
+                AZURE_CLIENT_ID="${{ steps.identity.outputs.client_id }}" \
+              --tags \
+                environment=dev \
+                project=avis-prototype \
+                stage=apps \
+                managed-by=github-actions
+          fi
+
+      # ---------------------------------------------------------------
+      # Verify deployment health
+      # ---------------------------------------------------------------
+      - name: Verify deployment
+        run: |
+          CA_NAME="${{ matrix.container_app }}"
+          echo "::group::Checking ${CA_NAME} status"
+
+          RUNNING=$(az containerapp show \
+            --name "${CA_NAME}" \
+            --resource-group "${{ env.RESOURCE_GROUP }}" \
+            --query "properties.runningStatus" -o tsv 2>/dev/null || echo "Unknown")
+
+          PROVISIONING=$(az containerapp show \
+            --name "${CA_NAME}" \
+            --resource-group "${{ env.RESOURCE_GROUP }}" \
+            --query "properties.provisioningState" -o tsv 2>/dev/null || echo "Unknown")
+
+          echo "Provisioning: ${PROVISIONING}"
+          echo "Running: ${RUNNING}"
+
+          if [ "$PROVISIONING" != "Succeeded" ]; then
+            echo "::warning::Container App ${CA_NAME} provisioning state: ${PROVISIONING}"
+          fi
+
+          echo "::endgroup::"

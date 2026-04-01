@@ -1,0 +1,187 @@
+# ---------------------------------------------------------------------------
+# CI — Pull Request Validation
+#
+# Runs on every PR targeting main when concept/ files change.
+# Jobs: lint, test (per app), Bicep validate, Docker build (per app).
+# ---------------------------------------------------------------------------
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "concept/**"
+      - ".github/workflows/ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  # -------------------------------------------------------------------
+  # Change detection — drives downstream matrix jobs
+  # -------------------------------------------------------------------
+  changes:
+    name: Detect changes
+    runs-on: ubuntu-latest
+    outputs:
+      apps: ${{ steps.filter.outputs.apps }}
+      infra: ${{ steps.filter.outputs.infra }}
+      stage-10: ${{ steps.filter.outputs.stage-10 }}
+      stage-11: ${{ steps.filter.outputs.stage-11 }}
+      stage-12: ${{ steps.filter.outputs.stage-12 }}
+      stage-14: ${{ steps.filter.outputs.stage-14 }}
+      stage-15: ${{ steps.filter.outputs.stage-15 }}
+      stage-16: ${{ steps.filter.outputs.stage-16 }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            apps:
+              - "concept/apps/**"
+            infra:
+              - "concept/infra/bicep/**"
+            stage-10:
+              - "concept/apps/stage-10-agent-registry/**"
+            stage-11:
+              - "concept/apps/stage-11-climate-agent/**"
+            stage-12:
+              - "concept/apps/stage-12-market-agent/**"
+            stage-14:
+              - "concept/apps/stage-14-voice-gateway/**"
+            stage-15:
+              - "concept/apps/stage-15-dashboard/**"
+            stage-16:
+              - "concept/apps/stage-16-data-generator/**"
+
+  # -------------------------------------------------------------------
+  # Lint — ruff across all Python code
+  # -------------------------------------------------------------------
+  lint:
+    name: Lint
+    needs: changes
+    if: needs.changes.outputs.apps == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install ruff
+      - run: ruff check concept/apps/ concept/db/
+
+  # -------------------------------------------------------------------
+  # Test — per-app pytest (skips if no tests/ directory)
+  # -------------------------------------------------------------------
+  test:
+    name: "Test ${{ matrix.app.name }}"
+    needs: changes
+    if: needs.changes.outputs.apps == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app:
+          - name: agent-registry
+            path: concept/apps/stage-10-agent-registry
+            flag: stage-10
+          - name: climate-agent
+            path: concept/apps/stage-11-climate-agent
+            flag: stage-11
+          - name: market-agent
+            path: concept/apps/stage-12-market-agent
+            flag: stage-12
+          - name: voice-gateway
+            path: concept/apps/stage-14-voice-gateway
+            flag: stage-14
+          - name: dashboard
+            path: concept/apps/stage-15-dashboard
+            flag: stage-15
+          - name: data-generator
+            path: concept/apps/stage-16-data-generator
+            flag: stage-16
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: |
+          pip install -r ${{ matrix.app.path }}/requirements.txt
+          pip install pytest pytest-asyncio httpx
+      - name: Run tests
+        run: |
+          if [ -d "${{ matrix.app.path }}/tests" ]; then
+            pytest "${{ matrix.app.path }}/tests/" -v --tb=short
+          else
+            echo "::notice::No tests/ directory for ${{ matrix.app.name }} — skipping"
+          fi
+
+  # -------------------------------------------------------------------
+  # Bicep validate — build each stage's main.bicep
+  # -------------------------------------------------------------------
+  bicep-validate:
+    name: "Validate Bicep"
+    needs: changes
+    if: needs.changes.outputs.infra == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        stage:
+          - stage-1-foundation
+          - stage-2-data-storage
+          - stage-3-ai-platform
+          - stage-4-container-registry
+          - stage-6-container-environment
+          - stage-7-secrets-config
+          - stage-17-apim-config
+          - stage-18-b2c-config
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate ${{ matrix.stage }}
+        run: az bicep build --file "concept/infra/bicep/${{ matrix.stage }}/main.bicep"
+
+  # -------------------------------------------------------------------
+  # Docker build — verify each Dockerfile builds (no push)
+  # -------------------------------------------------------------------
+  docker-build:
+    name: "Docker ${{ matrix.app.name }}"
+    needs: changes
+    if: needs.changes.outputs.apps == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app:
+          - name: agent-registry
+            path: concept/apps/stage-10-agent-registry
+            flag: stage-10
+          - name: climate-agent
+            path: concept/apps/stage-11-climate-agent
+            flag: stage-11
+          - name: market-agent
+            path: concept/apps/stage-12-market-agent
+            flag: stage-12
+          - name: voice-gateway
+            path: concept/apps/stage-14-voice-gateway
+            flag: stage-14
+          - name: dashboard
+            path: concept/apps/stage-15-dashboard
+            flag: stage-15
+          - name: data-generator
+            path: concept/apps/stage-16-data-generator
+            flag: stage-16
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: |
+          docker build \
+            -t "avis/${{ matrix.app.name }}:ci-${{ github.sha }}" \
+            "${{ matrix.app.path }}"
