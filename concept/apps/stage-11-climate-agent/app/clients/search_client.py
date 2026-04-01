@@ -4,7 +4,6 @@ import logging
 from functools import lru_cache
 
 from azure.search.documents import SearchClient
-from azure.search.documents.models import VectorizableTextQuery
 
 from app.config import get_settings
 from app.identity import get_credential

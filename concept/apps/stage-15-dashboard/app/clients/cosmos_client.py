@@ -1,11 +1,10 @@
 """Cosmos DB client for read-only dashboard queries and alert review updates."""
 
 import logging
-import time
 from functools import lru_cache
 from typing import Any
 
-from azure.cosmos import CosmosClient, PartitionKey
+from azure.cosmos import CosmosClient
 from azure.cosmos.exceptions import CosmosHttpResponseError, CosmosResourceNotFoundError
 from azure.identity import CredentialUnavailableError
 

@@ -147,4 +147,8 @@ def _empty_response(request: VoiceRequest, fallback_text: str) -> VoiceResponse:
     audio = _synthesize(fallback_text)
     return VoiceResponse(
         session_id=request.session_id,
-        farmer_id=request.farmer_id
+        transcribed_text="",
+        response_text=fallback_text,
+        audio_base64=audio,
+        success=False,
+    )

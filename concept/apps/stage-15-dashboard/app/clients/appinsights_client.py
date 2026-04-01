@@ -5,7 +5,7 @@ import logging
 from functools import lru_cache
 from datetime import timedelta
 
-from azure.monitor.query import LogsQueryClient, LogsQueryStatus, MetricsQueryClient
+from azure.monitor.query import LogsQueryClient, LogsQueryStatus
 from azure.core.exceptions import HttpResponseError, ClientAuthenticationError
 
 from app.identity import get_credential

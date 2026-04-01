@@ -1,6 +1,5 @@
 """Configuration management for the AVIS Data Generator."""
 
-import os
 from functools import lru_cache
 
 from pydantic_settings import BaseSettings

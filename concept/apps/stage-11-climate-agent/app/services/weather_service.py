@@ -2,7 +2,6 @@
 
 import logging
 from datetime import datetime, timedelta, timezone
-from typing import Any
 
 from app.clients.cosmos_client import query_items, read_item
 from app.config import get_settings

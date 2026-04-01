@@ -9,7 +9,6 @@ from functools import lru_cache
 
 from azure.keyvault.secrets import SecretClient
 
-from src.app.config import get_settings
 from src.app.identity import get_credential
 
 logger = logging.getLogger(__name__)
@@ -18,8 +17,7 @@ logger = logging.getLogger(__name__)
 @lru_cache()
 def _get_secret_client() -> SecretClient:
     """Create and cache the Key Vault SecretClient."""
-    settings = get_settings()
-    vault_url = f"https://zd-kv-avis-dev-ase.vault.azure.net/"
+    vault_url = "https://zd-kv-avis-dev-ase.vault.azure.net/"
     credential = get_credential()
     return SecretClient(vault_url=vault_url, credential=credential)
 

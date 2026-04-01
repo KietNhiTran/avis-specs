@@ -5,7 +5,6 @@ The AZURE_CLIENT_ID enables DefaultAzureCredential to select the
 user-assigned managed identity in Azure.
 """
 
-import os
 from functools import lru_cache
 
 from pydantic_settings import BaseSettings
