@@ -1,0 +1,2 @@
+### first attemp
+az prototype design --artifacts ./docs/ --context "Look into the mvp.md scope. design the system for mvp scope but allow the full business case to evole later without rearchitecturing and follow design principles"

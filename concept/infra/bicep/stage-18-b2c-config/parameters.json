@@ -1,0 +1,33 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "b2cTenantName": {
+      "value": "avisprototypeb2c"
+    },
+    "b2cDisplayName": {
+      "value": "AVIS Asia Buyer Authentication"
+    },
+    "b2cLocation": {
+      "value": "Asia Pacific"
+    },
+    "b2cCountryCode": {
+      "value": "SG"
+    },
+    "appResourceGroupName": {
+      "value": "zd-rg-avis-dev-ase"
+    },
+    "keyVaultName": {
+      "value": "zd-kv-avis-dev-ase"
+    },
+    "apimGatewayUrl": {
+      "value": "https://zd-apim-gateway-dev-ase.azure-api.net"
+    },
+    "environment": {
+      "value": "dev"
+    },
+    "project": {
+      "value": "avis-prototype"
+    }
+  }
+}

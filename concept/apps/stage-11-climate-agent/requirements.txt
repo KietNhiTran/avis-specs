@@ -1,0 +1,25 @@
+# Azure SDK
+azure-identity==1.19.0
+azure-cosmos==4.9.0
+azure-search-documents==11.6.0
+azure-keyvault-secrets==4.9.0
+azure-monitor-opentelemetry-exporter==1.0.0b31
+
+# Web framework
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+pydantic==2.10.3
+pydantic-settings==2.7.1
+
+# HTTP client
+httpx==0.28.1
+
+# OpenTelemetry
+opentelemetry-api==1.29.0
+opentelemetry-sdk==1.29.0
+opentelemetry-instrumentation-fastapi==0.50b0
+opentelemetry-instrumentation-httpx==0.50b0
+opentelemetry-instrumentation-logging==0.50b0
+
+# Utilities
+python-dateutil==2.9.0
