@@ -1,0 +1,132 @@
+# ---------------------------------------------------------------------------
+# Deploy Infrastructure — Bicep stages
+#
+# Triggers on push to main when infra files change, or via manual dispatch.
+# Uses OIDC (workload identity federation) for Azure auth — requires
+# stage-19 Entra app registration with federated credential.
+#
+# Required secrets:
+#   AZURE_CLIENT_ID        — avis-github-deploy app registration client ID
+#   AZURE_TENANT_ID        — Entra tenant ID
+#   AZURE_SUBSCRIPTION_ID  — Target subscription
+# ---------------------------------------------------------------------------
+name: Deploy Infrastructure
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "concept/infra/bicep/**"
+  workflow_dispatch:
+    inputs:
+      stage:
+        description: "Stage to deploy (leave empty for all changed)"
+        required: false
+        type: choice
+        options:
+          - ""
+          - stage-1-foundation
+          - stage-2-data-storage
+          - stage-3-ai-platform
+          - stage-4-container-registry
+          - stage-6-container-environment
+          - stage-7-secrets-config
+          - stage-17-apim-config
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: deploy-infra-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  RESOURCE_GROUP: zd-rg-avis-dev-ase
+  LOCATION: australiaeast
+
+jobs:
+  # -------------------------------------------------------------------
+  # Detect which infra stages changed
+  # -------------------------------------------------------------------
+  detect-changes:
+    name: Detect changes
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.build-matrix.outputs.matrix }}
+      has_changes: ${{ steps.build-matrix.outputs.has_changes }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - id: build-matrix
+        run: |
+          # Manual dispatch with a specific stage
+          if [ -n "${{ inputs.stage }}" ]; then
+            echo "matrix={\"stage\":[\"${{ inputs.stage }}\"]}" >> "$GITHUB_OUTPUT"
+            echo "has_changes=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # Auto-detect changed stages (ordered by stage number)
+          STAGES=$(git diff --name-only HEAD~1 HEAD -- concept/infra/bicep/ 2>/dev/null | \
+            grep -oP 'concept/infra/bicep/\K[^/]+' | sort -t'-' -k2 -n -u | \
+            jq -Rc . | jq -sc .)
+
+          if [ "$STAGES" = "[]" ] || [ -z "$STAGES" ]; then
+            echo "matrix={\"stage\":[]}" >> "$GITHUB_OUTPUT"
+            echo "has_changes=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "matrix={\"stage\":${STAGES}}" >> "$GITHUB_OUTPUT"
+            echo "has_changes=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  # -------------------------------------------------------------------
+  # Deploy each changed Bicep stage (sequentially)
+  # -------------------------------------------------------------------
+  deploy:
+    name: "Deploy ${{ matrix.stage }}"
+    needs: detect-changes
+    if: needs.detect-changes.outputs.has_changes == 'true'
+    runs-on: ubuntu-latest
+    environment: dev
+    strategy:
+      fail-fast: true
+      max-parallel: 1
+      matrix: ${{ fromJson(needs.detect-changes.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Azure Login (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Deploy Bicep
+        run: |
+          STAGE_DIR="concept/infra/bicep/${{ matrix.stage }}"
+          DEPLOY_NAME="${{ matrix.stage }}-$(date +%Y%m%d%H%M%S)"
+
+          echo "::group::Deploying ${STAGE_DIR}"
+
+          if [ -f "${STAGE_DIR}/main.bicepparam" ]; then
+            az deployment group create \
+              --resource-group "${{ env.RESOURCE_GROUP }}" \
+              --template-file "${STAGE_DIR}/main.bicep" \
+              --parameters "${STAGE_DIR}/main.bicepparam" \
+              --name "${DEPLOY_NAME}" \
+              --verbose
+          elif [ -f "${STAGE_DIR}/main.bicep" ]; then
+            az deployment group create \
+              --resource-group "${{ env.RESOURCE_GROUP }}" \
+              --template-file "${STAGE_DIR}/main.bicep" \
+              --name "${DEPLOY_NAME}" \
+              --verbose
+          else
+            echo "::warning::No main.bicep found in ${STAGE_DIR} — skipping"
+          fi
+
+          echo "::endgroup::"
