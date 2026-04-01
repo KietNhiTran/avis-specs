@@ -3,7 +3,7 @@
 import logging
 from datetime import datetime, timezone
 
-from app.clients.cosmos_client import query_items, read_item, patch_item
+from app.clients.cosmos_client import query_items, patch_item
 from app.models.alerts import AlertRecord, AlertsSummary, AlertReviewRequest
 
 logger = logging.getLogger(__name__)

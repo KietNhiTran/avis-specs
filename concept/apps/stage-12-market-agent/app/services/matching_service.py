@@ -159,4 +159,6 @@ def rank_buyers(
         "Buyer ranking completed",
         farmer_id=farmer.farmer_id,
         candidates=len(buyers),
-        top_score=scores[0].overall_score if scores else
+        top_score=scores[0].overall_score if scores else 0.0,
+    )
+    return scores[:10]

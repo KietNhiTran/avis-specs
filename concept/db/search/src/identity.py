@@ -5,7 +5,6 @@ import os
 from functools import lru_cache
 from typing import Union
 
-from azure.core.credentials import TokenCredential
 from azure.identity import DefaultAzureCredential, ManagedIdentityCredential
 
 logger = logging.getLogger(__name__)

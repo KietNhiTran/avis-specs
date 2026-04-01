@@ -165,4 +165,49 @@ def generate_buyer_profiles() -> list[dict]:
             "reliabilityScore": 4.6,
             "totalTransactions": 560,
             "consentStatus": "not-requested",
-            "regist
+            "registeredAt": now,
+            "status": "active",
+        },
+        {
+            "id": "buyer-005",
+            "buyerId": "buyer-005",
+            "businessInfo": {
+                "companyName": "Công ty TNHH Chế biến Gạo Hoàng Gia",
+                "contactPerson": "Hoàng Thị Mai",
+                "phoneNumber": "+84-912-555-005",
+                "email": "mai.hoang@hoanggia-rice.vn",
+                "address": "56 Lê Lợi, TP Sóc Trăng, tỉnh Sóc Trăng",
+                "businessType": "processor",
+            },
+            "collectionPoint": {
+                "location": {"type": "Point", "coordinates": [105.9800, 9.6040]},
+                "address": "Nhà máy chế biến Hoàng Gia, Sóc Trăng",
+            },
+            "preferences": {
+                "cropTypes": ["rice"],
+                "varieties": ["ST25", "OM18", "Jasmine85"],
+                "minQuantityTons": 10.0,
+                "maxQuantityTons": 200.0,
+                "qualityGrade": "premium",
+                "maxMoisturePercent": 13.5,
+            },
+            "pricing": {
+                "currency": "VND",
+                "pricePerKgMin": 9000,
+                "pricePerKgMax": 13000,
+                "lastUpdated": now,
+            },
+            "paymentTerms": {
+                "paymentMethod": "bank-transfer",
+                "paymentDays": 10,
+                "advancePaymentPercent": 25,
+            },
+            "reliabilityScore": 4.4,
+            "totalTransactions": 1200,
+            "consentStatus": "not-requested",
+            "registeredAt": now,
+            "status": "active",
+        },
+    ]
+
+    return buyers

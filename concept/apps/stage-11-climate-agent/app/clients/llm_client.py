@@ -1,6 +1,5 @@
 """LLM client for AI reasoning via APIM AI Gateway."""
 
-import json
 import logging
 from typing import Any
 

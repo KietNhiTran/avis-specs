@@ -228,7 +228,6 @@ def _parse_llm_response(
 
     if not tool_calls:
         # LLM responded with text instead of tool call — try to parse content
-        content = message.get("content", "")
         logger.info("LLM returned text response instead of tool call, using rule-based fallback")
         return [_normal_assessment(region_id)], knowledge_sources
 
@@ -290,4 +289,55 @@ def _rule_based_assessment(
                 severity=AlertSeverity.CRITICAL,
                 confidence=0.9,
                 summary=f"Cumulative rainfall of {total_rainfall_7d:.0f}mm in 7 days exceeds flood threshold.",
-                remediation="Ensure drainage channels
+                remediation="Ensure drainage channels are clear. Elevate stored rice. Consider early harvest if crops are mature.",
+                affected_area=region_id,
+            ))
+
+        if max_temp > RICE_THRESHOLDS["temperature_critical_high"]:
+            assessments.append(RiskAssessment(
+                risk_type=RiskType.EXTREME_HEAT,
+                severity=AlertSeverity.HIGH,
+                confidence=0.85,
+                summary=f"Maximum temperature of {max_temp:.1f}°C exceeds critical threshold for rice.",
+                remediation="Increase irrigation frequency. Apply mulching to reduce soil temperature. Avoid midday field work.",
+                affected_area=region_id,
+            ))
+
+        if min_temp < RICE_THRESHOLDS["temperature_critical_low"]:
+            assessments.append(RiskAssessment(
+                risk_type=RiskType.EXTREME_COLD,
+                severity=AlertSeverity.HIGH,
+                confidence=0.85,
+                summary=f"Minimum temperature of {min_temp:.1f}°C below critical threshold for rice.",
+                remediation="Cover seedbeds with plastic sheets. Delay transplanting until temperatures recover.",
+                affected_area=region_id,
+            ))
+
+        if max_wind > RICE_THRESHOLDS["wind_damage_kmh"]:
+            assessments.append(RiskAssessment(
+                risk_type=RiskType.STORM,
+                severity=AlertSeverity.HIGH,
+                confidence=0.8,
+                summary=f"Wind speeds of {max_wind:.0f} km/h exceed damage threshold.",
+                remediation="Harvest mature crops immediately. Secure storage facilities.",
+                affected_area=region_id,
+            ))
+
+    # Check forecast for upcoming risks
+    if forecasts:
+        for fc in forecasts:
+            if fc.expected_rainfall_mm > RICE_THRESHOLDS["daily_rainfall_flood_risk_mm"]:
+                assessments.append(RiskAssessment(
+                    risk_type=RiskType.FLOOD,
+                    severity=AlertSeverity.HIGH,
+                    confidence=0.7,
+                    summary=f"Forecast: {fc.expected_rainfall_mm:.0f}mm rainfall expected on {fc.forecast_date}.",
+                    remediation="Prepare drainage. Consider early harvest if crops are mature.",
+                    affected_area=region_id,
+                ))
+                break  # One forecast warning is enough
+
+    if not assessments:
+        assessments = [_normal_assessment(region_id)]
+
+    return assessments

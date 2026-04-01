@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import pytest
 
 from app.a2a_adapter import (
     A2AAgentCard,

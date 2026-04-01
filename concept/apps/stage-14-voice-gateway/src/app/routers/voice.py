@@ -139,4 +139,33 @@ async def voice_stream(request: VoiceRequest) -> VoiceResponse:
                 "Xin lỗi, hệ thống đang gặp sự cố. Vui lòng thử lại sau."
             )
 
-        span
+        span.set_attribute("voice.response_length", len(response_text))
+
+        # Step 4: TTS — synthesize response to audio
+        try:
+            audio_base64 = synthesize_speech(response_text)
+        except Exception as e:
+            logger.error("TTS failed: %s", e)
+            audio_base64 = ""
+
+        # Update conversation in Cosmos DB
+        try:
+            upsert_conversation({
+                "id": request.session_id,
+                "farmerId": request.farmer_id,
+                "sessionId": request.session_id,
+                "lastTurn": {
+                    "transcribedText": transcribed_text,
+                    "responseText": response_text,
+                },
+            })
+        except Exception as e:
+            logger.warning("Failed to update conversation: %s", e)
+
+        return VoiceResponse(
+            sessionId=request.session_id,
+            transcribedText=transcribed_text,
+            responseText=response_text,
+            audioBase64=audio_base64,
+            success=True,
+        )
