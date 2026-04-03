@@ -1,8 +1,8 @@
 project:
   summary: AVIS Asia (Agentic Village Intelligence System) is a village-level shared intelligence platform that provides climate
     risk alerts, agronomic remediation guidance, and buyer-seller matching for smallholder rice farmers in Asia. The MVP is
-    an informational prototype with simulated data, built by a solo developer for submission to the Azure Master Architect
-    Program (Asia) by May 1, 2026. The architecture is modular and extensible, designed so new agents, data sources, regions,
+    scoped as an informational prototype with simulated data, targeting submission for the Azure Master Architect Program
+    (Asia) by May 1, 2026. The architecture is designed to be modular and extensible so new agents, data sources, regions,
     and transactional capabilities can be added later without rearchitecting.
   goals:
   - Validate the agentic AI approach for delivering climate, market, and agronomic intelligence to smallholder farmers
@@ -3762,6 +3762,6 @@ conversation_history:
   assistant: 'Yes'
 _metadata:
   created: '2026-03-30T22:58:52.061582+00:00'
-  last_updated: '2026-03-31T12:16:01.145028+00:00'
+  last_updated: '2026-04-02T10:20:29.165282+00:00'
   exchange_count: 2
-  iteration: 4
+  iteration: 1

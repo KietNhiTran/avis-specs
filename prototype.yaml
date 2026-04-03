@@ -38,8 +38,8 @@ stages:
     timestamp: '2026-03-30T22:42:45.302113+00:00'
   design:
     completed: true
-    timestamp: '2026-03-31T12:16:01.577083+00:00'
-    iterations: 4
+    timestamp: '2026-04-02T10:20:29.283024+00:00'
+    iterations: 1
   build:
     completed: true
     timestamp: '2026-04-01T05:23:25.396637+00:00'

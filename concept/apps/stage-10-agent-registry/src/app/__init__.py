@@ -1,1 +1,0 @@
-"""AVIS Asia Agent Registry — A2A agent cards and discovery service."""
