@@ -1,5 +1,0 @@
-azure-cosmos==4.9.0
-azure-identity==1.19.0
-pydantic==2.10.3
-pydantic-settings==2.7.1
-python-dotenv==1.0.1
