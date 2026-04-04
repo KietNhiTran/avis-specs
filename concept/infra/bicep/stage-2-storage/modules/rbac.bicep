@@ -45,7 +45,7 @@ resource storageAccount 'Microsoft.Storage/storageAccounts@2025-06-01' existing 
 // Scope: Entire storage account
 // ---------------------------------------------------------------------------
 
-resource appIdentityBlobReader 'Microsoft.Authorization/roleAssignments@2025-06-01' = {
+resource appIdentityBlobReader 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
   name: guid(storageAccount.id, appIdentityPrincipalId, storageBlobDataReaderRoleId)
   scope: storageAccount
   properties: {
@@ -66,7 +66,7 @@ resource appIdentityBlobReader 'Microsoft.Authorization/roleAssignments@2025-06-
 // Conditional: Only created when deployerPrincipalId is provided
 // ---------------------------------------------------------------------------
 
-resource deployerBlobContributor 'Microsoft.Authorization/roleAssignments@2025-06-01' = if (!empty(deployerPrincipalId)) {
+resource deployerBlobContributor 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (!empty(deployerPrincipalId)) {
   name: guid(storageAccount.id, deployerPrincipalId, storageBlobDataContributorRoleId)
   scope: storageAccount
   properties: {

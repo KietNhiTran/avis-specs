@@ -94,14 +94,14 @@ var keyVaultSecretsUserRoleId = '4633458b-17de-408a-b874-0445c86b69e6'
 // ============================================================================
 
 @description('Development zone resource group — application and data services')
-resource zdResourceGroup 'Microsoft.Resources/resourceGroups@2025-06-01' = {
+resource zdResourceGroup 'Microsoft.Resources/resourceGroups@2025-04-01' = {
   name: zdResourceGroupName
   location: location
   tags: commonTags
 }
 
 @description('Management platform resource group — monitoring and observability')
-resource pmResourceGroup 'Microsoft.Resources/resourceGroups@2025-06-01' = {
+resource pmResourceGroup 'Microsoft.Resources/resourceGroups@2025-04-01' = {
   name: pmResourceGroupName
   location: location
   tags: union(commonTags, {

@@ -9,7 +9,7 @@
 //   - TLS 1.2 minimum
 //
 // API Version Notes:
-//   - Microsoft.KeyVault/vaults: 2025-06-01
+//   - Microsoft.KeyVault/vaults: 2025-05-01
 //   - Microsoft.Insights/diagnosticSettings: 2021-05-01-preview (latest stable
 //     for diagnostic settings; no GA version newer than this exists)
 //
@@ -39,7 +39,7 @@ param tags object = {}
 // ============================================================================
 
 @description('Key Vault — RBAC mode, soft-delete, purge protection, diagnostics')
-resource keyVault 'Microsoft.KeyVault/vaults@2025-06-01' = {
+resource keyVault 'Microsoft.KeyVault/vaults@2025-05-01' = {
   name: keyVaultName
   location: location
   tags: tags
