@@ -46,10 +46,6 @@ concurrency:
   group: deploy-infra-${{ github.ref }}
   cancel-in-progress: false
 
-env:
-  RESOURCE_GROUP: zd-rg-avis-dev-ase
-  LOCATION: australiaeast
-
 jobs:
   # -------------------------------------------------------------------
   # Detect which infra stages changed
@@ -121,34 +117,65 @@ jobs:
           echo "deployer_principal_id=${SP_OBJECT_ID}" >> "$GITHUB_OUTPUT"
           echo "Resolved deployer SP object ID: ${SP_OBJECT_ID}"
 
+      - name: Extract deployment parameters from bicepparam
+        id: extract-params
+        run: |
+          STAGE_DIR="concept/infra/bicep/${{ matrix.stage }}"
+          PARAM_FILE="${STAGE_DIR}/main.bicepparam"
+
+          if [ ! -f "${PARAM_FILE}" ]; then
+            echo "::warning::No ${PARAM_FILE} found — deployment may use defaults"
+            exit 0
+          fi
+
+          # Extract location from parameter file (e.g. param location = 'southeastasia')
+          LOCATION=$(grep "^param location" "${PARAM_FILE}" | sed "s/.*= *'//" | sed "s/'.*//")
+          if [ -z "${LOCATION}" ]; then
+            echo "::error::Could not extract location from ${PARAM_FILE}"
+            exit 1
+          fi
+          echo "location=${LOCATION}" >> "$GITHUB_OUTPUT"
+
+          # Extract resource group name from parameter file (for resource-group-scoped deployments)
+          RG=$(grep "^param appResourceGroupName" "${PARAM_FILE}" | sed "s/.*= *'//" | sed "s/'.*//")
+          echo "resource_group=${RG}" >> "$GITHUB_OUTPUT"
+
+          echo "Extracted location=${LOCATION}, resource_group=${RG}"
+
       - name: Deploy Bicep
         env:
           DEPLOYER_PRINCIPAL_ID: ${{ steps.resolve-deployer.outputs.deployer_principal_id }}
         run: |
           STAGE_DIR="concept/infra/bicep/${{ matrix.stage }}"
           DEPLOY_NAME="${{ matrix.stage }}-$(date +%Y%m%d%H%M%S)"
+          LOCATION="${{ steps.extract-params.outputs.location }}"
+          RESOURCE_GROUP="${{ steps.extract-params.outputs.resource_group }}"
 
           echo "::group::Deploying ${STAGE_DIR}"
 
           if [ "${{ matrix.stage }}" = "stage-1-foundation" ]; then
             # Stage 1 is subscription-scoped and needs deployer identity
             az deployment sub create \
-              --location "${{ env.LOCATION }}" \
+              --location "${LOCATION}" \
               --template-file "${STAGE_DIR}/main.bicep" \
               --parameters "${STAGE_DIR}/main.bicepparam" \
               --parameters deployerPrincipalType=ServicePrincipal \
               --name "${DEPLOY_NAME}" \
               --verbose
           elif [ -f "${STAGE_DIR}/main.bicepparam" ]; then
+            if [ -z "${RESOURCE_GROUP}" ]; then
+              echo "::error::Resource group not found in ${STAGE_DIR}/main.bicepparam (expected appResourceGroupName parameter)"
+              exit 1
+            fi
             az deployment group create \
-              --resource-group "${{ env.RESOURCE_GROUP }}" \
+              --resource-group "${RESOURCE_GROUP}" \
               --template-file "${STAGE_DIR}/main.bicep" \
               --parameters "${STAGE_DIR}/main.bicepparam" \
               --name "${DEPLOY_NAME}" \
               --verbose
           elif [ -f "${STAGE_DIR}/main.bicep" ]; then
             az deployment group create \
-              --resource-group "${{ env.RESOURCE_GROUP }}" \
+              --resource-group "${RESOURCE_GROUP}" \
               --template-file "${STAGE_DIR}/main.bicep" \
               --name "${DEPLOY_NAME}" \
               --verbose
