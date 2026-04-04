@@ -159,6 +159,8 @@ if [[ -z "${DEPLOYER_PRINCIPAL_ID:-}" ]]; then
 fi
 echo "  Deployer Principal ID: ${DEPLOYER_PRINCIPAL_ID}"
 
+# Default to 'User' when principal ID was provided externally without a type.
+# When auto-detected above, the type is already set (User or ServicePrincipal).
 DEPLOYER_PRINCIPAL_TYPE="${DEPLOYER_PRINCIPAL_TYPE:-User}"
 export DEPLOYER_PRINCIPAL_TYPE
 echo "  Deployer Principal Type: ${DEPLOYER_PRINCIPAL_TYPE}"

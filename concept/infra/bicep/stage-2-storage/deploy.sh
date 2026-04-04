@@ -166,11 +166,11 @@ fi
 # ---------------------------------------------------------------------------
 echo ""
 DEPLOYER_PRINCIPAL_ID="${DEPLOYER_PRINCIPAL_ID:-}"
-DEPLOYER_PRINCIPAL_TYPE="${DEPLOYER_PRINCIPAL_TYPE:-User}"
 if [ -z "${DEPLOYER_PRINCIPAL_ID}" ]; then
     log_info "Resolving deployer principal ID from current Azure CLI session..."
     DEPLOYER_PRINCIPAL_ID=$(az ad signed-in-user show --query id -o tsv 2>/dev/null || echo "")
     if [ -n "${DEPLOYER_PRINCIPAL_ID}" ]; then
+        DEPLOYER_PRINCIPAL_TYPE="${DEPLOYER_PRINCIPAL_TYPE:-User}"
         log_success "Deployer principal ID (user): ${DEPLOYER_PRINCIPAL_ID}"
     else
         # Not a user login — try service principal (OIDC / client-credentials)
@@ -184,7 +184,7 @@ if [ -z "${DEPLOYER_PRINCIPAL_ID}" ]; then
             DEPLOYER_PRINCIPAL_ID=$(az ad sp show --id "${SP_APP_ID}" --query id -o tsv 2>/dev/null || echo "")
         fi
         if [ -n "${DEPLOYER_PRINCIPAL_ID}" ]; then
-            DEPLOYER_PRINCIPAL_TYPE="ServicePrincipal"
+            DEPLOYER_PRINCIPAL_TYPE="${DEPLOYER_PRINCIPAL_TYPE:-ServicePrincipal}"
             log_success "Deployer principal ID (service principal): ${DEPLOYER_PRINCIPAL_ID}"
         else
             log_warn "Could not resolve deployer principal ID (may be a service principal)."
@@ -194,6 +194,9 @@ if [ -z "${DEPLOYER_PRINCIPAL_ID}" ]; then
 else
     log_info "Using provided deployer principal ID: ${DEPLOYER_PRINCIPAL_ID}"
 fi
+# Default to 'User' when principal ID was provided externally without a type.
+# When auto-detected above, the type is already set (User or ServicePrincipal).
+DEPLOYER_PRINCIPAL_TYPE="${DEPLOYER_PRINCIPAL_TYPE:-User}"
 
 # ---------------------------------------------------------------------------
 # 4. Validate Bicep template
