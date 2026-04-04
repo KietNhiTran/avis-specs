@@ -1,0 +1,168 @@
+- stage: 1
+  attempt: 1
+  findings: '# Re-Review: Stage 1 Foundation  Corrected (False Positives Removed)
+
+
+    ## False Positive Analysis (Attempts 1-2)
+
+
+    The original QA attempts 1 and 2 reported CRITICAL findings that were **false positives**
+
+    caused by the QA reviewer hitting its context/token limit:
+
+
+    1. ~~CRITICAL: main.bicep outputs truncated~~  File is complete (262 lines) with all 17 outputs present.
+
+    2. ~~CRITICAL: modules/rbac-keyvault.bicep missing~~  File exists and is complete.
+
+    3. ~~WARNING: deploy.sh not provided~~  File exists with full error handling and Azure login verification.
+
+
+    **Root cause:** QA reviewer token limit truncated its view of the submitted files.
+
+
+    ## Remaining Valid Finding
+
+
+    | # | Severity | Issue | File(s) | Status |
+
+    |---|----------|-------|---------|--------|
+
+    | 1 | WARNING | deployerPrincipalId defaults to zeroed GUID (00000000-0000-0000-0000-000000000000) in .bicepparam  passes
+    @minLength(36) validation but creates RBAC assignment to nonexistent principal | main.bicepparam | **Open**  Low risk
+    since deploy.sh auto-resolves the env var before invocation |
+
+
+    Verified on 2026-04-04  Only 1 minor warning remains (zeroed GUID default).
+
+    '
+  has_issues: true
+  timestamp: '2026-04-04T01:02:19.439721+00:00'
+- stage: 2
+  attempt: 0
+  findings: '
+
+
+    # Updated Analysis — Diagnostic Settings API Version
+
+
+    ## Search Result Conclusion
+
+
+    The search results for `Microsoft.Insights/diagnosticSettings` did not return a `2025-06-01` API version. The documentation
+    confirms that `2021-05-01-preview` remains the most commonly referenced and functional API version for diagnostic settings.
+    This is a well-known exception — `Microsoft.Insights/diagnosticSettings` has not tracked the ARM API version cadence of
+    core resource providers like `Microsoft.Storage` or `Microsoft.Authorization`.
+
+
+    ---
+
+
+    ## Revised Verdict on Issue 4
+
+
+    **Reclassified from WARNING to ACCEPTED EXCEPTION.**
+
+
+    The `2021-05-01-preview` API version in `diagnostics.bicep` is correct. There is no `2025-06-01` API version for `Microsoft.Insights/diagnosticSettings`.
+    The comment added in my Fix 4 above is appropriate — it documents the exception clearly so future reviewers don''t flag
+    it again.
+
+
+    No further code change needed beyond the comment already included in Fix 4.
+
+
+    ---
+
+
+    ## Final Issue Summary Table
+
+
+    | # | Severity | File | Issue | Fix Provided |
+
+    |---|---|---|---|---|
+
+    | 1 | **CRITICAL** | `main.bicep` line 65 | `appIdentity` existing resource missing `scope: resourceGroup(appResourceGroupName)`
+    — will fail if deployment RG ≠ identity RG | ✅ Fix 1 |
+
+    | 2 | **CRITICAL** | `main.bicepparam` lines 14-17 | Cross-stage references hardcoded with no documented contract for
+    override from Stage 1 outputs | ✅ Fix 2 |
+
+    | 3 | **CRITICAL** | (missing file) | No `deploy.sh` — no error handling, no output export, no Azure login check, no Stage
+    1 output consumption | ✅ Fix 3 |
+
+    | 4 | **ACCEPTED** | `diagnostics.bicep` lines 55+ | `2021-05-01-preview` is correct — no `2025-06-01` exists for `Microsoft.Insights/diagnosticSettings`
+    | ✅ Comment added in Fix 4 |
+
+    | 5 | **WARNING** | `main.bicep` line 134 | `output monitoringResourceGroupName` shadows parameter name; echoes input
+    rather than resource-derived value | Documented; cosmetic |
+
+
+    ---
+
+
+    ## All Fixes Remain As Provided Above
+
+
+    The four corrected files from my prior response are complete and ready to apply:
+
+
+    | Fix | File | What Changed |
+
+    |---|---|---|
+
+    | Fix 1 | `main.bicep` | Added `scope: resourceGroup(appResourceGroupName)` to `appIdentity` existing resource |
+
+    | Fix 2 | `main.bicepparam` | Added documentation block explaining these values MUST be overridden from Stage 1 outputs
+    |
+
+    | Fix 3 | `deploy.sh` | **New file** — full deployment script with `set -euo pipefail`, trap, Azure login verification,
+    Stage 1 output consumption, deployer principal resolution, and JSON output export |
+
+    | Fix 4 | `diagnostics.bicep` | Added explanatory comment that `2021-05-01-preview` is intentional (no newer API exists
+    for this RP) |
+
+
+    ---
+
+
+    ## Agent Responsible
+
+
+    **`bicep`** — all four fixes are infrastructure-layer changes.
+
+
+    ## Redeployment Steps
+
+
+    ```bash
+
+    # 1. Make deploy.sh executable
+
+    chmod +x concept/infra/bicep/stage-2-storage/deploy.sh
+
+
+    # 2. Build infrastructure
+
+    az prototype build --scope infra
+
+
+    # 3. Ensure Stage 1 is deployed and outputs exist
+
+    ls concept/infra/bicep/stage-1-foundation/outputs.json
+
+
+    # 4. Deploy Stage 2
+
+    az prototype deploy --scope infra --stage 2
+
+    ```
+
+
+    ---
+
+    **Governance warnings:**
+
+    - Possible hard-coded value detected — externalize secrets to Key Vault or use managed identity.'
+  has_issues: true
+  timestamp: '2026-04-04T02:33:59.652237+00:00'

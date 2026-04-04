@@ -9,6 +9,8 @@
 #   AZURE_CLIENT_ID        — avis-github-deploy app registration client ID
 #   AZURE_TENANT_ID        — Entra tenant ID
 #   AZURE_SUBSCRIPTION_ID  — Target subscription
+#   DEPLOYER_PRINCIPAL_ID  — Object ID of the deploy service principal
+#                            (az ad sp show --id <AZURE_CLIENT_ID> --query id -o tsv)
 # ---------------------------------------------------------------------------
 name: Deploy Infrastructure
 
@@ -26,7 +28,7 @@ on:
         options:
           - ""
           - stage-1-foundation
-          - stage-2-data-storage
+          - stage-2-storage
           - stage-3-ai-platform
           - stage-4-container-registry
           - stage-6-container-environment
@@ -106,13 +108,24 @@ jobs:
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
       - name: Deploy Bicep
+        env:
+          DEPLOYER_PRINCIPAL_ID: ${{ secrets.DEPLOYER_PRINCIPAL_ID }}
         run: |
           STAGE_DIR="concept/infra/bicep/${{ matrix.stage }}"
           DEPLOY_NAME="${{ matrix.stage }}-$(date +%Y%m%d%H%M%S)"
 
           echo "::group::Deploying ${STAGE_DIR}"
 
-          if [ -f "${STAGE_DIR}/main.bicepparam" ]; then
+          if [ "${{ matrix.stage }}" = "stage-1-foundation" ]; then
+            # Stage 1 is subscription-scoped and needs deployer identity
+            az deployment sub create \
+              --location "${{ env.LOCATION }}" \
+              --template-file "${STAGE_DIR}/main.bicep" \
+              --parameters "${STAGE_DIR}/main.bicepparam" \
+              --parameters deployerPrincipalType=ServicePrincipal \
+              --name "${DEPLOY_NAME}" \
+              --verbose
+          elif [ -f "${STAGE_DIR}/main.bicepparam" ]; then
             az deployment group create \
               --resource-group "${{ env.RESOURCE_GROUP }}" \
               --template-file "${STAGE_DIR}/main.bicep" \
