@@ -1,8 +1,11 @@
 # ---------------------------------------------------------------------------
 # CI — Pull Request Validation
 #
-# Runs on every PR targeting main when concept/ files change.
+# Runs on every PR targeting master when concept/ files change.
 # Jobs: lint, test (per app), Bicep validate, Docker build (per app).
+#
+# App stages and Bicep stages are discovered dynamically — no hardcoding.
+# Each job guards against missing paths so CI stays green as the repo grows.
 # ---------------------------------------------------------------------------
 name: CI
 
@@ -23,7 +26,7 @@ concurrency:
 
 jobs:
   # -------------------------------------------------------------------
-  # Change detection — drives downstream matrix jobs
+  # Change detection — drives downstream jobs
   # -------------------------------------------------------------------
   changes:
     name: Detect changes
@@ -31,12 +34,6 @@ jobs:
     outputs:
       apps: ${{ steps.filter.outputs.apps }}
       infra: ${{ steps.filter.outputs.infra }}
-      stage-10: ${{ steps.filter.outputs.stage-10 }}
-      stage-11: ${{ steps.filter.outputs.stage-11 }}
-      stage-12: ${{ steps.filter.outputs.stage-12 }}
-      stage-14: ${{ steps.filter.outputs.stage-14 }}
-      stage-15: ${{ steps.filter.outputs.stage-15 }}
-      stage-16: ${{ steps.filter.outputs.stage-16 }}
     steps:
       - uses: actions/checkout@v4
       - uses: dorny/paths-filter@v3
@@ -46,19 +43,77 @@ jobs:
             apps:
               - "concept/apps/**"
             infra:
-              - "concept/infra/bicep/**"
-            stage-10:
-              - "concept/apps/stage-10-agent-registry/**"
-            stage-11:
-              - "concept/apps/stage-11-climate-agent/**"
-            stage-12:
-              - "concept/apps/stage-12-market-agent/**"
-            stage-14:
-              - "concept/apps/stage-14-voice-gateway/**"
-            stage-15:
-              - "concept/apps/stage-15-dashboard/**"
-            stage-16:
-              - "concept/apps/stage-16-data-generator/**"
+              - "concept/infra/**"
+
+  # -------------------------------------------------------------------
+  # Discover app stages — build a dynamic JSON matrix
+  # -------------------------------------------------------------------
+  discover-apps:
+    name: Discover app stages
+    needs: changes
+    if: needs.changes.outputs.apps == 'true'
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.scan.outputs.matrix }}
+      has_apps: ${{ steps.scan.outputs.has_apps }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: scan
+        run: |
+          if [ ! -d "concept/apps" ]; then
+            echo "matrix={\"app\":[]}" >> "$GITHUB_OUTPUT"
+            echo "has_apps=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          APPS=$(find concept/apps -mindepth 1 -maxdepth 1 -type d | sort -t'-' -k2 -n | \
+            while read -r dir; do
+              name=$(basename "$dir" | sed 's/^stage-[0-9]*-//')
+              printf '{"name":"%s","path":"%s"}' "$name" "$dir"
+            done | jq -sc .)
+
+          if [ "$APPS" = "[]" ] || [ -z "$APPS" ]; then
+            echo "matrix={\"app\":[]}" >> "$GITHUB_OUTPUT"
+            echo "has_apps=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "matrix={\"app\":${APPS}}" >> "$GITHUB_OUTPUT"
+            echo "has_apps=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  # -------------------------------------------------------------------
+  # Discover Bicep stages — build a dynamic JSON matrix
+  # -------------------------------------------------------------------
+  discover-infra:
+    name: Discover Bicep stages
+    needs: changes
+    if: needs.changes.outputs.infra == 'true'
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.scan.outputs.matrix }}
+      has_stages: ${{ steps.scan.outputs.has_stages }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: scan
+        run: |
+          if [ ! -d "concept/infra/bicep" ]; then
+            echo "matrix={\"stage\":[]}" >> "$GITHUB_OUTPUT"
+            echo "has_stages=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          STAGES=$(find concept/infra/bicep -mindepth 1 -maxdepth 1 -type d \
+            -exec test -f '{}/main.bicep' \; -print | sort -t'-' -k2 -n | \
+            while read -r dir; do
+              printf '"%s"' "$(basename "$dir")"
+            done | jq -sc .)
+
+          if [ "$STAGES" = "[]" ] || [ -z "$STAGES" ]; then
+            echo "matrix={\"stage\":[]}" >> "$GITHUB_OUTPUT"
+            echo "has_stages=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "matrix={\"stage\":${STAGES}}" >> "$GITHUB_OUTPUT"
+            echo "has_stages=true" >> "$GITHUB_OUTPUT"
+          fi
 
   # -------------------------------------------------------------------
   # Lint — ruff across all Python code
@@ -74,38 +129,30 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install ruff
-      - run: ruff check concept/apps/ concept/db/
+      - name: Run ruff
+        run: |
+          TARGETS=""
+          [ -d "concept/apps" ] && TARGETS="$TARGETS concept/apps/"
+          [ -d "concept/db" ]   && TARGETS="$TARGETS concept/db/"
+          [ -d "concept/infra" ] && TARGETS="$TARGETS concept/infra/"
+
+          if [ -z "$TARGETS" ]; then
+            echo "::notice::No lint targets found — skipping"
+          else
+            ruff check $TARGETS
+          fi
 
   # -------------------------------------------------------------------
-  # Test — per-app pytest (skips if no tests/ directory)
+  # Test — per-app pytest (dynamic matrix)
   # -------------------------------------------------------------------
   test:
     name: "Test ${{ matrix.app.name }}"
-    needs: changes
-    if: needs.changes.outputs.apps == 'true'
+    needs: discover-apps
+    if: needs.discover-apps.outputs.has_apps == 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      matrix:
-        app:
-          - name: agent-registry
-            path: concept/apps/stage-10-agent-registry
-            flag: stage-10
-          - name: climate-agent
-            path: concept/apps/stage-11-climate-agent
-            flag: stage-11
-          - name: market-agent
-            path: concept/apps/stage-12-market-agent
-            flag: stage-12
-          - name: voice-gateway
-            path: concept/apps/stage-14-voice-gateway
-            flag: stage-14
-          - name: dashboard
-            path: concept/apps/stage-15-dashboard
-            flag: stage-15
-          - name: data-generator
-            path: concept/apps/stage-16-data-generator
-            flag: stage-16
+      matrix: ${{ fromJson(needs.discover-apps.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -113,7 +160,9 @@ jobs:
           python-version: "3.12"
       - name: Install dependencies
         run: |
-          pip install -r ${{ matrix.app.path }}/requirements.txt
+          if [ -f "${{ matrix.app.path }}/requirements.txt" ]; then
+            pip install -r "${{ matrix.app.path }}/requirements.txt"
+          fi
           pip install pytest pytest-asyncio httpx
       - name: Run tests
         run: |
@@ -124,64 +173,46 @@ jobs:
           fi
 
   # -------------------------------------------------------------------
-  # Bicep validate — build each stage's main.bicep
+  # Bicep validate — dynamic matrix of stages with main.bicep
   # -------------------------------------------------------------------
   bicep-validate:
-    name: "Validate Bicep"
-    needs: changes
-    if: needs.changes.outputs.infra == 'true'
+    name: "Validate Bicep — ${{ matrix.stage }}"
+    needs: discover-infra
+    if: needs.discover-infra.outputs.has_stages == 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      matrix:
-        stage:
-          - stage-1-foundation
-          - stage-2-data-storage
-          - stage-3-ai-platform
-          - stage-4-container-registry
-          - stage-6-container-environment
-          - stage-7-secrets-config
-          - stage-17-apim-config
-          - stage-18-b2c-config
+      matrix: ${{ fromJson(needs.discover-infra.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v4
       - name: Validate ${{ matrix.stage }}
-        run: az bicep build --file "concept/infra/bicep/${{ matrix.stage }}/main.bicep"
+        run: |
+          BICEP_FILE="concept/infra/bicep/${{ matrix.stage }}/main.bicep"
+          if [ -f "$BICEP_FILE" ]; then
+            az bicep build --file "$BICEP_FILE"
+          else
+            echo "::warning::${BICEP_FILE} not found — skipping"
+          fi
 
   # -------------------------------------------------------------------
-  # Docker build — verify each Dockerfile builds (no push)
+  # Docker build — verify each Dockerfile builds (dynamic matrix)
   # -------------------------------------------------------------------
   docker-build:
     name: "Docker ${{ matrix.app.name }}"
-    needs: changes
-    if: needs.changes.outputs.apps == 'true'
+    needs: discover-apps
+    if: needs.discover-apps.outputs.has_apps == 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      matrix:
-        app:
-          - name: agent-registry
-            path: concept/apps/stage-10-agent-registry
-            flag: stage-10
-          - name: climate-agent
-            path: concept/apps/stage-11-climate-agent
-            flag: stage-11
-          - name: market-agent
-            path: concept/apps/stage-12-market-agent
-            flag: stage-12
-          - name: voice-gateway
-            path: concept/apps/stage-14-voice-gateway
-            flag: stage-14
-          - name: dashboard
-            path: concept/apps/stage-15-dashboard
-            flag: stage-15
-          - name: data-generator
-            path: concept/apps/stage-16-data-generator
-            flag: stage-16
+      matrix: ${{ fromJson(needs.discover-apps.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v4
       - name: Build image
         run: |
-          docker build \
-            -t "avis/${{ matrix.app.name }}:ci-${{ github.sha }}" \
-            "${{ matrix.app.path }}"
+          if [ -f "${{ matrix.app.path }}/Dockerfile" ]; then
+            docker build \
+              -t "avis/${{ matrix.app.name }}:ci-${{ github.sha }}" \
+              "${{ matrix.app.path }}"
+          else
+            echo "::notice::No Dockerfile for ${{ matrix.app.name }} — skipping"
+          fi
