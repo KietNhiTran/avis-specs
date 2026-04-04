@@ -26,8 +26,8 @@ deploy:
   generated_secrets: ''
 backlog:
   provider: github
-  org: ''
-  project: ''
+  org: kietnhitran
+  project: avis-prototype
   token: ''
 mcp:
   servers: ''
@@ -42,7 +42,7 @@ stages:
     iterations: 1
   build:
     completed: true
-    timestamp: '2026-04-01T05:23:25.396637+00:00'
+    timestamp: '2026-04-04T02:50:34.264825+00:00'
   deploy:
     completed: false
     timestamp: null

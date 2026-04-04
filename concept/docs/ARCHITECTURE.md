@@ -1074,7 +1074,7 @@ graph TB
 |---|---|
 | **Container App** | `zd-ca-orchestrator-dev-sea` |
 | **Framework** | Microsoft Agent Framework (Python SDK) on Azure AI Foundry |
-| **LLM** | GPT-4o via Azure OpenAI (`zd-oai-avis-dev-aue`) |
+| **LLM** | AI Foundry Model Router |
 | **Role** | Central coordinator — classifies farmer intent, selects specialist agent(s), aggregates responses, manages conversation continuity |
 
 **Responsibilities**:
@@ -1133,7 +1133,7 @@ Never make financial recommendations. Flag high-severity risks clearly.
 |---|---|
 | **Container App** | `zd-ca-climate-dev-sea` |
 | **Framework** | Microsoft Agent Framework (Python SDK) on Azure AI Foundry |
-| **LLM** | GPT-4o via Azure OpenAI |
+| **LLM** | AI Foundry Model Router |
 | **RAG Source** | Azure AI Search `rice-knowledge` index |
 | **Data Sources** | Simulated weather data in Cosmos DB, FAO/IRRI knowledge base |
 | **Role** | Detects climate risks for rice crops, assesses severity, generates alerts with remediation guidance |
@@ -1231,7 +1231,7 @@ Never make financial recommendations. Flag high-severity risks clearly.
 |---|---|
 | **Container App** | `zd-ca-market-dev-sea` |
 | **Framework** | Microsoft Agent Framework (Python SDK) on Azure AI Foundry |
-| **LLM** | GPT-4o via Azure OpenAI |
+| **LLM** | AI Foundry Model Router |
 | **RAG Source** | Azure AI Search `rice-knowledge` index (market sections) |
 | **Data Sources** | Buyer profiles, farmer profiles, matching records in Cosmos DB |
 | **Role** | Guided multi-criteria buyer-seller matching with privacy-by-design consent flow |
