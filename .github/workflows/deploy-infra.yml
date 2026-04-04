@@ -123,17 +123,24 @@ jobs:
           STAGE_DIR="concept/infra/bicep/${{ matrix.stage }}"
           PARAM_FILE="${STAGE_DIR}/main.bicepparam"
 
-          if [ -f "${PARAM_FILE}" ]; then
-            # Extract location from parameter file
-            LOCATION=$(grep "^param location" "${PARAM_FILE}" | sed "s/.*= *'//" | sed "s/'.*//")
-            echo "location=${LOCATION}" >> "$GITHUB_OUTPUT"
-
-            # Extract resource group name from parameter file (for resource-group-scoped deployments)
-            RG=$(grep "^param appResourceGroupName" "${PARAM_FILE}" | sed "s/.*= *'//" | sed "s/'.*//")
-            echo "resource_group=${RG}" >> "$GITHUB_OUTPUT"
-
-            echo "Extracted location=${LOCATION}, resource_group=${RG}"
+          if [ ! -f "${PARAM_FILE}" ]; then
+            echo "::warning::No ${PARAM_FILE} found — deployment may use defaults"
+            exit 0
           fi
+
+          # Extract location from parameter file (e.g. param location = 'southeastasia')
+          LOCATION=$(grep "^param location" "${PARAM_FILE}" | sed "s/.*= *'//" | sed "s/'.*//")
+          if [ -z "${LOCATION}" ]; then
+            echo "::error::Could not extract location from ${PARAM_FILE}"
+            exit 1
+          fi
+          echo "location=${LOCATION}" >> "$GITHUB_OUTPUT"
+
+          # Extract resource group name from parameter file (for resource-group-scoped deployments)
+          RG=$(grep "^param appResourceGroupName" "${PARAM_FILE}" | sed "s/.*= *'//" | sed "s/'.*//")
+          echo "resource_group=${RG}" >> "$GITHUB_OUTPUT"
+
+          echo "Extracted location=${LOCATION}, resource_group=${RG}"
 
       - name: Deploy Bicep
         env:
@@ -156,6 +163,10 @@ jobs:
               --name "${DEPLOY_NAME}" \
               --verbose
           elif [ -f "${STAGE_DIR}/main.bicepparam" ]; then
+            if [ -z "${RESOURCE_GROUP}" ]; then
+              echo "::error::Resource group not found in ${STAGE_DIR}/main.bicepparam (expected appResourceGroupName parameter)"
+              exit 1
+            fi
             az deployment group create \
               --resource-group "${RESOURCE_GROUP}" \
               --template-file "${STAGE_DIR}/main.bicep" \
