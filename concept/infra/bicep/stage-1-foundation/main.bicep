@@ -4,11 +4,10 @@
 // AVIS Asia Prototype — Foundation Infrastructure
 //
 // Creates:
-//   - Resource Groups (zd + pm zones in Southeast Asia, auxiliary in Australia East)
+//   - Resource Groups (zd + pm zones)
 //   - User-Assigned Managed Identities (deployment + ACR pull)
 //   - Log Analytics Workspace + Application Insights
 //   - Key Vault (RBAC mode, soft-delete, purge protection)
-//   - Storage Account for RAG document ingestion (with diagnostic logging)
 //   - RBAC role assignments for deployer identity on Key Vault
 //
 // Deployment Scope: Subscription
@@ -33,12 +32,6 @@ param location string = 'southeastasia'
 
 @description('Short region code for naming convention')
 param regionShort string = 'sea'
-
-@description('Secondary Azure region (Australia East) for resources requiring that region')
-param secondaryLocation string = 'australiaeast'
-
-@description('Short region code for secondary region naming convention')
-param secondaryRegionShort string = 'aue'
 
 @description('Principal ID of the deployer (user or service principal) for Key Vault Secrets Officer role')
 @minLength(36)
@@ -71,7 +64,6 @@ param kvSoftDeleteRetentionDays int = 90
 // Resource Groups
 var zdResourceGroupName = 'zd-rg-${project}-${environment}-${regionShort}'
 var pmResourceGroupName = 'pm-rg-${project}-${environment}-${regionShort}'
-var aueResourceGroupName = 'zd-rg-${project}-${environment}-${secondaryRegionShort}'
 
 // Managed Identities (zd zone)
 var deploymentIdentityName = 'zd-id-${project}-${environment}-${regionShort}'
@@ -83,9 +75,6 @@ var appInsightsName = 'pm-appi-${project}-${environment}-${regionShort}'
 
 // Key Vault (zd zone)
 var keyVaultName = 'zd-kv-${project}-${environment}-${regionShort}'
-
-// Storage Account (zd zone — RAG document ingestion)
-var storageAccountName = 'zdst${project}${environment}${regionShort}'
 
 // Tags
 var commonTags = {
@@ -117,15 +106,6 @@ resource pmResourceGroup 'Microsoft.Resources/resourceGroups@2025-04-01' = {
   location: location
   tags: union(commonTags, {
     Purpose: 'monitoring'
-  })
-}
-
-@description('Australia East resource group — resources requiring that region (e.g., Azure OpenAI fallback, IaC state)')
-resource aueResourceGroup 'Microsoft.Resources/resourceGroups@2025-04-01' = {
-  name: aueResourceGroupName
-  location: secondaryLocation
-  tags: union(commonTags, {
-    Region: secondaryLocation
   })
 }
 
@@ -174,18 +154,6 @@ module keyVault 'modules/keyvault.bicep' = {
   }
 }
 
-@description('Storage Account for RAG document ingestion with diagnostic logging')
-module storage 'modules/storage.bicep' = {
-  scope: zdResourceGroup
-  name: 'storage-${uniqueString(deployment().name)}'
-  params: {
-    location: location
-    storageAccountName: storageAccountName
-    logAnalyticsWorkspaceId: monitoring.outputs.logAnalyticsWorkspaceId
-    tags: commonTags
-  }
-}
-
 // ============================================================================
 // RBAC Role Assignments — Key Vault
 // ============================================================================
@@ -227,18 +195,12 @@ output zdResourceGroupName string = zdResourceGroup.name
 @description('Management platform resource group name')
 output pmResourceGroupName string = pmResourceGroup.name
 
-@description('Australia East resource group name')
-output aueResourceGroupName string = aueResourceGroup.name
-
 // --- Resource Group IDs ---
 @description('Development zone resource group ID')
 output zdResourceGroupId string = zdResourceGroup.id
 
 @description('Management platform resource group ID')
 output pmResourceGroupId string = pmResourceGroup.id
-
-@description('Australia East resource group ID')
-output aueResourceGroupId string = aueResourceGroup.id
 
 // --- Managed Identity: Deployment ---
 @description('Deployment managed identity name')
@@ -297,13 +259,3 @@ output keyVaultId string = keyVault.outputs.keyVaultId
 
 @description('Key Vault URI (https://<name>.vault.azure.net/)')
 output keyVaultUri string = keyVault.outputs.keyVaultUri
-
-// --- Storage Account ---
-@description('Storage account name')
-output storageAccountName string = storage.outputs.storageAccountName
-
-@description('Storage account resource ID')
-output storageAccountId string = storage.outputs.storageAccountId
-
-@description('Primary blob service endpoint')
-output storageBlobEndpoint string = storage.outputs.storageBlobEndpoint
