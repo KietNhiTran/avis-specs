@@ -16,7 +16,7 @@ name: Deploy Infrastructure
 
 on:
   push:
-    branches: [main]
+    branches: [master]
     paths:
       - "concept/infra/bicep/**"
   workflow_dispatch:

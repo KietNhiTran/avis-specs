@@ -1,8 +1,16 @@
 # ---------------------------------------------------------------------------
 # Deploy Apps — Build container images and deploy to Container Apps
 #
-# Triggers on push to main when app files change, or via manual dispatch.
+# Triggers on push to master when app files change, or via manual dispatch.
 # Uses ACR Tasks (az acr build) — builds happen on Azure, no local Docker needed.
+#
+# App stages are discovered dynamically from concept/apps/stage-*/ dirs.
+# Each stage dir must contain a Dockerfile to be deployable.
+#
+# Naming convention (derived from directory name):
+#   Dir:   concept/apps/stage-{N}-{short-name}/
+#   Image: avis/{short-name}
+#   CA:    zd-ca-{short-name}-dev-ase
 #
 # Required secrets:
 #   AZURE_CLIENT_ID        — avis-github-deploy app registration client ID
@@ -13,23 +21,15 @@ name: Deploy Apps
 
 on:
   push:
-    branches: [main]
+    branches: [master]
     paths:
       - "concept/apps/**"
   workflow_dispatch:
     inputs:
       app:
-        description: "App to deploy (leave empty for all changed)"
+        description: "App short-name to deploy (e.g. agent-registry). Leave empty for all changed."
         required: false
-        type: choice
-        options:
-          - ""
-          - agent-registry
-          - climate-agent
-          - market-agent
-          - voice-gateway
-          - dashboard
-          - data-generator
+        type: string
 
 permissions:
   id-token: write
@@ -63,62 +63,47 @@ jobs:
 
       - id: build-matrix
         run: |
-          # Full app catalog — maps short name → stage dir, image, container app
-          declare -A APP_DIR APP_IMAGE APP_CA
-          APP_DIR[agent-registry]="concept/apps/stage-10-agent-registry"
-          APP_DIR[climate-agent]="concept/apps/stage-11-climate-agent"
-          APP_DIR[market-agent]="concept/apps/stage-12-market-agent"
-          APP_DIR[voice-gateway]="concept/apps/stage-14-voice-gateway"
-          APP_DIR[dashboard]="concept/apps/stage-15-dashboard"
-          APP_DIR[data-generator]="concept/apps/stage-16-data-generator"
-
-          APP_IMAGE[agent-registry]="avis/agent-registry"
-          APP_IMAGE[climate-agent]="avis/climate-agent"
-          APP_IMAGE[market-agent]="avis/market-agent"
-          APP_IMAGE[voice-gateway]="avis/voice-gateway"
-          APP_IMAGE[dashboard]="avis/dashboard"
-          APP_IMAGE[data-generator]="avis/data-generator"
-
-          APP_CA[agent-registry]="zd-ca-registry-dev-ase"
-          APP_CA[climate-agent]="zd-ca-climate-dev-ase"
-          APP_CA[market-agent]="zd-ca-market-dev-ase"
-          APP_CA[voice-gateway]="zd-ca-voicegw-dev-ase"
-          APP_CA[dashboard]="zd-ca-dashboard-dev-ase"
-          APP_CA[data-generator]="zd-ca-datagen-dev-ase"
-
-          ALL_APPS="agent-registry climate-agent market-agent voice-gateway dashboard data-generator"
-
-          # Determine which apps to deploy
-          DEPLOY_APPS=""
-
-          if [ -n "${{ inputs.app }}" ]; then
-            DEPLOY_APPS="${{ inputs.app }}"
-          else
-            # Auto-detect from git diff
-            CHANGED_DIRS=$(git diff --name-only HEAD~1 HEAD -- concept/apps/ 2>/dev/null | \
-              grep -oP 'concept/apps/\K[^/]+' | sort -u)
-
-            for DIR in $CHANGED_DIRS; do
-              case "$DIR" in
-                stage-10-agent-registry) DEPLOY_APPS="$DEPLOY_APPS agent-registry" ;;
-                stage-11-climate-agent)  DEPLOY_APPS="$DEPLOY_APPS climate-agent" ;;
-                stage-12-market-agent)   DEPLOY_APPS="$DEPLOY_APPS market-agent" ;;
-                stage-14-voice-gateway)  DEPLOY_APPS="$DEPLOY_APPS voice-gateway" ;;
-                stage-15-dashboard)      DEPLOY_APPS="$DEPLOY_APPS dashboard" ;;
-                stage-16-data-generator) DEPLOY_APPS="$DEPLOY_APPS data-generator" ;;
-              esac
-            done
+          if [ ! -d "concept/apps" ]; then
+            echo "matrix={\"include\":[]}" >> "$GITHUB_OUTPUT"
+            echo "has_changes=false" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
 
-          # Build JSON matrix
+          # Helper: derive short name from stage directory basename
+          # e.g. stage-10-agent-registry → agent-registry
+          short_name() { echo "$1" | sed 's/^stage-[0-9]*-//'; }
+
+          # ── Manual dispatch for a specific app ──────────────────────
+          if [ -n "${{ inputs.app }}" ]; then
+            INPUT_APP="${{ inputs.app }}"
+            # Find the matching stage dir
+            MATCH=$(find concept/apps -mindepth 1 -maxdepth 1 -type d -name "stage-*-${INPUT_APP}" | head -1)
+            if [ -z "$MATCH" ] || [ ! -f "${MATCH}/Dockerfile" ]; then
+              echo "::error::No deployable stage found for app '${INPUT_APP}' (missing dir or Dockerfile)"
+              echo "has_changes=false" >> "$GITHUB_OUTPUT"
+              echo "matrix={\"include\":[]}" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            NAME=$(short_name "$(basename "$MATCH")")
+            MATRIX=$(jq -nc --arg n "$NAME" --arg d "$MATCH" --arg i "avis/$NAME" --arg c "zd-ca-${NAME}-dev-ase" \
+              '[{"name":$n,"dir":$d,"image":$i,"container_app":$c}]')
+            echo "has_changes=true" >> "$GITHUB_OUTPUT"
+            echo "matrix={\"include\":${MATRIX}}" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # ── Auto-detect changed stage dirs ──────────────────────────
+          CHANGED_DIRS=$(git diff --name-only HEAD~1 HEAD -- concept/apps/ 2>/dev/null | \
+            grep -oP 'concept/apps/\Kstage-[^/]+' | sort -t'-' -k2 -n -u)
+
           MATRIX="[]"
-          for APP in $DEPLOY_APPS; do
+          for DIR_BASE in $CHANGED_DIRS; do
+            FULL="concept/apps/${DIR_BASE}"
+            [ ! -f "${FULL}/Dockerfile" ] && continue
+            NAME=$(short_name "$DIR_BASE")
             MATRIX=$(echo "$MATRIX" | jq -c \
-              --arg name "$APP" \
-              --arg dir "${APP_DIR[$APP]}" \
-              --arg image "${APP_IMAGE[$APP]}" \
-              --arg ca "${APP_CA[$APP]}" \
-              '. += [{"name": $name, "dir": $dir, "image": $image, "container_app": $ca}]')
+              --arg n "$NAME" --arg d "$FULL" --arg i "avis/$NAME" --arg c "zd-ca-${NAME}-dev-ase" \
+              '. += [{"name":$n,"dir":$d,"image":$i,"container_app":$c}]')
           done
 
           if [ "$MATRIX" = "[]" ]; then
