@@ -68,12 +68,12 @@ param deployerPrincipalType string = 'User'
 // Existing resources from Stage 1
 // ---------------------------------------------------------------------------
 
-resource appIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2025-06-01' existing = {
+resource appIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2024-11-30' existing = {
   name: appIdentityName
   scope: resourceGroup(appResourceGroupName)
 }
 
-resource logAnalyticsWorkspace 'Microsoft.OperationalInsights/workspaces@2025-06-01' existing = {
+resource logAnalyticsWorkspace 'Microsoft.OperationalInsights/workspaces@2023-09-01' existing = {
   name: logAnalyticsWorkspaceName
   scope: resourceGroup(monitoringResourceGroupName)
 }

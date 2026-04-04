@@ -26,14 +26,14 @@ param tags object = {}
 // ============================================================================
 
 @description('Deployment managed identity — used for data seeding, secret provisioning, and cross-stage RBAC')
-resource deploymentIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2025-06-01' = {
+resource deploymentIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2024-11-30' = {
   name: deploymentIdentityName
   location: location
   tags: tags
 }
 
 @description('ACR pull managed identity — shared across all Container Apps for image pulls without admin credentials')
-resource acrPullIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2025-06-01' = {
+resource acrPullIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2024-11-30' = {
   name: acrPullIdentityName
   location: location
   tags: tags

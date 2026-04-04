@@ -28,7 +28,7 @@ param assignmentDescription string = ''
 // Resources
 // ============================================================================
 
-resource keyVault 'Microsoft.KeyVault/vaults@2025-06-01' existing = {
+resource keyVault 'Microsoft.KeyVault/vaults@2025-05-01' existing = {
   name: keyVaultName
 }
 
