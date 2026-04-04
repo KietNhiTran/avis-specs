@@ -1,9 +1,9 @@
 #!/bin/bash
 # ============================================================================
-# Stage 2: Storage — Deployment Script
+# Stage 2: Data Layer — Deployment Script
 # AVIS Asia Prototype
 #
-# Deploys: Azure Storage Account (zdstavisdevsea) with RBAC + diagnostics
+# Deploys: Cosmos DB, Azure Storage Account, Azure AI Search with RBAC + diagnostics
 # Prerequisites: Stage 1 (Foundation) must be deployed first
 #
 # Usage:
@@ -17,7 +17,7 @@ set -euo pipefail
 # Configuration
 # ---------------------------------------------------------------------------
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-STAGE_NAME="stage-2-storage"
+STAGE_NAME="stage-2-data-layer"
 DEPLOYMENT_NAME="${STAGE_NAME}-$(date +%Y%m%d-%H%M%S)"
 RESOURCE_GROUP="zd-rg-avis-dev-sea"
 MONITORING_RG="pm-rg-avis-dev-sea"
@@ -75,7 +75,7 @@ trap cleanup EXIT
 # ---------------------------------------------------------------------------
 echo ""
 log_info "============================================"
-log_info "Stage 2: Storage — Deployment"
+log_info "Stage 2: Data Layer — Deployment"
 log_info "============================================"
 echo ""
 
