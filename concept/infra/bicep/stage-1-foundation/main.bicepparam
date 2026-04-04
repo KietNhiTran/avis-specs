@@ -4,6 +4,8 @@ param project = 'avis'
 param environment = 'dev'
 param location = 'southeastasia'
 param regionShort = 'sea'
+param secondaryLocation = 'australiaeast'
+param secondaryRegionShort = 'aue'
 
 // Override with: az deployment sub create --parameters deployerPrincipalId=<your-object-id>
 // Or set via environment variable before running deploy.sh:

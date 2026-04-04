@@ -3,10 +3,11 @@
 # Stage 1: Foundation — Deployment Script
 # ============================================================================
 # Deploys the AVIS Asia prototype foundation infrastructure:
-#   - Resource Groups (zd + pm zones)
+#   - Resource Groups (zd + pm zones in Southeast Asia, auxiliary in Australia East)
 #   - User-Assigned Managed Identities (deployment + ACR pull)
 #   - Log Analytics Workspace + Application Insights
 #   - Key Vault with RBAC role assignments
+#   - Storage Account for RAG document ingestion (with diagnostic logging)
 #
 # Prerequisites:
 #   - Azure CLI installed and logged in (az login)
@@ -252,15 +253,45 @@ LOG_NAME="$(jq -r '.logAnalyticsWorkspaceName.value' "${OUTPUT_FILE}")"
 DEPLOY_ID_NAME="$(jq -r '.deploymentIdentityName.value' "${OUTPUT_FILE}")"
 ACRPULL_ID_NAME="$(jq -r '.acrPullIdentityName.value' "${OUTPUT_FILE}")"
 APPI_NAME="$(jq -r '.appInsightsName.value' "${OUTPUT_FILE}")"
+AUE_RG="$(jq -r '.aueResourceGroupName.value' "${OUTPUT_FILE}")"
+STORAGE_NAME="$(jq -r '.storageAccountName.value' "${OUTPUT_FILE}")"
 
 # Verify resource groups
 echo "  Checking resource group: ${ZD_RG}..."
 ZD_RG_STATE="$(az group show --name "${ZD_RG}" --query 'properties.provisioningState' -o tsv)"
 echo "    State: ${ZD_RG_STATE}"
 
-echo "  Checking resource group: ${PM
+echo "  Checking resource group: ${PM_RG}..."
+PM_RG_STATE="$(az group show --name "${PM_RG}" --query 'properties.provisioningState' -o tsv)"
+echo "    State: ${PM_RG_STATE}"
 
----
-**Governance warnings:**
-- Key Vault access policies detected — use enable_rbac_authorization = true with role assignments instead.
-- Possible credential/secret in output — use managed identity instead of connection strings or keys.
+echo "  Checking resource group: ${AUE_RG}..."
+AUE_RG_STATE="$(az group show --name "${AUE_RG}" --query 'properties.provisioningState' -o tsv)"
+echo "    State: ${AUE_RG_STATE}"
+
+# Verify Key Vault RBAC mode
+echo "  Checking Key Vault: ${KV_NAME}..."
+KV_RBAC="$(az keyvault show --name "${KV_NAME}" --resource-group "${ZD_RG}" --query 'properties.enableRbacAuthorization' -o tsv)"
+echo "    RBAC Authorization: ${KV_RBAC}"
+
+# Verify Storage Account
+echo "  Checking Storage Account: ${STORAGE_NAME}..."
+STORAGE_TLS="$(az storage account show --name "${STORAGE_NAME}" --resource-group "${ZD_RG}" --query 'minimumTlsVersion' -o tsv)"
+echo "    Min TLS Version: ${STORAGE_TLS}"
+
+echo ""
+echo "============================================================"
+echo "${STAGE_NAME}: Deployment complete"
+echo "============================================================"
+echo ""
+echo "  Outputs file: ${OUTPUT_FILE}"
+echo "  Resource Groups: ${ZD_RG}, ${PM_RG}, ${AUE_RG}"
+echo "  Key Vault: ${KV_NAME}"
+echo "  Storage Account: ${STORAGE_NAME}"
+echo "  Log Analytics: ${LOG_NAME}"
+echo "  App Insights: ${APPI_NAME}"
+echo "  Deployment Identity: ${DEPLOY_ID_NAME}"
+echo "  ACR Pull Identity: ${ACRPULL_ID_NAME}"
+echo ""
+echo "  Next: Run stage-2 deployment (Storage RBAC and extended diagnostics)"
+echo ""
