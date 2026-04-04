@@ -131,17 +131,38 @@ echo "  Bicep: $(az bicep version 2>&1 | head -1)"
 if [[ -z "${DEPLOYER_PRINCIPAL_ID:-}" ]]; then
   echo "  DEPLOYER_PRINCIPAL_ID not set — resolving from signed-in user..."
   DEPLOYER_PRINCIPAL_ID="$(az ad signed-in-user show --query id -o tsv 2>/dev/null || true)"
-  if [[ -z "${DEPLOYER_PRINCIPAL_ID}" ]]; then
-    echo "ERROR: Could not resolve deployer principal ID."
-    echo "  Set DEPLOYER_PRINCIPAL_ID environment variable manually:"
-    echo "    export DEPLOYER_PRINCIPAL_ID=\$(az ad signed-in-user show --query id -o tsv)"
-    exit 1
+  if [[ -n "${DEPLOYER_PRINCIPAL_ID}" ]]; then
+    # Signed-in user detected — set type to User unless overridden
+    DEPLOYER_PRINCIPAL_TYPE="${DEPLOYER_PRINCIPAL_TYPE:-User}"
+    export DEPLOYER_PRINCIPAL_ID
+  else
+    # Not a user login — try service principal (OIDC / client-credentials)
+    echo "  Signed-in user not available — attempting service principal detection..."
+    SP_APP_ID="$(az account show --query user.name -o tsv 2>/dev/null || true)"
+    if [[ -n "${SP_APP_ID}" && "${SP_APP_ID}" != "null" ]]; then
+      # Resolve the SP (enterprise-app) object ID from the client/app ID.
+      # IMPORTANT: Do NOT use `az ad app show` — that returns the Application
+      # object ID which is rejected by role assignments with
+      # "PrincipalTypeNotSupported".
+      DEPLOYER_PRINCIPAL_ID="$(az ad sp show --id "${SP_APP_ID}" --query id -o tsv 2>/dev/null || true)"
+    fi
+    if [[ -z "${DEPLOYER_PRINCIPAL_ID}" ]]; then
+      echo "ERROR: Could not resolve deployer principal ID."
+      echo "  Set DEPLOYER_PRINCIPAL_ID environment variable manually:"
+      echo "    For users:              export DEPLOYER_PRINCIPAL_ID=\$(az ad signed-in-user show --query id -o tsv)"
+      echo "    For service principals: export DEPLOYER_PRINCIPAL_ID=\$(az ad sp show --id <CLIENT_ID> --query id -o tsv)"
+      exit 1
+    fi
+    DEPLOYER_PRINCIPAL_TYPE="${DEPLOYER_PRINCIPAL_TYPE:-ServicePrincipal}"
+    export DEPLOYER_PRINCIPAL_ID
   fi
-  export DEPLOYER_PRINCIPAL_ID
 fi
 echo "  Deployer Principal ID: ${DEPLOYER_PRINCIPAL_ID}"
 
+# Default to 'User' when principal ID was provided externally without a type.
+# When auto-detected above, the type is already set (User or ServicePrincipal).
 DEPLOYER_PRINCIPAL_TYPE="${DEPLOYER_PRINCIPAL_TYPE:-User}"
+export DEPLOYER_PRINCIPAL_TYPE
 echo "  Deployer Principal Type: ${DEPLOYER_PRINCIPAL_TYPE}"
 
 # 6. Validate template syntax

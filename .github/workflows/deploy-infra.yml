@@ -9,8 +9,11 @@
 #   AZURE_CLIENT_ID        — avis-github-deploy app registration client ID
 #   AZURE_TENANT_ID        — Entra tenant ID
 #   AZURE_SUBSCRIPTION_ID  — Target subscription
-#   DEPLOYER_PRINCIPAL_ID  — Object ID of the deploy service principal
-#                            (az ad sp show --id <AZURE_CLIENT_ID> --query id -o tsv)
+#
+# Note: DEPLOYER_PRINCIPAL_ID is auto-resolved from AZURE_CLIENT_ID at deploy
+# time using `az ad sp show`.  Do NOT set it to the Application (app
+# registration) object ID — role assignments require the Service Principal
+# object ID.
 # ---------------------------------------------------------------------------
 name: Deploy Infrastructure
 
@@ -107,9 +110,20 @@ jobs:
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
+      - name: Resolve deployer SP object ID
+        id: resolve-deployer
+        run: |
+          # Resolve the Service Principal object ID from the OIDC client ID.
+          # IMPORTANT: This must be the SP (enterprise-app) object ID, NOT the
+          # Application (app-registration) object ID.  Using the wrong one
+          # causes "PrincipalTypeNotSupported" on role assignments.
+          SP_OBJECT_ID=$(az ad sp show --id "${{ secrets.AZURE_CLIENT_ID }}" --query id -o tsv)
+          echo "deployer_principal_id=${SP_OBJECT_ID}" >> "$GITHUB_OUTPUT"
+          echo "Resolved deployer SP object ID: ${SP_OBJECT_ID}"
+
       - name: Deploy Bicep
         env:
-          DEPLOYER_PRINCIPAL_ID: ${{ secrets.DEPLOYER_PRINCIPAL_ID }}
+          DEPLOYER_PRINCIPAL_ID: ${{ steps.resolve-deployer.outputs.deployer_principal_id }}
         run: |
           STAGE_DIR="concept/infra/bicep/${{ matrix.stage }}"
           DEPLOY_NAME="${{ matrix.stage }}-$(date +%Y%m%d%H%M%S)"

@@ -170,14 +170,33 @@ if [ -z "${DEPLOYER_PRINCIPAL_ID}" ]; then
     log_info "Resolving deployer principal ID from current Azure CLI session..."
     DEPLOYER_PRINCIPAL_ID=$(az ad signed-in-user show --query id -o tsv 2>/dev/null || echo "")
     if [ -n "${DEPLOYER_PRINCIPAL_ID}" ]; then
-        log_success "Deployer principal ID: ${DEPLOYER_PRINCIPAL_ID}"
+        DEPLOYER_PRINCIPAL_TYPE="${DEPLOYER_PRINCIPAL_TYPE:-User}"
+        log_success "Deployer principal ID (user): ${DEPLOYER_PRINCIPAL_ID}"
     else
-        log_warn "Could not resolve deployer principal ID (may be a service principal)."
-        log_warn "Deployer RBAC assignment will be skipped. Set DEPLOYER_PRINCIPAL_ID env var to override."
+        # Not a user login — try service principal (OIDC / client-credentials)
+        log_info "Signed-in user not available — attempting service principal detection..."
+        SP_APP_ID=$(az account show --query user.name -o tsv 2>/dev/null || echo "")
+        if [ -n "${SP_APP_ID}" ] && [ "${SP_APP_ID}" != "null" ]; then
+            # Resolve the SP (enterprise-app) object ID from the client/app ID.
+            # IMPORTANT: Do NOT use `az ad app show` — that returns the Application
+            # object ID which is rejected by role assignments with
+            # "PrincipalTypeNotSupported".
+            DEPLOYER_PRINCIPAL_ID=$(az ad sp show --id "${SP_APP_ID}" --query id -o tsv 2>/dev/null || echo "")
+        fi
+        if [ -n "${DEPLOYER_PRINCIPAL_ID}" ]; then
+            DEPLOYER_PRINCIPAL_TYPE="${DEPLOYER_PRINCIPAL_TYPE:-ServicePrincipal}"
+            log_success "Deployer principal ID (service principal): ${DEPLOYER_PRINCIPAL_ID}"
+        else
+            log_warn "Could not resolve deployer principal ID (may be a service principal)."
+            log_warn "Deployer RBAC assignment will be skipped. Set DEPLOYER_PRINCIPAL_ID env var to override."
+        fi
     fi
 else
     log_info "Using provided deployer principal ID: ${DEPLOYER_PRINCIPAL_ID}"
 fi
+# Default to 'User' when principal ID was provided externally without a type.
+# When auto-detected above, the type is already set (User or ServicePrincipal).
+DEPLOYER_PRINCIPAL_TYPE="${DEPLOYER_PRINCIPAL_TYPE:-User}"
 
 # ---------------------------------------------------------------------------
 # 4. Validate Bicep template
