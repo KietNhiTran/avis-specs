@@ -12,10 +12,10 @@ AVIS (Agricultural Value Intelligence System) is a multi-agent platform for smal
 
 **Always create a feature branch before implementing changes.**
 
-- Branch from `main` using the pattern: `feature/<stage-or-scope>/<short-description>`
+- Branch from `master` using the pattern: `feature/<stage-or-scope>/<short-description>`
   - Examples: `feature/stage-10/a2a-wrapper`, `feature/infra/apim-rate-limiting`, `feature/docs/trade-off-records`
 - For bug fixes: `fix/<stage-or-scope>/<short-description>`
-- Never commit directly to `main`.
+- Never commit directly to `master`.
 - Each feature branch should address a single, cohesive change. Do not bundle unrelated changes.
 - Write clear commit messages: `<type>(<scope>): <description>` (e.g., `feat(stage-10): add A2A agent card wrapper`)
 
