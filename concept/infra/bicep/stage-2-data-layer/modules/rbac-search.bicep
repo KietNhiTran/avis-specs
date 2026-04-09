@@ -1,0 +1,153 @@
+// ============================================================================
+// Module: RBAC Role Assignments for Azure AI Search
+// [SRCH-002] AI Search local auth disabled — all access via Entra RBAC
+// Assigns roles:
+//   1. Search Service MI → Storage Blob Data Reader (for indexer)
+//   2. Search Service MI → Cognitive Services OpenAI User (for vectorization)
+//   3. Climate Agent MI → Search Index Data Reader
+//   4. Market Agent MI → Search Index Data Reader
+// ============================================================================
+
+@description('Name of the Azure AI Search service')
+param searchServiceName string
+
+@description('Principal ID of the Search service system-assigned managed identity')
+param searchServicePrincipalId string
+
+@description('Name of the Storage Account (for Blob Data Reader assignment)')
+param storageAccountName string
+
+@description('Name of the Azure OpenAI resource (for OpenAI User assignment)')
+param openAiAccountName string = ''
+
+@description('Principal ID of the Climate Agent Container App managed identity')
+param climatePrincipalId string = ''
+
+@description('Principal ID of the Market Agent Container App managed identity')
+param marketPrincipalId string = ''
+
+// ---------------------------------------------------------------------------
+// Built-in Role Definition IDs
+// ---------------------------------------------------------------------------
+
+// Storage Blob Data Reader — read blob data for indexer
+var storageBlobDataReaderRoleId = '2a2b9908-6ea1-4ae2-8e65-a410df84e7d1'
+
+// Cognitive Services OpenAI User — call Azure OpenAI for embeddings
+var cognitiveServicesOpenAiUserRoleId = '5e0bd9bd-7b93-4f28-af87-19fc36ad61bd'
+
+// Search Index Data Reader — read search index data
+var searchIndexDataReaderRoleId = '1407120a-92aa-4202-b7e9-c0e197c71c8f'
+
+// ---------------------------------------------------------------------------
+// Reference existing resources
+// ---------------------------------------------------------------------------
+
+resource searchService 'Microsoft.Search/searchServices@2024-06-01-preview' existing = {
+  name: searchServiceName
+}
+
+resource storageAccount 'Microsoft.Storage/storageAccounts@2023-05-01' existing = {
+  name: storageAccountName
+}
+
+resource openAiAccount 'Microsoft.CognitiveServices/accounts@2024-10-01' existing = if (!empty(openAiAccountName)) {
+  name: openAiAccountName
+}
+
+// ---------------------------------------------------------------------------
+// AI Search MI → Storage Blob Data Reader
+// Purpose: AI Search indexer reads RAG documents from Storage blob container
+// Scope: Entire storage account
+// ---------------------------------------------------------------------------
+
+resource searchToBlobReader 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(storageAccount.id, searchServicePrincipalId, storageBlobDataReaderRoleId)
+  scope: storageAccount
+  properties: {
+    principalId: searchServicePrincipalId
+    roleDefinitionId: subscriptionResourceId(
+      'Microsoft.Authorization/roleDefinitions',
+      storageBlobDataReaderRoleId
+    )
+    principalType: 'ServicePrincipal'
+    description: 'AI Search MI: read blob data for indexer ingestion'
+  }
+}
+
+// ---------------------------------------------------------------------------
+// AI Search MI → Cognitive Services OpenAI User
+// Purpose: AI Search calls Azure OpenAI for embedding vectorization
+// Scope: Azure OpenAI resource
+// Conditional: Only created when openAiResourceId is provided
+// ---------------------------------------------------------------------------
+
+resource searchToOpenAiUser 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (!empty(openAiAccountName)) {
+  name: guid(openAiAccount.id, searchServicePrincipalId, cognitiveServicesOpenAiUserRoleId)
+  scope: openAiAccount
+  properties: {
+    principalId: searchServicePrincipalId
+    roleDefinitionId: subscriptionResourceId(
+      'Microsoft.Authorization/roleDefinitions',
+      cognitiveServicesOpenAiUserRoleId
+    )
+    principalType: 'ServicePrincipal'
+    description: 'AI Search MI: call Azure OpenAI for embedding vectorization'
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Climate Agent MI → Search Index Data Reader
+// Purpose: Climate agent queries rice-knowledge index for RAG context
+// Scope: AI Search service
+// ---------------------------------------------------------------------------
+
+resource climateToSearchReader 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (!empty(climatePrincipalId)) {
+  name: guid(searchService.id, climatePrincipalId, searchIndexDataReaderRoleId)
+  scope: searchService
+  properties: {
+    principalId: climatePrincipalId
+    roleDefinitionId: subscriptionResourceId(
+      'Microsoft.Authorization/roleDefinitions',
+      searchIndexDataReaderRoleId
+    )
+    principalType: 'ServicePrincipal'
+    description: 'Climate Agent MI: query rice-knowledge index for RAG context'
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Market Agent MI → Search Index Data Reader
+// Purpose: Market agent queries rice-knowledge index for RAG context
+// Scope: AI Search service
+// ---------------------------------------------------------------------------
+
+resource marketToSearchReader 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (!empty(marketPrincipalId)) {
+  name: guid(searchService.id, marketPrincipalId, searchIndexDataReaderRoleId)
+  scope: searchService
+  properties: {
+    principalId: marketPrincipalId
+    roleDefinitionId: subscriptionResourceId(
+      'Microsoft.Authorization/roleDefinitions',
+      searchIndexDataReaderRoleId
+    )
+    principalType: 'ServicePrincipal'
+    description: 'Market Agent MI: query rice-knowledge index for RAG context'
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Outputs
+// ---------------------------------------------------------------------------
+
+@description('Search to Blob Reader role assignment ID')
+output searchToBlobReaderAssignmentId string = searchToBlobReader.id
+
+@description('Search to OpenAI User role assignment ID (empty if OpenAI resource not provided)')
+output searchToOpenAiUserAssignmentId string = !empty(openAiAccountName) ? searchToOpenAiUser.id : ''
+
+@description('Climate to Search Reader role assignment ID (empty if principal not provided)')
+output climateToSearchReaderAssignmentId string = !empty(climatePrincipalId) ? climateToSearchReader.id : ''
+
+@description('Market to Search Reader role assignment ID (empty if principal not provided)')
+output marketToSearchReaderAssignmentId string = !empty(marketPrincipalId) ? marketToSearchReader.id : ''
