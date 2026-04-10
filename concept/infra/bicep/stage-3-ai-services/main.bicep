@@ -1,7 +1,7 @@
 // ============================================================================
 // Stage 3: AI Services — AVIS Asia Prototype
-// Deploys: Azure OpenAI (Model Router + text-embedding), Azure AI Speech,
-// AI Foundry V2/Project, Key Vault secrets, and RBAC assignments
+// Deploys: Azure AI Foundry (Hub + Project with Model Router + text-embedding),
+// Azure AI Speech, Key Vault secrets, and RBAC assignments
 // ============================================================================
 
 // ---------------------------------------------------------------------------
@@ -10,9 +10,6 @@
 
 @description('Azure region for all resources')
 param location string = 'southeastasia'
-
-@description('Azure region for Azure OpenAI resource (regional availability)')
-param openaiLocation string = 'australiaeast'
 
 @description('Environment name')
 @allowed(['dev', 'staging', 'prod'])
@@ -74,10 +71,9 @@ param searchPrincipalId string = ''
 // Variables — Resource Names
 // ---------------------------------------------------------------------------
 
-var openaiAccountName = 'zd-oai-${project}-${environment}-${regionShort}'
+var foundryHubName = 'zd-aih-${project}-${environment}-${regionShort}'
+var foundryProjectName = 'zd-aip-${project}-${environment}-${regionShort}'
 var speechAccountName = 'zd-spch-${project}-${environment}-${regionShort}'
-// AI Foundry will be added in a future update
-// var aiFoundryName = 'zd-aif-${project}-${environment}-${regionShort}'
 
 // ---------------------------------------------------------------------------
 // Existing resources from Stage 1
@@ -97,12 +93,13 @@ resource keyVault 'Microsoft.KeyVault/vaults@2025-05-01' existing = {
 // Modules
 // ---------------------------------------------------------------------------
 
-@description('Azure OpenAI account with Model Router and text-embedding deployments')
-module openai 'modules/openai.bicep' = {
-  name: 'openai-${uniqueString(deployment().name)}'
+@description('Azure AI Foundry Hub and Project with Model Router and text-embedding deployments')
+module foundry 'modules/foundry.bicep' = {
+  name: 'foundry-${uniqueString(deployment().name)}'
   params: {
-    accountName: openaiAccountName
-    location: openaiLocation
+    hubName: foundryHubName
+    projectName: foundryProjectName
+    location: location
     tags: tags
     logAnalyticsWorkspaceId: logAnalyticsWorkspace.id
   }
@@ -130,58 +127,58 @@ module speechSecret 'modules/speech-secret.bicep' = {
   }
 }
 
-// RBAC role assignments for Cognitive Services OpenAI User on Azure OpenAI
+// RBAC role assignments for Cognitive Services OpenAI User on Azure AI Foundry
 // Only create if principal IDs are provided (Container Apps created in later stages)
 
-@description('RBAC: Orchestrator CA MI → Cognitive Services OpenAI User on Azure OpenAI')
-module rbacOrchestratorOpenAI 'modules/rbac-openai.bicep' = if (!empty(orchestratorPrincipalId)) {
-  name: 'rbac-orchestrator-openai-${uniqueString(deployment().name)}'
+@description('RBAC: Orchestrator CA MI → Cognitive Services OpenAI User on Azure AI Foundry Hub')
+module rbacOrchestratorFoundry 'modules/rbac-foundry.bicep' = if (!empty(orchestratorPrincipalId)) {
+  name: 'rbac-orchestrator-foundry-${uniqueString(deployment().name)}'
   params: {
-    openaiAccountName: openai.outputs.accountName
+    foundryHubName: foundry.outputs.hubName
     principalId: orchestratorPrincipalId
     principalType: 'ServicePrincipal'
     assignmentDescription: 'Orchestrator CA: Cognitive Services OpenAI User for LLM reasoning'
   }
 }
 
-@description('RBAC: Climate Agent CA MI → Cognitive Services OpenAI User on Azure OpenAI')
-module rbacClimateOpenAI 'modules/rbac-openai.bicep' = if (!empty(climatePrincipalId)) {
-  name: 'rbac-climate-openai-${uniqueString(deployment().name)}'
+@description('RBAC: Climate Agent CA MI → Cognitive Services OpenAI User on Azure AI Foundry Hub')
+module rbacClimateFoundry 'modules/rbac-foundry.bicep' = if (!empty(climatePrincipalId)) {
+  name: 'rbac-climate-foundry-${uniqueString(deployment().name)}'
   params: {
-    openaiAccountName: openai.outputs.accountName
+    foundryHubName: foundry.outputs.hubName
     principalId: climatePrincipalId
     principalType: 'ServicePrincipal'
     assignmentDescription: 'Climate Agent CA: Cognitive Services OpenAI User for risk assessment'
   }
 }
 
-@description('RBAC: Market Agent CA MI → Cognitive Services OpenAI User on Azure OpenAI')
-module rbacMarketOpenAI 'modules/rbac-openai.bicep' = if (!empty(marketPrincipalId)) {
-  name: 'rbac-market-openai-${uniqueString(deployment().name)}'
+@description('RBAC: Market Agent CA MI → Cognitive Services OpenAI User on Azure AI Foundry Hub')
+module rbacMarketFoundry 'modules/rbac-foundry.bicep' = if (!empty(marketPrincipalId)) {
+  name: 'rbac-market-foundry-${uniqueString(deployment().name)}'
   params: {
-    openaiAccountName: openai.outputs.accountName
+    foundryHubName: foundry.outputs.hubName
     principalId: marketPrincipalId
     principalType: 'ServicePrincipal'
     assignmentDescription: 'Market Agent CA: Cognitive Services OpenAI User for market intelligence'
   }
 }
 
-@description('RBAC: APIM MI → Cognitive Services OpenAI User on Azure OpenAI')
-module rbacApimOpenAI 'modules/rbac-openai.bicep' = if (!empty(apimPrincipalId)) {
-  name: 'rbac-apim-openai-${uniqueString(deployment().name)}'
+@description('RBAC: APIM MI → Cognitive Services OpenAI User on Azure AI Foundry Hub')
+module rbacApimFoundry 'modules/rbac-foundry.bicep' = if (!empty(apimPrincipalId)) {
+  name: 'rbac-apim-foundry-${uniqueString(deployment().name)}'
   params: {
-    openaiAccountName: openai.outputs.accountName
+    foundryHubName: foundry.outputs.hubName
     principalId: apimPrincipalId
     principalType: 'ServicePrincipal'
     assignmentDescription: 'APIM MI: Cognitive Services OpenAI User for AI Gateway pass-through'
   }
 }
 
-@description('RBAC: AI Search MI → Cognitive Services OpenAI User on Azure OpenAI (for embedding generation)')
-module rbacSearchOpenAI 'modules/rbac-openai.bicep' = if (!empty(searchPrincipalId)) {
-  name: 'rbac-search-openai-${uniqueString(deployment().name)}'
+@description('RBAC: AI Search MI → Cognitive Services OpenAI User on Azure AI Foundry Hub (for embedding generation)')
+module rbacSearchFoundry 'modules/rbac-foundry.bicep' = if (!empty(searchPrincipalId)) {
+  name: 'rbac-search-foundry-${uniqueString(deployment().name)}'
   params: {
-    openaiAccountName: openai.outputs.accountName
+    foundryHubName: foundry.outputs.hubName
     principalId: searchPrincipalId
     principalType: 'ServicePrincipal'
     assignmentDescription: 'AI Search MI: Cognitive Services OpenAI User for RAG embedding generation'
@@ -203,20 +200,26 @@ module rbacVoiceGatewaySpeech 'modules/rbac-speech.bicep' = if (!empty(voiceGate
 // Outputs — all values downstream stages need
 // ---------------------------------------------------------------------------
 
-@description('Azure OpenAI account name')
-output openaiAccountName string = openai.outputs.accountName
+@description('Azure AI Foundry Hub name')
+output foundryHubName string = foundry.outputs.hubName
 
-@description('Azure OpenAI account resource ID')
-output openaiAccountId string = openai.outputs.accountId
+@description('Azure AI Foundry Hub resource ID')
+output foundryHubId string = foundry.outputs.hubId
 
-@description('Azure OpenAI endpoint URL')
-output openaiEndpoint string = openai.outputs.endpoint
+@description('Azure AI Foundry Project name')
+output foundryProjectName string = foundry.outputs.projectName
+
+@description('Azure AI Foundry Project resource ID')
+output foundryProjectId string = foundry.outputs.projectId
+
+@description('Azure AI Foundry Hub endpoint URL')
+output foundryEndpoint string = foundry.outputs.endpoint
 
 @description('Model Router deployment name')
-output modelRouterDeploymentName string = openai.outputs.modelRouterDeploymentName
+output modelRouterDeploymentName string = foundry.outputs.modelRouterDeploymentName
 
 @description('Text embedding deployment name')
-output embeddingDeploymentName string = openai.outputs.embeddingDeploymentName
+output embeddingDeploymentName string = foundry.outputs.embeddingDeploymentName
 
 @description('Azure AI Speech account name')
 output speechAccountName string = speech.outputs.speechAccountName

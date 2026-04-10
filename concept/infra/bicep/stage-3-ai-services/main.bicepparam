@@ -10,10 +10,6 @@ param project = 'avis'
 param regionShort = 'sea'
 param location = 'southeastasia'
 
-// Azure OpenAI regional availability — australiaeast has stable GPT-4o availability
-// Fallback strategy: australiaeast → eastus2 → swedencentral
-param openaiLocation = 'australiaeast'
-
 // --- Cross-stage references (from Stage 1 outputs) ---
 param appResourceGroupName = 'zd-rg-avis-dev-sea'
 param monitoringResourceGroupName = 'pm-rg-avis-dev-sea'
