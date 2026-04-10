@@ -2,7 +2,7 @@
 // Module: Azure AI Foundry V2 Resource
 // Creates Azure AI Foundry resource with:
 //   - Foundry V2 account (Microsoft.CognitiveServices/accounts, kind: AIServices)
-//   - GPT-4o model deployment for LLM reasoning
+//   - GPT-4.1 model deployment for LLM reasoning
 //   - Text embedding model deployment for RAG
 //   - System-assigned managed identity
 //   - Diagnostic settings to Log Analytics
@@ -54,11 +54,11 @@ resource foundryAccount 'Microsoft.CognitiveServices/accounts@2024-10-01' = {
 // Model Deployments
 // ---------------------------------------------------------------------------
 
-// GPT-4o deployment - primary LLM for agent reasoning and orchestration
-// GlobalStandard SKU required — Standard SKU is not available for gpt-4o in southeastasia
-resource gpt4oDeployment 'Microsoft.CognitiveServices/accounts/deployments@2024-10-01' = {
+// GPT-4.1 deployment - primary LLM for agent reasoning and orchestration
+// GlobalStandard SKU — gpt-4o/GlobalStandard not available in southeastasia; gpt-4.1 is the GA successor
+resource gpt41Deployment 'Microsoft.CognitiveServices/accounts/deployments@2024-10-01' = {
   parent: foundryAccount
-  name: 'gpt-4o'
+  name: 'gpt-4.1'
   sku: {
     name: 'GlobalStandard'
     capacity: 10
@@ -66,8 +66,8 @@ resource gpt4oDeployment 'Microsoft.CognitiveServices/accounts/deployments@2024-
   properties: {
     model: {
       format: 'OpenAI'
-      name: 'gpt-4o'
-      version: '2024-08-06'
+      name: 'gpt-4.1'
+      version: '2025-04-14'
     }
     raiPolicyName: 'Microsoft.Default'
     versionUpgradeOption: 'OnceNewDefaultVersionAvailable'
@@ -75,10 +75,10 @@ resource gpt4oDeployment 'Microsoft.CognitiveServices/accounts/deployments@2024-
 }
 
 // Text embedding model deployment for RAG and semantic search
-// GlobalStandard SKU required — Standard SKU is not available for text-embedding-ada-002 in southeastasia
+// text-embedding-3-large: latest embedding model with 3072 dimensions, better multilingual performance
 resource textEmbeddingDeployment 'Microsoft.CognitiveServices/accounts/deployments@2024-10-01' = {
   parent: foundryAccount
-  name: 'text-embedding-ada-002'
+  name: 'text-embedding-3-large'
   sku: {
     name: 'GlobalStandard'
     capacity: 120
@@ -86,14 +86,14 @@ resource textEmbeddingDeployment 'Microsoft.CognitiveServices/accounts/deploymen
   properties: {
     model: {
       format: 'OpenAI'
-      name: 'text-embedding-ada-002'
-      version: '2'
+      name: 'text-embedding-3-large'
+      version: '1'
     }
     raiPolicyName: 'Microsoft.Default'
     versionUpgradeOption: 'OnceNewDefaultVersionAvailable'
   }
   dependsOn: [
-    gpt4oDeployment
+    gpt41Deployment
   ]
 }
 
@@ -153,8 +153,8 @@ output endpoint string = foundryAccount.properties.endpoint
 @description('Azure AI Foundry account system-assigned managed identity principal ID')
 output principalId string = foundryAccount.identity.principalId
 
-@description('GPT-4o deployment name')
-output modelRouterDeploymentName string = gpt4oDeployment.name
+@description('GPT-4.1 deployment name')
+output modelRouterDeploymentName string = gpt41Deployment.name
 
 @description('Text embedding deployment name')
 output embeddingDeploymentName string = textEmbeddingDeployment.name
