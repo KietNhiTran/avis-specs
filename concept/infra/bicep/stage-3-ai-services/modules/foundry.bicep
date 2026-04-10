@@ -55,11 +55,12 @@ resource foundryAccount 'Microsoft.CognitiveServices/accounts@2024-10-01' = {
 // ---------------------------------------------------------------------------
 
 // GPT-4o deployment - primary LLM for agent reasoning and orchestration
+// GlobalStandard SKU required — Standard SKU is not available for gpt-4o in southeastasia
 resource gpt4oDeployment 'Microsoft.CognitiveServices/accounts/deployments@2024-10-01' = {
   parent: foundryAccount
   name: 'gpt-4o'
   sku: {
-    name: 'Standard'
+    name: 'GlobalStandard'
     capacity: 10
   }
   properties: {
@@ -74,11 +75,12 @@ resource gpt4oDeployment 'Microsoft.CognitiveServices/accounts/deployments@2024-
 }
 
 // Text embedding model deployment for RAG and semantic search
+// GlobalStandard SKU required — Standard SKU is not available for text-embedding-ada-002 in southeastasia
 resource textEmbeddingDeployment 'Microsoft.CognitiveServices/accounts/deployments@2024-10-01' = {
   parent: foundryAccount
   name: 'text-embedding-ada-002'
   sku: {
-    name: 'Standard'
+    name: 'GlobalStandard'
     capacity: 120
   }
   properties: {
