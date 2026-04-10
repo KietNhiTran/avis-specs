@@ -208,10 +208,10 @@ output foundryAccountId string = foundry.outputs.accountId
 output foundryEndpoint string = foundry.outputs.endpoint
 
 @description('Model Router model name')
-output modelRouterModelName string = foundry.outputs.modelRouterModelName
+output modelRouterModelName string = foundry.outputs.modelRouterDeploymentName
 
 @description('Text embedding model name')
-output embeddingModelName string = foundry.outputs.embeddingModelName
+output embeddingModelName string = foundry.outputs.embeddingDeploymentName
 
 @description('Azure AI Speech account name')
 output speechAccountName string = speech.outputs.speechAccountName

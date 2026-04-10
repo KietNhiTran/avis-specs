@@ -52,11 +52,48 @@ resource foundryAccount 'Microsoft.CognitiveServices/accounts@2024-10-01' = {
 
 // ---------------------------------------------------------------------------
 // Model Deployments
-// Note: Model deployments are created through the Azure AI Foundry portal
-// or via Azure CLI/SDKs after the account is provisioned.
-// The Model Router model and text-embedding-ada-002 should be deployed
-// with the specified capacities through the Foundry UI or deployment API.
 // ---------------------------------------------------------------------------
+
+// Model Router deployment - intelligent routing across multiple models
+resource modelRouterDeployment 'Microsoft.CognitiveServices/accounts/deployments@2024-10-01' = {
+  parent: foundryAccount
+  name: 'model-router'
+  sku: {
+    name: 'Standard'
+    capacity: 30
+  }
+  properties: {
+    model: {
+      format: 'OpenAI'
+      name: 'model-router'
+      version: '1.0'
+    }
+    raiPolicyName: 'Microsoft.Default'
+    versionUpgradeOption: 'OnceNewDefaultVersionAvailable'
+  }
+}
+
+// Text embedding model deployment for RAG and semantic search
+resource textEmbeddingDeployment 'Microsoft.CognitiveServices/accounts/deployments@2024-10-01' = {
+  parent: foundryAccount
+  name: 'text-embedding-ada-002'
+  sku: {
+    name: 'Standard'
+    capacity: 120
+  }
+  properties: {
+    model: {
+      format: 'OpenAI'
+      name: 'text-embedding-ada-002'
+      version: '2'
+    }
+    raiPolicyName: 'Microsoft.Default'
+    versionUpgradeOption: 'OnceNewDefaultVersionAvailable'
+  }
+  dependsOn: [
+    modelRouterDeployment
+  ]
+}
 
 // ---------------------------------------------------------------------------
 // Diagnostic Settings
@@ -114,8 +151,8 @@ output endpoint string = foundryAccount.properties.endpoint
 @description('Azure AI Foundry account system-assigned managed identity principal ID')
 output principalId string = foundryAccount.identity.principalId
 
-@description('Model Router model name (to be deployed post-deployment)')
-output modelRouterModelName string = 'model-router'
+@description('Model Router deployment name')
+output modelRouterDeploymentName string = modelRouterDeployment.name
 
-@description('Text embedding model name (to be deployed post-deployment)')
-output embeddingModelName string = 'text-embedding-ada-002'
+@description('Text embedding deployment name')
+output embeddingDeploymentName string = textEmbeddingDeployment.name
