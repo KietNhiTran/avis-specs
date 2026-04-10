@@ -140,6 +140,11 @@ var commonTags = {
   ManagedBy: 'bicep'
 }
 
+// Resource group names — must match foundation.bicep naming convention.
+// Computed here so Bicep can resolve scope at deployment start (BCP120).
+var zdResourceGroupName = 'zd-rg-${project}-${environment}-${regionShort}'
+var pmResourceGroupName = 'pm-rg-${project}-${environment}-${regionShort}'
+
 // ============================================================================
 // Stage 1: Foundation — Resource Groups, Identities, Key Vault, Monitoring
 // ============================================================================
@@ -166,15 +171,15 @@ module foundation 'modules/stamp/foundation/foundation.bicep' = {
 
 @description('Data layer: Cosmos DB, Storage Account, AI Search with RBAC and diagnostics')
 module data 'modules/stamp/data/data.bicep' = {
-  scope: resourceGroup(foundation.outputs.zdResourceGroupName)
+  scope: resourceGroup(zdResourceGroupName)
   name: 'data-${uniqueString(deployment().name)}'
   params: {
     location: location
     environment: environment
     project: '${project}-prototype'
     tags: union(commonTags, { Stage: 'data-layer', Zone: 'zd' })
-    appResourceGroupName: foundation.outputs.zdResourceGroupName
-    monitoringResourceGroupName: foundation.outputs.pmResourceGroupName
+    appResourceGroupName: zdResourceGroupName
+    monitoringResourceGroupName: pmResourceGroupName
     appIdentityName: foundation.outputs.deploymentIdentityName
     logAnalyticsWorkspaceName: foundation.outputs.logAnalyticsWorkspaceName
     cosmosAccountName: cosmosAccountName
@@ -202,7 +207,7 @@ module data 'modules/stamp/data/data.bicep' = {
 
 @description('AI services: Azure AI Foundry V2 with GPT-4o + embeddings, Speech with Vietnamese STT/TTS')
 module aiServices 'modules/stamp/ai-services/ai-services.bicep' = {
-  scope: resourceGroup(foundation.outputs.zdResourceGroupName)
+  scope: resourceGroup(zdResourceGroupName)
   name: 'ai-services-${uniqueString(deployment().name)}'
   params: {
     location: location
@@ -210,8 +215,8 @@ module aiServices 'modules/stamp/ai-services/ai-services.bicep' = {
     project: project
     regionShort: regionShort
     tags: union(commonTags, { Stage: 'ai-services', Zone: 'zd' })
-    appResourceGroupName: foundation.outputs.zdResourceGroupName
-    monitoringResourceGroupName: foundation.outputs.pmResourceGroupName
+    appResourceGroupName: zdResourceGroupName
+    monitoringResourceGroupName: pmResourceGroupName
     logAnalyticsWorkspaceName: foundation.outputs.logAnalyticsWorkspaceName
     keyVaultName: foundation.outputs.keyVaultName
     orchestratorPrincipalId: orchestratorPrincipalId
@@ -228,8 +233,8 @@ module aiServices 'modules/stamp/ai-services/ai-services.bicep' = {
 // ============================================================================
 
 // --- Resource Groups ---
-output zdResourceGroupName string = foundation.outputs.zdResourceGroupName
-output pmResourceGroupName string = foundation.outputs.pmResourceGroupName
+output zdResourceGroupName string = zdResourceGroupName
+output pmResourceGroupName string = pmResourceGroupName
 
 // --- Managed Identities ---
 output deploymentIdentityPrincipalId string = foundation.outputs.deploymentIdentityPrincipalId
