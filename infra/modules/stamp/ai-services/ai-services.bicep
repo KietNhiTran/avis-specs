@@ -1,7 +1,10 @@
 // ============================================================================
 // Stage 3: AI Services — AVIS Asia Prototype
-// Deploys: Azure AI Foundry V2 (with GPT-4o + text-embedding),
-// Azure AI Speech, Key Vault secrets, and RBAC assignments
+// Deploys: Azure AI Foundry V2 (AIServices kind) with GPT-4.1 +
+// text-embedding-3-large, Voice Live API (STT/TTS), and RBAC assignments.
+//
+// Architecture: Voice Live API on Foundry V2 absorbs standalone Speech
+// resource — see ADR: docs/decisions/2026-04-10-voice-live-replace-speech-service.md
 // ============================================================================
 
 // ---------------------------------------------------------------------------
@@ -33,17 +36,11 @@ param tags object = {
 
 // --- Cross-stage references from Stage 1: Foundation ---
 
-@description('Name of the application resource group from Stage 1')
-param appResourceGroupName string
-
 @description('Name of the monitoring resource group from Stage 1')
 param monitoringResourceGroupName string
 
 @description('Name of the Log Analytics workspace from Stage 1 (in monitoring RG)')
 param logAnalyticsWorkspaceName string
-
-@description('Name of the Key Vault from Stage 1')
-param keyVaultName string
 
 // --- Placeholder managed identity principal IDs (will be replaced with actual values in Stage 4+) ---
 // These are for Container Apps that will be created in later stages
@@ -71,8 +68,7 @@ param searchPrincipalId string = ''
 // Variables — Resource Names
 // ---------------------------------------------------------------------------
 
-var foundryAccountName = 'zd-aif-${project}-${environment}-${regionShort}'
-var speechAccountName = 'zd-spch-${project}-${environment}-${regionShort}'
+var foundryAccountName = 'zd-ais-${project}-${environment}-${regionShort}'
 
 // ---------------------------------------------------------------------------
 // Existing resources from Stage 1
@@ -83,16 +79,11 @@ resource logAnalyticsWorkspace 'Microsoft.OperationalInsights/workspaces@2023-09
   scope: resourceGroup(monitoringResourceGroupName)
 }
 
-resource keyVault 'Microsoft.KeyVault/vaults@2025-05-01' existing = {
-  name: keyVaultName
-  scope: resourceGroup(appResourceGroupName)
-}
-
 // ---------------------------------------------------------------------------
 // Modules
 // ---------------------------------------------------------------------------
 
-@description('Azure AI Foundry V2 account with GPT-4o and text-embedding models')
+@description('Azure AI Foundry V2 account (AIServices kind) with GPT-4.1 and text-embedding-3-large')
 module foundry 'foundry.bicep' = {
   name: 'foundry-${uniqueString(deployment().name)}'
   params: {
@@ -103,94 +94,72 @@ module foundry 'foundry.bicep' = {
   }
 }
 
-@description('Azure AI Speech resource with Vietnamese STT/TTS support')
-module speech 'speech.bicep' = {
-  name: 'speech-${uniqueString(deployment().name)}'
-  params: {
-    accountName: speechAccountName
-    location: location
-    tags: tags
-    logAnalyticsWorkspaceId: logAnalyticsWorkspace.id
-  }
-}
-
-@description('Key Vault secret for AI Speech subscription key')
-module speechSecret 'speech-secret.bicep' = {
-  name: 'speech-secret-${uniqueString(deployment().name)}'
-  scope: resourceGroup(appResourceGroupName)
-  params: {
-    keyVaultName: keyVault.name
-    speechAccountName: speech.outputs.speechAccountName
-    speechResourceGroupName: resourceGroup().name
-  }
-}
-
-// RBAC role assignments for Cognitive Services OpenAI User on Azure AI Foundry
+// RBAC role assignments for Cognitive Services User on Azure AI Foundry V2
 // Only create if principal IDs are provided (Container Apps created in later stages)
 
-@description('RBAC: Orchestrator CA MI → Cognitive Services OpenAI User on Azure AI Foundry')
+@description('RBAC: Orchestrator CA MI → Cognitive Services User on Azure AI Foundry V2')
 module rbacOrchestratorFoundry 'rbac-foundry.bicep' = if (!empty(orchestratorPrincipalId)) {
   name: 'rbac-orchestrator-foundry-${uniqueString(deployment().name)}'
   params: {
     foundryAccountName: foundry.outputs.accountName
     principalId: orchestratorPrincipalId
     principalType: 'ServicePrincipal'
-    assignmentDescription: 'Orchestrator CA: Cognitive Services OpenAI User for LLM reasoning'
+    assignmentDescription: 'Orchestrator CA: Cognitive Services User for LLM reasoning and Voice Live API'
   }
 }
 
-@description('RBAC: Climate Agent CA MI → Cognitive Services OpenAI User on Azure AI Foundry')
+@description('RBAC: Climate Agent CA MI → Cognitive Services User on Azure AI Foundry V2')
 module rbacClimateFoundry 'rbac-foundry.bicep' = if (!empty(climatePrincipalId)) {
   name: 'rbac-climate-foundry-${uniqueString(deployment().name)}'
   params: {
     foundryAccountName: foundry.outputs.accountName
     principalId: climatePrincipalId
     principalType: 'ServicePrincipal'
-    assignmentDescription: 'Climate Agent CA: Cognitive Services OpenAI User for risk assessment'
+    assignmentDescription: 'Climate Agent CA: Cognitive Services User for risk assessment'
   }
 }
 
-@description('RBAC: Market Agent CA MI → Cognitive Services OpenAI User on Azure AI Foundry')
+@description('RBAC: Market Agent CA MI → Cognitive Services User on Azure AI Foundry V2')
 module rbacMarketFoundry 'rbac-foundry.bicep' = if (!empty(marketPrincipalId)) {
   name: 'rbac-market-foundry-${uniqueString(deployment().name)}'
   params: {
     foundryAccountName: foundry.outputs.accountName
     principalId: marketPrincipalId
     principalType: 'ServicePrincipal'
-    assignmentDescription: 'Market Agent CA: Cognitive Services OpenAI User for market intelligence'
+    assignmentDescription: 'Market Agent CA: Cognitive Services User for market intelligence'
   }
 }
 
-@description('RBAC: APIM MI → Cognitive Services OpenAI User on Azure AI Foundry')
+@description('RBAC: APIM MI → Cognitive Services User on Azure AI Foundry V2')
 module rbacApimFoundry 'rbac-foundry.bicep' = if (!empty(apimPrincipalId)) {
   name: 'rbac-apim-foundry-${uniqueString(deployment().name)}'
   params: {
     foundryAccountName: foundry.outputs.accountName
     principalId: apimPrincipalId
     principalType: 'ServicePrincipal'
-    assignmentDescription: 'APIM MI: Cognitive Services OpenAI User for AI Gateway pass-through'
+    assignmentDescription: 'APIM MI: Cognitive Services User for AI Gateway pass-through'
   }
 }
 
-@description('RBAC: AI Search MI → Cognitive Services OpenAI User on Azure AI Foundry (for embedding generation)')
+@description('RBAC: AI Search MI → Cognitive Services User on Azure AI Foundry V2 (for embedding generation)')
 module rbacSearchFoundry 'rbac-foundry.bicep' = if (!empty(searchPrincipalId)) {
   name: 'rbac-search-foundry-${uniqueString(deployment().name)}'
   params: {
     foundryAccountName: foundry.outputs.accountName
     principalId: searchPrincipalId
     principalType: 'ServicePrincipal'
-    assignmentDescription: 'AI Search MI: Cognitive Services OpenAI User for RAG embedding generation'
+    assignmentDescription: 'AI Search MI: Cognitive Services User for RAG embedding generation'
   }
 }
 
-@description('RBAC: Voice Gateway CA MI → Cognitive Services User on AI Speech')
-module rbacVoiceGatewaySpeech 'rbac-speech.bicep' = if (!empty(voiceGatewayPrincipalId)) {
-  name: 'rbac-voicegw-speech-${uniqueString(deployment().name)}'
+@description('RBAC: Voice Gateway CA MI → Cognitive Services User on Azure AI Foundry V2 (for Voice Live API)')
+module rbacVoiceGatewayFoundry 'rbac-foundry.bicep' = if (!empty(voiceGatewayPrincipalId)) {
+  name: 'rbac-voicegw-foundry-${uniqueString(deployment().name)}'
   params: {
-    speechAccountName: speech.outputs.speechAccountName
+    foundryAccountName: foundry.outputs.accountName
     principalId: voiceGatewayPrincipalId
     principalType: 'ServicePrincipal'
-    assignmentDescription: 'Voice Gateway CA: Cognitive Services User for STT/TTS/Speaker Verification'
+    assignmentDescription: 'Voice Gateway CA: Cognitive Services User for Voice Live API STT/TTS'
   }
 }
 
@@ -207,26 +176,11 @@ output foundryAccountId string = foundry.outputs.accountId
 @description('Azure AI Foundry account endpoint URL')
 output foundryEndpoint string = foundry.outputs.endpoint
 
-@description('GPT-4o model deployment name')
-output modelRouterModelName string = foundry.outputs.modelRouterDeploymentName
+@description('GPT-4.1 model deployment name')
+output gpt41ModelName string = foundry.outputs.modelRouterDeploymentName
 
-@description('Text embedding model name')
+@description('Text embedding model deployment name')
 output embeddingModelName string = foundry.outputs.embeddingDeploymentName
-
-@description('Azure AI Speech account name')
-output speechAccountName string = speech.outputs.speechAccountName
-
-@description('Azure AI Speech account resource ID')
-output speechAccountId string = speech.outputs.speechAccountId
-
-@description('Azure AI Speech endpoint URL')
-output speechEndpoint string = speech.outputs.endpoint
-
-@description('Azure AI Speech region')
-output speechRegion string = speech.outputs.region
-
-@description('Key Vault secret name for AI Speech subscription key')
-output speechSecretName string = speechSecret.outputs.secretName
 
 @description('Resource group name (pass-through)')
 output resourceGroupName string = resourceGroup().name

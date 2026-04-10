@@ -1,11 +1,15 @@
 // ============================================================================
 // Module: Azure AI Foundry V2 Resource
-// Creates Azure AI Foundry resource with:
-//   - Foundry V2 account (Microsoft.CognitiveServices/accounts, kind: AIServices)
+// Creates Azure AI Foundry V2 resource (AIServices kind) with:
 //   - GPT-4.1 model deployment for LLM reasoning
-//   - Text embedding model deployment for RAG
+//   - Text embedding 3 large model deployment for RAG (3072 dimensions)
+//   - Voice Live API capabilities (STT/TTS via WebSocket)
 //   - System-assigned managed identity
+//   - disableLocalAuth: true (zero-key architecture)
 //   - Diagnostic settings to Log Analytics
+//
+// Voice Live API absorbs standalone Speech resource — see ADR:
+// docs/decisions/2026-04-10-voice-live-replace-speech-service.md
 // ============================================================================
 
 @description('Name of the Azure AI Foundry account')
