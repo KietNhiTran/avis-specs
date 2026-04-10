@@ -50,14 +50,8 @@ resource searchService 'Microsoft.Search/searchServices@2024-06-01-preview' = {
     partitionCount: partitionCount
 
     // [SRCH-002] Disable local (API key) authentication — Entra RBAC only
+    // Note: When disableLocalAuth is true, authOptions must be null (not specified)
     disableLocalAuth: true
-
-    // RBAC-only authentication model
-    authOptions: {
-      aadOrApiKey: {
-        aadAuthFailureMode: 'http401WithBearerChallenge'
-      }
-    }
 
     // Public network access — enabled for prototype
     publicNetworkAccess: 'enabled'
