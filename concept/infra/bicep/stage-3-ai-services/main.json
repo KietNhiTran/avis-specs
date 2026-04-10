@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.42.1.51946",
-      "templateHash": "3434565254933574192"
+      "templateHash": "12830774061711862532"
     }
   },
   "parameters": {
@@ -124,8 +124,7 @@
     }
   },
   "variables": {
-    "foundryHubName": "[format('zd-aih-{0}-{1}-{2}', parameters('project'), parameters('environment'), parameters('regionShort'))]",
-    "foundryProjectName": "[format('zd-aip-{0}-{1}-{2}', parameters('project'), parameters('environment'), parameters('regionShort'))]",
+    "foundryAccountName": "[format('zd-aif-{0}-{1}-{2}', parameters('project'), parameters('environment'), parameters('regionShort'))]",
     "speechAccountName": "[format('zd-spch-{0}-{1}-{2}', parameters('project'), parameters('environment'), parameters('regionShort'))]"
   },
   "resources": [
@@ -139,11 +138,8 @@
         },
         "mode": "Incremental",
         "parameters": {
-          "hubName": {
-            "value": "[variables('foundryHubName')]"
-          },
-          "projectName": {
-            "value": "[variables('foundryProjectName')]"
+          "foundryAccountName": {
+            "value": "[variables('foundryAccountName')]"
           },
           "location": {
             "value": "[parameters('location')]"
@@ -162,32 +158,26 @@
             "_generator": {
               "name": "bicep",
               "version": "0.42.1.51946",
-              "templateHash": "4540261830874124452"
+              "templateHash": "14210243848251611016"
             }
           },
           "parameters": {
-            "hubName": {
+            "foundryAccountName": {
               "type": "string",
               "metadata": {
-                "description": "Name of the Azure AI Foundry Hub"
-              }
-            },
-            "projectName": {
-              "type": "string",
-              "metadata": {
-                "description": "Name of the Azure AI Foundry Project"
+                "description": "Name of the Azure AI Foundry account"
               }
             },
             "location": {
               "type": "string",
               "metadata": {
-                "description": "Azure region for the resources"
+                "description": "Azure region for the resource"
               }
             },
             "tags": {
               "type": "object",
               "metadata": {
-                "description": "Tags to apply to the resources"
+                "description": "Tags to apply to the resource"
               }
             },
             "logAnalyticsWorkspaceId": {
@@ -199,59 +189,44 @@
           },
           "resources": [
             {
-              "type": "Microsoft.MachineLearningServices/workspaces",
+              "type": "Microsoft.CognitiveServices/accounts",
               "apiVersion": "2024-10-01",
-              "name": "[parameters('hubName')]",
+              "name": "[parameters('foundryAccountName')]",
               "location": "[parameters('location')]",
               "tags": "[parameters('tags')]",
-              "kind": "Hub",
+              "kind": "AIServices",
               "identity": {
                 "type": "SystemAssigned"
               },
               "sku": {
-                "name": "Basic",
-                "tier": "Basic"
+                "name": "S0"
               },
               "properties": {
-                "friendlyName": "[parameters('hubName')]",
-                "description": "AVIS Azure AI Foundry Hub for model deployments",
-                "publicNetworkAccess": "Enabled"
+                "disableLocalAuth": true,
+                "publicNetworkAccess": "Enabled",
+                "networkAcls": {
+                  "defaultAction": "Allow"
+                }
               }
             },
             {
-              "type": "Microsoft.MachineLearningServices/workspaces",
-              "apiVersion": "2024-10-01",
-              "name": "[parameters('projectName')]",
-              "location": "[parameters('location')]",
-              "tags": "[parameters('tags')]",
-              "kind": "Project",
-              "identity": {
-                "type": "SystemAssigned"
-              },
-              "sku": {
-                "name": "Basic",
-                "tier": "Basic"
-              },
-              "properties": {
-                "friendlyName": "[parameters('projectName')]",
-                "description": "AVIS Azure AI Foundry Project for AVIS agents",
-                "hubResourceId": "[resourceId('Microsoft.MachineLearningServices/workspaces', parameters('hubName'))]",
-                "publicNetworkAccess": "Enabled"
-              },
-              "dependsOn": [
-                "[resourceId('Microsoft.MachineLearningServices/workspaces', parameters('hubName'))]"
-              ]
-            },
-            {
               "type": "Microsoft.Insights/diagnosticSettings",
               "apiVersion": "2021-05-01-preview",
-              "scope": "[resourceId('Microsoft.MachineLearningServices/workspaces', parameters('hubName'))]",
-              "name": "[format('diag-{0}', parameters('hubName'))]",
+              "scope": "[resourceId('Microsoft.CognitiveServices/accounts', parameters('foundryAccountName'))]",
+              "name": "[format('diag-{0}', parameters('foundryAccountName'))]",
               "properties": {
                 "workspaceId": "[parameters('logAnalyticsWorkspaceId')]",
                 "logs": [
                   {
-                    "category": "AmlComputeClusterEvent",
+                    "category": "Audit",
+                    "enabled": true,
+                    "retentionPolicy": {
+                      "enabled": false,
+                      "days": 0
+                    }
+                  },
+                  {
+                    "category": "RequestResponse",
                     "enabled": true,
                     "retentionPolicy": {
                       "enabled": false,
@@ -271,103 +246,50 @@
                 ]
               },
               "dependsOn": [
-                "[resourceId('Microsoft.MachineLearningServices/workspaces', parameters('hubName'))]"
-              ]
-            },
-            {
-              "type": "Microsoft.Insights/diagnosticSettings",
-              "apiVersion": "2021-05-01-preview",
-              "scope": "[resourceId('Microsoft.MachineLearningServices/workspaces', parameters('projectName'))]",
-              "name": "[format('diag-{0}', parameters('projectName'))]",
-              "properties": {
-                "workspaceId": "[parameters('logAnalyticsWorkspaceId')]",
-                "logs": [
-                  {
-                    "category": "AmlComputeClusterEvent",
-                    "enabled": true,
-                    "retentionPolicy": {
-                      "enabled": false,
-                      "days": 0
-                    }
-                  }
-                ],
-                "metrics": [
-                  {
-                    "category": "AllMetrics",
-                    "enabled": true,
-                    "retentionPolicy": {
-                      "enabled": false,
-                      "days": 0
-                    }
-                  }
-                ]
-              },
-              "dependsOn": [
-                "[resourceId('Microsoft.MachineLearningServices/workspaces', parameters('projectName'))]"
+                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('foundryAccountName'))]"
               ]
             }
           ],
           "outputs": {
-            "hubName": {
+            "accountName": {
               "type": "string",
               "metadata": {
-                "description": "Azure AI Foundry Hub name"
+                "description": "Azure AI Foundry account name"
               },
-              "value": "[parameters('hubName')]"
+              "value": "[parameters('foundryAccountName')]"
             },
-            "hubId": {
+            "accountId": {
               "type": "string",
               "metadata": {
-                "description": "Azure AI Foundry Hub resource ID"
+                "description": "Azure AI Foundry account resource ID"
               },
-              "value": "[resourceId('Microsoft.MachineLearningServices/workspaces', parameters('hubName'))]"
-            },
-            "projectName": {
-              "type": "string",
-              "metadata": {
-                "description": "Azure AI Foundry Project name"
-              },
-              "value": "[parameters('projectName')]"
-            },
-            "projectId": {
-              "type": "string",
-              "metadata": {
-                "description": "Azure AI Foundry Project resource ID"
-              },
-              "value": "[resourceId('Microsoft.MachineLearningServices/workspaces', parameters('projectName'))]"
+              "value": "[resourceId('Microsoft.CognitiveServices/accounts', parameters('foundryAccountName'))]"
             },
             "endpoint": {
               "type": "string",
               "metadata": {
-                "description": "Azure AI Foundry Hub endpoint URL"
+                "description": "Azure AI Foundry account endpoint URL"
               },
-              "value": "[reference(resourceId('Microsoft.MachineLearningServices/workspaces', parameters('hubName')), '2024-10-01').discoveryUrl]"
+              "value": "[reference(resourceId('Microsoft.CognitiveServices/accounts', parameters('foundryAccountName')), '2024-10-01').endpoint]"
             },
-            "hubPrincipalId": {
+            "principalId": {
               "type": "string",
               "metadata": {
-                "description": "Azure AI Foundry Hub system-assigned managed identity principal ID"
+                "description": "Azure AI Foundry account system-assigned managed identity principal ID"
               },
-              "value": "[reference(resourceId('Microsoft.MachineLearningServices/workspaces', parameters('hubName')), '2024-10-01', 'full').identity.principalId]"
+              "value": "[reference(resourceId('Microsoft.CognitiveServices/accounts', parameters('foundryAccountName')), '2024-10-01', 'full').identity.principalId]"
             },
-            "projectPrincipalId": {
+            "modelRouterModelName": {
               "type": "string",
               "metadata": {
-                "description": "Azure AI Foundry Project system-assigned managed identity principal ID"
-              },
-              "value": "[reference(resourceId('Microsoft.MachineLearningServices/workspaces', parameters('projectName')), '2024-10-01', 'full').identity.principalId]"
-            },
-            "modelRouterDeploymentName": {
-              "type": "string",
-              "metadata": {
-                "description": "Model Router deployment name (to be created post-deployment)"
+                "description": "Model Router model name (to be deployed post-deployment)"
               },
               "value": "model-router"
             },
-            "embeddingDeploymentName": {
+            "embeddingModelName": {
               "type": "string",
               "metadata": {
-                "description": "Text embedding deployment name (to be created post-deployment)"
+                "description": "Text embedding model name (to be deployed post-deployment)"
               },
               "value": "text-embedding-ada-002"
             }
@@ -375,7 +297,7 @@
         }
       },
       "metadata": {
-        "description": "Azure AI Foundry Hub and Project with Model Router and text-embedding deployments"
+        "description": "Azure AI Foundry V2 account with Model Router and text-embedding models"
       }
     },
     {
@@ -657,8 +579,8 @@
         },
         "mode": "Incremental",
         "parameters": {
-          "foundryHubName": {
-            "value": "[reference(resourceId('Microsoft.Resources/deployments', format('foundry-{0}', uniqueString(deployment().name))), '2025-04-01').outputs.hubName.value]"
+          "foundryAccountName": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', format('foundry-{0}', uniqueString(deployment().name))), '2025-04-01').outputs.accountName.value]"
           },
           "principalId": {
             "value": "[parameters('orchestratorPrincipalId')]"
@@ -677,14 +599,14 @@
             "_generator": {
               "name": "bicep",
               "version": "0.42.1.51946",
-              "templateHash": "17568342264154418423"
+              "templateHash": "15881732961168399008"
             }
           },
           "parameters": {
-            "foundryHubName": {
+            "foundryAccountName": {
               "type": "string",
               "metadata": {
-                "description": "Name of the Azure AI Foundry Hub to scope the role assignment to"
+                "description": "Name of the Azure AI Foundry account to scope the role assignment to"
               }
             },
             "principalId": {
@@ -719,8 +641,8 @@
             {
               "type": "Microsoft.Authorization/roleAssignments",
               "apiVersion": "2022-04-01",
-              "scope": "[resourceId('Microsoft.MachineLearningServices/workspaces', parameters('foundryHubName'))]",
-              "name": "[guid(resourceId('Microsoft.MachineLearningServices/workspaces', parameters('foundryHubName')), parameters('principalId'), variables('cognitiveServicesOpenAIUserRoleId'))]",
+              "scope": "[resourceId('Microsoft.CognitiveServices/accounts', parameters('foundryAccountName'))]",
+              "name": "[guid(resourceId('Microsoft.CognitiveServices/accounts', parameters('foundryAccountName')), parameters('principalId'), variables('cognitiveServicesOpenAIUserRoleId'))]",
               "properties": {
                 "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', variables('cognitiveServicesOpenAIUserRoleId'))]",
                 "principalId": "[parameters('principalId')]",
@@ -735,7 +657,7 @@
         "[resourceId('Microsoft.Resources/deployments', format('foundry-{0}', uniqueString(deployment().name)))]"
       ],
       "metadata": {
-        "description": "RBAC: Orchestrator CA MI → Cognitive Services OpenAI User on Azure AI Foundry Hub"
+        "description": "RBAC: Orchestrator CA MI → Cognitive Services OpenAI User on Azure AI Foundry"
       }
     },
     {
@@ -749,8 +671,8 @@
         },
         "mode": "Incremental",
         "parameters": {
-          "foundryHubName": {
-            "value": "[reference(resourceId('Microsoft.Resources/deployments', format('foundry-{0}', uniqueString(deployment().name))), '2025-04-01').outputs.hubName.value]"
+          "foundryAccountName": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', format('foundry-{0}', uniqueString(deployment().name))), '2025-04-01').outputs.accountName.value]"
           },
           "principalId": {
             "value": "[parameters('climatePrincipalId')]"
@@ -769,14 +691,14 @@
             "_generator": {
               "name": "bicep",
               "version": "0.42.1.51946",
-              "templateHash": "17568342264154418423"
+              "templateHash": "15881732961168399008"
             }
           },
           "parameters": {
-            "foundryHubName": {
+            "foundryAccountName": {
               "type": "string",
               "metadata": {
-                "description": "Name of the Azure AI Foundry Hub to scope the role assignment to"
+                "description": "Name of the Azure AI Foundry account to scope the role assignment to"
               }
             },
             "principalId": {
@@ -811,8 +733,8 @@
             {
               "type": "Microsoft.Authorization/roleAssignments",
               "apiVersion": "2022-04-01",
-              "scope": "[resourceId('Microsoft.MachineLearningServices/workspaces', parameters('foundryHubName'))]",
-              "name": "[guid(resourceId('Microsoft.MachineLearningServices/workspaces', parameters('foundryHubName')), parameters('principalId'), variables('cognitiveServicesOpenAIUserRoleId'))]",
+              "scope": "[resourceId('Microsoft.CognitiveServices/accounts', parameters('foundryAccountName'))]",
+              "name": "[guid(resourceId('Microsoft.CognitiveServices/accounts', parameters('foundryAccountName')), parameters('principalId'), variables('cognitiveServicesOpenAIUserRoleId'))]",
               "properties": {
                 "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', variables('cognitiveServicesOpenAIUserRoleId'))]",
                 "principalId": "[parameters('principalId')]",
@@ -827,7 +749,7 @@
         "[resourceId('Microsoft.Resources/deployments', format('foundry-{0}', uniqueString(deployment().name)))]"
       ],
       "metadata": {
-        "description": "RBAC: Climate Agent CA MI → Cognitive Services OpenAI User on Azure AI Foundry Hub"
+        "description": "RBAC: Climate Agent CA MI → Cognitive Services OpenAI User on Azure AI Foundry"
       }
     },
     {
@@ -841,8 +763,8 @@
         },
         "mode": "Incremental",
         "parameters": {
-          "foundryHubName": {
-            "value": "[reference(resourceId('Microsoft.Resources/deployments', format('foundry-{0}', uniqueString(deployment().name))), '2025-04-01').outputs.hubName.value]"
+          "foundryAccountName": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', format('foundry-{0}', uniqueString(deployment().name))), '2025-04-01').outputs.accountName.value]"
           },
           "principalId": {
             "value": "[parameters('marketPrincipalId')]"
@@ -861,14 +783,14 @@
             "_generator": {
               "name": "bicep",
               "version": "0.42.1.51946",
-              "templateHash": "17568342264154418423"
+              "templateHash": "15881732961168399008"
             }
           },
           "parameters": {
-            "foundryHubName": {
+            "foundryAccountName": {
               "type": "string",
               "metadata": {
-                "description": "Name of the Azure AI Foundry Hub to scope the role assignment to"
+                "description": "Name of the Azure AI Foundry account to scope the role assignment to"
               }
             },
             "principalId": {
@@ -903,8 +825,8 @@
             {
               "type": "Microsoft.Authorization/roleAssignments",
               "apiVersion": "2022-04-01",
-              "scope": "[resourceId('Microsoft.MachineLearningServices/workspaces', parameters('foundryHubName'))]",
-              "name": "[guid(resourceId('Microsoft.MachineLearningServices/workspaces', parameters('foundryHubName')), parameters('principalId'), variables('cognitiveServicesOpenAIUserRoleId'))]",
+              "scope": "[resourceId('Microsoft.CognitiveServices/accounts', parameters('foundryAccountName'))]",
+              "name": "[guid(resourceId('Microsoft.CognitiveServices/accounts', parameters('foundryAccountName')), parameters('principalId'), variables('cognitiveServicesOpenAIUserRoleId'))]",
               "properties": {
                 "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', variables('cognitiveServicesOpenAIUserRoleId'))]",
                 "principalId": "[parameters('principalId')]",
@@ -919,7 +841,7 @@
         "[resourceId('Microsoft.Resources/deployments', format('foundry-{0}', uniqueString(deployment().name)))]"
       ],
       "metadata": {
-        "description": "RBAC: Market Agent CA MI → Cognitive Services OpenAI User on Azure AI Foundry Hub"
+        "description": "RBAC: Market Agent CA MI → Cognitive Services OpenAI User on Azure AI Foundry"
       }
     },
     {
@@ -933,8 +855,8 @@
         },
         "mode": "Incremental",
         "parameters": {
-          "foundryHubName": {
-            "value": "[reference(resourceId('Microsoft.Resources/deployments', format('foundry-{0}', uniqueString(deployment().name))), '2025-04-01').outputs.hubName.value]"
+          "foundryAccountName": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', format('foundry-{0}', uniqueString(deployment().name))), '2025-04-01').outputs.accountName.value]"
           },
           "principalId": {
             "value": "[parameters('apimPrincipalId')]"
@@ -953,14 +875,14 @@
             "_generator": {
               "name": "bicep",
               "version": "0.42.1.51946",
-              "templateHash": "17568342264154418423"
+              "templateHash": "15881732961168399008"
             }
           },
           "parameters": {
-            "foundryHubName": {
+            "foundryAccountName": {
               "type": "string",
               "metadata": {
-                "description": "Name of the Azure AI Foundry Hub to scope the role assignment to"
+                "description": "Name of the Azure AI Foundry account to scope the role assignment to"
               }
             },
             "principalId": {
@@ -995,8 +917,8 @@
             {
               "type": "Microsoft.Authorization/roleAssignments",
               "apiVersion": "2022-04-01",
-              "scope": "[resourceId('Microsoft.MachineLearningServices/workspaces', parameters('foundryHubName'))]",
-              "name": "[guid(resourceId('Microsoft.MachineLearningServices/workspaces', parameters('foundryHubName')), parameters('principalId'), variables('cognitiveServicesOpenAIUserRoleId'))]",
+              "scope": "[resourceId('Microsoft.CognitiveServices/accounts', parameters('foundryAccountName'))]",
+              "name": "[guid(resourceId('Microsoft.CognitiveServices/accounts', parameters('foundryAccountName')), parameters('principalId'), variables('cognitiveServicesOpenAIUserRoleId'))]",
               "properties": {
                 "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', variables('cognitiveServicesOpenAIUserRoleId'))]",
                 "principalId": "[parameters('principalId')]",
@@ -1011,7 +933,7 @@
         "[resourceId('Microsoft.Resources/deployments', format('foundry-{0}', uniqueString(deployment().name)))]"
       ],
       "metadata": {
-        "description": "RBAC: APIM MI → Cognitive Services OpenAI User on Azure AI Foundry Hub"
+        "description": "RBAC: APIM MI → Cognitive Services OpenAI User on Azure AI Foundry"
       }
     },
     {
@@ -1025,8 +947,8 @@
         },
         "mode": "Incremental",
         "parameters": {
-          "foundryHubName": {
-            "value": "[reference(resourceId('Microsoft.Resources/deployments', format('foundry-{0}', uniqueString(deployment().name))), '2025-04-01').outputs.hubName.value]"
+          "foundryAccountName": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', format('foundry-{0}', uniqueString(deployment().name))), '2025-04-01').outputs.accountName.value]"
           },
           "principalId": {
             "value": "[parameters('searchPrincipalId')]"
@@ -1045,14 +967,14 @@
             "_generator": {
               "name": "bicep",
               "version": "0.42.1.51946",
-              "templateHash": "17568342264154418423"
+              "templateHash": "15881732961168399008"
             }
           },
           "parameters": {
-            "foundryHubName": {
+            "foundryAccountName": {
               "type": "string",
               "metadata": {
-                "description": "Name of the Azure AI Foundry Hub to scope the role assignment to"
+                "description": "Name of the Azure AI Foundry account to scope the role assignment to"
               }
             },
             "principalId": {
@@ -1087,8 +1009,8 @@
             {
               "type": "Microsoft.Authorization/roleAssignments",
               "apiVersion": "2022-04-01",
-              "scope": "[resourceId('Microsoft.MachineLearningServices/workspaces', parameters('foundryHubName'))]",
-              "name": "[guid(resourceId('Microsoft.MachineLearningServices/workspaces', parameters('foundryHubName')), parameters('principalId'), variables('cognitiveServicesOpenAIUserRoleId'))]",
+              "scope": "[resourceId('Microsoft.CognitiveServices/accounts', parameters('foundryAccountName'))]",
+              "name": "[guid(resourceId('Microsoft.CognitiveServices/accounts', parameters('foundryAccountName')), parameters('principalId'), variables('cognitiveServicesOpenAIUserRoleId'))]",
               "properties": {
                 "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', variables('cognitiveServicesOpenAIUserRoleId'))]",
                 "principalId": "[parameters('principalId')]",
@@ -1103,7 +1025,7 @@
         "[resourceId('Microsoft.Resources/deployments', format('foundry-{0}', uniqueString(deployment().name)))]"
       ],
       "metadata": {
-        "description": "RBAC: AI Search MI → Cognitive Services OpenAI User on Azure AI Foundry Hub (for embedding generation)"
+        "description": "RBAC: AI Search MI → Cognitive Services OpenAI User on Azure AI Foundry (for embedding generation)"
       }
     },
     {
@@ -1200,54 +1122,40 @@
     }
   ],
   "outputs": {
-    "foundryHubName": {
+    "foundryAccountName": {
       "type": "string",
       "metadata": {
-        "description": "Azure AI Foundry Hub name"
+        "description": "Azure AI Foundry account name"
       },
-      "value": "[reference(resourceId('Microsoft.Resources/deployments', format('foundry-{0}', uniqueString(deployment().name))), '2025-04-01').outputs.hubName.value]"
+      "value": "[reference(resourceId('Microsoft.Resources/deployments', format('foundry-{0}', uniqueString(deployment().name))), '2025-04-01').outputs.accountName.value]"
     },
-    "foundryHubId": {
+    "foundryAccountId": {
       "type": "string",
       "metadata": {
-        "description": "Azure AI Foundry Hub resource ID"
+        "description": "Azure AI Foundry account resource ID"
       },
-      "value": "[reference(resourceId('Microsoft.Resources/deployments', format('foundry-{0}', uniqueString(deployment().name))), '2025-04-01').outputs.hubId.value]"
-    },
-    "foundryProjectName": {
-      "type": "string",
-      "metadata": {
-        "description": "Azure AI Foundry Project name"
-      },
-      "value": "[reference(resourceId('Microsoft.Resources/deployments', format('foundry-{0}', uniqueString(deployment().name))), '2025-04-01').outputs.projectName.value]"
-    },
-    "foundryProjectId": {
-      "type": "string",
-      "metadata": {
-        "description": "Azure AI Foundry Project resource ID"
-      },
-      "value": "[reference(resourceId('Microsoft.Resources/deployments', format('foundry-{0}', uniqueString(deployment().name))), '2025-04-01').outputs.projectId.value]"
+      "value": "[reference(resourceId('Microsoft.Resources/deployments', format('foundry-{0}', uniqueString(deployment().name))), '2025-04-01').outputs.accountId.value]"
     },
     "foundryEndpoint": {
       "type": "string",
       "metadata": {
-        "description": "Azure AI Foundry Hub endpoint URL"
+        "description": "Azure AI Foundry account endpoint URL"
       },
       "value": "[reference(resourceId('Microsoft.Resources/deployments', format('foundry-{0}', uniqueString(deployment().name))), '2025-04-01').outputs.endpoint.value]"
     },
-    "modelRouterDeploymentName": {
+    "modelRouterModelName": {
       "type": "string",
       "metadata": {
-        "description": "Model Router deployment name"
+        "description": "Model Router model name"
       },
-      "value": "[reference(resourceId('Microsoft.Resources/deployments', format('foundry-{0}', uniqueString(deployment().name))), '2025-04-01').outputs.modelRouterDeploymentName.value]"
+      "value": "[reference(resourceId('Microsoft.Resources/deployments', format('foundry-{0}', uniqueString(deployment().name))), '2025-04-01').outputs.modelRouterModelName.value]"
     },
-    "embeddingDeploymentName": {
+    "embeddingModelName": {
       "type": "string",
       "metadata": {
-        "description": "Text embedding deployment name"
+        "description": "Text embedding model name"
       },
-      "value": "[reference(resourceId('Microsoft.Resources/deployments', format('foundry-{0}', uniqueString(deployment().name))), '2025-04-01').outputs.embeddingDeploymentName.value]"
+      "value": "[reference(resourceId('Microsoft.Resources/deployments', format('foundry-{0}', uniqueString(deployment().name))), '2025-04-01').outputs.embeddingModelName.value]"
     },
     "speechAccountName": {
       "type": "string",
