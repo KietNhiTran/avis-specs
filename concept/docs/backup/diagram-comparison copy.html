@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>AVIS Architecture Diagram Comparison</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #f5f5f5; padding: 20px; }
+        h1 { text-align: center; margin-bottom: 10px; color: #1a1a2e; }
+        .subtitle { text-align: center; color: #666; margin-bottom: 30px; font-size: 14px; }
+        .container { display: flex; gap: 20px; }
+        .panel { flex: 1; background: #fff; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); overflow: auto; }
+        .panel h2 { font-size: 16px; margin-bottom: 4px; }
+        .panel .tag { font-size: 12px; color: #888; margin-bottom: 16px; display: block; }
+        .mermaid { display: flex; justify-content: center; }
+        .diff-table { width: 100%; margin-top: 30px; background: #fff; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        .diff-table h2 { margin-bottom: 12px; }
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        th, td { padding: 8px 12px; border: 1px solid #e0e0e0; text-align: left; }
+        th { background: #f0f0f0; }
+        .yes { color: #2e7d32; font-weight: bold; }
+        .no { color: #c62828; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <h1>AVIS Architecture — Diagram Comparison</h1>
+    <p class="subtitle">Diagram A = concept/docs/backup/short-architecture.md &nbsp;|&nbsp; Diagram B = concept/docs/ARCHITECTURE.md</p>
+
+    <div class="container">
+        <!-- DIAGRAM A -->
+        <div class="panel">
+            <h2>Diagram A — concept/docs/backup/short-architecture.md</h2>
+            <span class="tag">Flow: Farmer → Speech → APIM → VoiceGW → Orchestrator</span>
+            <div class="mermaid">
+graph TB
+    Farmer["🌾 Farmer"] -->|Voice| Speech["AI Speech\nSTT + TTS"]
+    Farmer -.->|Auth| SV["Speaker\nVerify"]
+    Buyer["🏪 Buyer"] -->|Portal| B2C["AD B2C"]
+    Buyer --> APIM
+    Ops["👤 Ops"] -->|SSO| Entra["Entra ID"]
+    Ops --> Dashboard
+
+    Speech --> APIM["APIM\nAI + API Gateway"]
+    APIM --> VoiceGW["Voice\nGateway"]
+    APIM --> Orchestrator
+    APIM --> Dashboard["Ops\nDashboard"]
+
+    VoiceGW --> Orchestrator["Orchestrator\nAgent"]
+    Orchestrator --> Climate["Climate\nAgent"]
+    Orchestrator --> Market["Market\nAgent"]
+    Orchestrator --> Registry["A2A\nRegistry"]
+
+    Climate --> MR["Model Router"]
+    Market --> MR
+    Orchestrator --> MR
+    MR --> Foundry["AI Foundry"]
+
+    Climate --> Cosmos["Cosmos DB"]
+    Climate --> Search["AI Search\nRAG"]
+    Market --> Cosmos
+    Market --> Search
+    Orchestrator --> Cosmos
+    Registry --> Cosmos
+    Dashboard --> Cosmos
+    DataGen["Data\nGenerator"] --> Cosmos
+    DataGen --> Search
+
+    classDef actor fill:#E8F5E9,stroke:#2E7D32,color:#1B5E20
+    classDef auth fill:#FFF3E0,stroke:#E65100,color:#BF360C
+    classDef gateway fill:#F3E5F5,stroke:#6A1B9A,color:#4A148C
+    classDef compute fill:#E8EAF6,stroke:#283593,color:#1A237E
+    classDef ai fill:#FCE4EC,stroke:#AD1457,color:#880E4F
+    classDef data fill:#FFF8E1,stroke:#F9A825,color:#F57F17
+
+    class Farmer,Buyer,Ops actor
+    class SV,B2C,Entra auth
+    class APIM gateway
+    class VoiceGW,Orchestrator,Climate,Market,Registry,Dashboard,DataGen compute
+    class MR,Foundry,Speech ai
+    class Cosmos,Search data
+            </div>
+        </div>
+
+        <!-- DIAGRAM B -->
+        <div class="panel">
+            <h2>Diagram B — concept/docs/ARCHITECTURE.md</h2>
+            <span class="tag">Flow: Farmer → STT → VoiceGW → APIM → Orchestrator → VoiceGW → TTS → Farmer</span>
+            <div class="mermaid">
+graph TB
+    Farmer["🌾 Farmer"] -->|Voice| STT["AI Speech\nSTT"]
+    Farmer -.->|Biometric| SV["Speaker\nVerify"]
+    Buyer["🏪 Buyer"] -.->|B2C Login| B2C["AD B2C"]
+    Ops["👤 Ops"] -.->|Entra SSO| Entra["Entra ID"]
+
+    STT -->|Transcribed text| VoiceGW["Voice\nGateway"]
+    VoiceGW -->|Auth check| SV
+    VoiceGW -->|Request| APIM["APIM\nAI + API Gateway"]
+    B2C -.->|Token validate| APIM
+    Entra -.->|Token validate| APIM
+
+    APIM --> Orchestrator["Orchestrator\nAgent"]
+    APIM --> Dashboard["Ops\nDashboard"]
+
+    Orchestrator -->|Climate query| Climate["Climate\nAgent"]
+    Orchestrator -->|Market query| Market["Market\nAgent"]
+
+    Orchestrator -->|LLM via MI| OpenAI["Azure OpenAI\nGPT-4o via Foundry"]
+    Climate -->|LLM via MI| OpenAI
+    Market -->|LLM via MI| OpenAI
+    Climate -->|RAG via MI| Search["AI Search\nRAG"]
+    Market -->|RAG via MI| Search
+
+    Orchestrator --> Cosmos["Cosmos DB"]
+    Climate --> Cosmos
+    Market --> Cosmos
+    Dashboard -->|Read-only| Cosmos
+
+    Orchestrator -->|Response| VoiceGW
+    VoiceGW -->|Response text| TTS["AI Speech\nTTS"]
+    TTS -->|Spoken Vietnamese| Farmer
+
+    classDef actor fill:#E8F5E9,stroke:#2E7D32,color:#1B5E20
+    classDef auth fill:#FFF3E0,stroke:#E65100,color:#BF360C
+    classDef gateway fill:#F3E5F5,stroke:#6A1B9A,color:#4A148C
+    classDef compute fill:#E8EAF6,stroke:#283593,color:#1A237E
+    classDef ai fill:#FCE4EC,stroke:#AD1457,color:#880E4F
+    classDef data fill:#FFF8E1,stroke:#F9A825,color:#F57F17
+    classDef voice fill:#E3F2FD,stroke:#1565C0,color:#0D47A1
+
+    class Farmer,Buyer,Ops actor
+    class SV,B2C,Entra auth
+    class APIM gateway
+    class VoiceGW,Orchestrator,Climate,Market,Dashboard compute
+    class OpenAI ai
+    class STT,TTS voice
+    class Cosmos,Search data
+            </div>
+        </div>
+    </div>
+
+    <div class="diff-table">
+        <h2>Key Differences</h2>
+        <table>
+            <tr>
+                <th>Aspect</th>
+                <th>Diagram A</th>
+                <th>Diagram B</th>
+            </tr>
+            <tr>
+                <td>Voice inbound</td>
+                <td>Speech → <strong>APIM</strong> → VoiceGW</td>
+                <td>STT → <strong>VoiceGW</strong> → APIM</td>
+            </tr>
+            <tr>
+                <td>Voice return path</td>
+                <td class="no">Not shown</td>
+                <td class="yes">Orchestrator → VoiceGW → TTS → Farmer ✔</td>
+            </tr>
+            <tr>
+                <td>Speaker Verify called by</td>
+                <td>Farmer (direct)</td>
+                <td class="yes">VoiceGW (mediated) ✔</td>
+            </tr>
+            <tr>
+                <td>Speech nodes</td>
+                <td>1 combined (STT+TTS)</td>
+                <td class="yes">2 separate (STT, TTS) ✔</td>
+            </tr>
+            <tr>
+                <td>A2A Registry</td>
+                <td class="yes">✔ Present</td>
+                <td class="no">✘ Missing</td>
+            </tr>
+            <tr>
+                <td>Data Generator</td>
+                <td class="yes">✔ Present</td>
+                <td class="no">✘ Missing</td>
+            </tr>
+            <tr>
+                <td>AI layer</td>
+                <td>Model Router → Foundry (2 nodes)</td>
+                <td>Azure OpenAI direct (1 node)</td>
+            </tr>
+            <tr>
+                <td>Auth token flow to APIM</td>
+                <td class="no">Not shown</td>
+                <td class="yes">B2C/Entra → APIM shown ✔</td>
+            </tr>
+        </table>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+    <script>
+        mermaid.initialize({
+            startOnLoad: true,
+            theme: 'default',
+            flowchart: { useMaxWidth: true, htmlLabels: true, curve: 'basis' }
+        });
+    </script>
+</body>
+</html>
