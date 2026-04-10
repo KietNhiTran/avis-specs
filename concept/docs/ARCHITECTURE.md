@@ -13205,6 +13205,7 @@ avis-prototype/
 │   │
 │   ├── orchestrator-agent/             # Orchestrator Agent service
 │   │   ├── pyproject.toml
+│   │   ├── Dockerfile
 │   │   ├── orchestrator/
 │   │   │   ├── __init__.py
 │   │   │   ├── app.py                  # FastAPI application entry point
@@ -13221,6 +13222,7 @@ avis-prototype/
 │   │
 │   ├── climate-agent/                  # Climate Risk Alert Agent service
 │   │   ├── pyproject.toml
+│   │   ├── Dockerfile
 │   │   ├── climate/
 │   │   │   ├── __init__.py
 │   │   │   ├── app.py                  # FastAPI application entry point
@@ -13237,6 +13239,7 @@ avis-prototype/
 │   │
 │   ├── market-agent/                   # Market Intelligence Agent service
 │   │   ├── pyproject.toml
+│   │   ├── Dockerfile
 │   │   ├── market/
 │   │   │   ├── __init__.py
 │   │   │   ├── app.py                  # FastAPI application entry point
@@ -13253,6 +13256,7 @@ avis-prototype/
 │   │
 │   ├── ops-dashboard/                  # Operations Dashboard (TypeScript/React)
 │   │   ├── package.json
+│   │   ├── Dockerfile
 │   │   ├── tsconfig.json
 │   │   ├── vite.config.ts
 │   │   ├── server/
@@ -13315,10 +13319,6 @@ avis-prototype/
 │               ├── irri_water_management.md
 │               └── fao_climate_adaptation.md
 │
-├── Dockerfile.orchestrator
-├── Dockerfile.climate-agent
-├── Dockerfile.market-agent
-├── Dockerfile.dashboard
 ├── .dockerignore
 ├── .gitignore
 ├── README.md

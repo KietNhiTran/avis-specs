@@ -24,7 +24,6 @@ on:
     branches: [master]
     paths:
       - "src/**"
-      - "Dockerfile.*"
   workflow_dispatch:
     inputs:
       app:
@@ -74,7 +73,7 @@ jobs:
           if [ -n "${{ inputs.app }}" ]; then
             INPUT_APP="${{ inputs.app }}"
             SERVICE_DIR="src/${INPUT_APP}"
-            DOCKERFILE="Dockerfile.${INPUT_APP}"
+            DOCKERFILE="${SERVICE_DIR}/Dockerfile"
             if [ ! -d "${SERVICE_DIR}" ] || [ ! -f "${DOCKERFILE}" ]; then
               echo "::error::No deployable service found for '${INPUT_APP}' (missing src dir or Dockerfile)"
               echo "has_changes=false" >> "$GITHUB_OUTPUT"
@@ -94,9 +93,9 @@ jobs:
 
           MATRIX="[]"
           for NAME in $CHANGED_DIRS; do
-            DOCKERFILE="Dockerfile.${NAME}"
-            [ ! -f "${DOCKERFILE}" ] && continue
             FULL="src/${NAME}"
+            DOCKERFILE="${FULL}/Dockerfile"
+            [ ! -f "${DOCKERFILE}" ] && continue
             MATRIX=$(echo "$MATRIX" | jq -c \
               --arg n "$NAME" --arg d "$FULL" --arg i "avis/$NAME" --arg c "zd-ca-${NAME}-dev-sea" --arg df "$DOCKERFILE" \
               '. += [{"name":$n,"dir":$d,"image":$i,"container_app":$c,"dockerfile":$df}]')

@@ -86,18 +86,14 @@ avis-prototype/
 │   └── parameters/            # Per-stamp parameter overrides
 ├── src/                       # All application source code
 │   ├── shared/                # Common library (avis_shared)
-│   ├── orchestrator-agent/    # Orchestrator Agent service
-│   ├── climate-agent/         # Climate Risk Agent service
-│   ├── market-agent/          # Market Intelligence Agent service
-│   ├── ops-dashboard/         # Operations Dashboard (TypeScript)
+│   ├── orchestrator-agent/    # Orchestrator Agent (has Dockerfile)
+│   ├── climate-agent/         # Climate Risk Agent (has Dockerfile)
+│   ├── market-agent/          # Market Intelligence Agent (has Dockerfile)
+│   ├── ops-dashboard/         # Operations Dashboard (has Dockerfile)
 │   └── data-generator/        # Data seeding CLI tool
 ├── concept/docs/              # Architecture documentation
 ├── data/                      # RAG knowledge base documents
 ├── docs/                      # Decisions, governance, research
-├── Dockerfile.orchestrator    # Per-service Dockerfiles at root
-├── Dockerfile.climate-agent
-├── Dockerfile.market-agent
-├── Dockerfile.dashboard
 └── prototype.yaml
 ```
 
@@ -106,6 +102,7 @@ Follow this structure for each Python service in `src/`:
 ```
 src/{service-name}/
 ├── pyproject.toml             # Package metadata + dependencies
+├── Dockerfile                 # Service container image (build context = repo root)
 ├── {package-name}/            # Service-named package directory
 │   ├── __init__.py
 │   ├── app.py                 # FastAPI application entry point
