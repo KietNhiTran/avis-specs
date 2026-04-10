@@ -1,0 +1,1842 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.42.1.51946",
+      "templateHash": "5787591804036728539"
+    }
+  },
+  "parameters": {
+    "location": {
+      "type": "string",
+      "defaultValue": "southeastasia",
+      "metadata": {
+        "description": "Azure region for all resources"
+      }
+    },
+    "environment": {
+      "type": "string",
+      "defaultValue": "dev",
+      "allowedValues": [
+        "dev",
+        "staging",
+        "prod"
+      ],
+      "metadata": {
+        "description": "Environment name"
+      }
+    },
+    "project": {
+      "type": "string",
+      "defaultValue": "avis-prototype",
+      "metadata": {
+        "description": "Project name used in resource naming"
+      }
+    },
+    "tags": {
+      "type": "object",
+      "defaultValue": {
+        "Environment": "dev",
+        "Project": "avis-prototype",
+        "Stage": "data-layer",
+        "ManagedBy": "bicep",
+        "Purpose": "prototype",
+        "Zone": "zd"
+      },
+      "metadata": {
+        "description": "Tags to apply to all resources"
+      }
+    },
+    "appResourceGroupName": {
+      "type": "string",
+      "metadata": {
+        "description": "Name of the application resource group from Stage 1"
+      }
+    },
+    "monitoringResourceGroupName": {
+      "type": "string",
+      "metadata": {
+        "description": "Name of the monitoring resource group from Stage 1"
+      }
+    },
+    "appIdentityName": {
+      "type": "string",
+      "metadata": {
+        "description": "Name of the application user-assigned managed identity from Stage 1"
+      }
+    },
+    "logAnalyticsWorkspaceName": {
+      "type": "string",
+      "metadata": {
+        "description": "Name of the Log Analytics workspace from Stage 1 (in monitoring RG)"
+      }
+    },
+    "cosmosAccountName": {
+      "type": "string",
+      "defaultValue": "zd-cosmos-avis-dev-sea",
+      "metadata": {
+        "description": "Name of the Cosmos DB account (must be globally unique, 3-44 lowercase alphanumeric/hyphens)"
+      }
+    },
+    "cosmosDatabaseName": {
+      "type": "string",
+      "defaultValue": "avis-db",
+      "metadata": {
+        "description": "Name of the Cosmos DB database"
+      }
+    },
+    "storageAccountName": {
+      "type": "string",
+      "defaultValue": "zdstavisdevsea",
+      "metadata": {
+        "description": "Name of the storage account (must be globally unique, 3-24 lowercase alphanumeric)"
+      }
+    },
+    "storageSku": {
+      "type": "string",
+      "defaultValue": "Standard_LRS",
+      "allowedValues": [
+        "Standard_LRS",
+        "Standard_GRS",
+        "Standard_ZRS"
+      ],
+      "metadata": {
+        "description": "Storage account SKU"
+      }
+    },
+    "blobContainers": {
+      "type": "array",
+      "defaultValue": [
+        "rag-documents",
+        "seed-data"
+      ],
+      "metadata": {
+        "description": "Blob containers to create"
+      }
+    },
+    "searchServiceName": {
+      "type": "string",
+      "defaultValue": "zd-srch-avis-dev-sea",
+      "metadata": {
+        "description": "Name of the Azure AI Search service (must be globally unique, 2-60 lowercase alphanumeric/hyphens)"
+      }
+    },
+    "searchSku": {
+      "type": "string",
+      "defaultValue": "basic",
+      "allowedValues": [
+        "free",
+        "basic",
+        "standard",
+        "standard2",
+        "standard3"
+      ],
+      "metadata": {
+        "description": "Azure AI Search SKU"
+      }
+    },
+    "searchReplicaCount": {
+      "type": "int",
+      "defaultValue": 1,
+      "minValue": 1,
+      "maxValue": 3,
+      "metadata": {
+        "description": "Number of search service replicas (Basic SKU: 1-3)"
+      }
+    },
+    "searchPartitionCount": {
+      "type": "int",
+      "defaultValue": 1,
+      "minValue": 1,
+      "maxValue": 1,
+      "metadata": {
+        "description": "Number of search service partitions (Basic SKU: 1 only)"
+      }
+    },
+    "orchestratorPrincipalId": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Principal ID of the Orchestrator Container App managed identity"
+      }
+    },
+    "climatePrincipalId": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Principal ID of the Climate Agent Container App managed identity"
+      }
+    },
+    "marketPrincipalId": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Principal ID of the Market Agent Container App managed identity"
+      }
+    },
+    "dashboardPrincipalId": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Principal ID of the Dashboard Container App managed identity"
+      }
+    },
+    "openAiAccountName": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Name of the Azure OpenAI resource (for AI Search vectorization)"
+      }
+    },
+    "deployerPrincipalId": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Deployer principal ID for Storage Blob Data Contributor role assignment (e.g., current user or service principal objectId)"
+      }
+    },
+    "deployerPrincipalType": {
+      "type": "string",
+      "defaultValue": "User",
+      "allowedValues": [
+        "User",
+        "ServicePrincipal",
+        "Group"
+      ],
+      "metadata": {
+        "description": "Deployer principal type"
+      }
+    }
+  },
+  "resources": [
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "[format('cosmosdb-{0}', uniqueString(deployment().name))]",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "cosmosAccountName": {
+            "value": "[parameters('cosmosAccountName')]"
+          },
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "tags": {
+            "value": "[parameters('tags')]"
+          },
+          "databaseName": {
+            "value": "[parameters('cosmosDatabaseName')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.42.1.51946",
+              "templateHash": "9250151877305467397"
+            }
+          },
+          "parameters": {
+            "cosmosAccountName": {
+              "type": "string",
+              "metadata": {
+                "description": "Name of the Cosmos DB account"
+              }
+            },
+            "location": {
+              "type": "string",
+              "metadata": {
+                "description": "Azure region for the Cosmos DB account"
+              }
+            },
+            "tags": {
+              "type": "object",
+              "metadata": {
+                "description": "Tags to apply to the Cosmos DB account"
+              }
+            },
+            "databaseName": {
+              "type": "string",
+              "defaultValue": "avis-db",
+              "metadata": {
+                "description": "Name of the Cosmos DB database"
+              }
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.DocumentDB/databaseAccounts",
+              "apiVersion": "2024-11-15",
+              "name": "[parameters('cosmosAccountName')]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "kind": "GlobalDocumentDB",
+              "properties": {
+                "capabilities": [
+                  {
+                    "name": "EnableServerless"
+                  }
+                ],
+                "disableLocalAuth": true,
+                "databaseAccountOfferType": "Standard",
+                "locations": [
+                  {
+                    "locationName": "[parameters('location')]",
+                    "failoverPriority": 0,
+                    "isZoneRedundant": false
+                  }
+                ],
+                "consistencyPolicy": {
+                  "defaultConsistencyLevel": "Session"
+                },
+                "publicNetworkAccess": "Enabled",
+                "networkAclBypass": "AzureServices",
+                "backupPolicy": {
+                  "type": "Continuous",
+                  "continuousModeProperties": {
+                    "tier": "Continuous7Days"
+                  }
+                }
+              }
+            },
+            {
+              "type": "Microsoft.DocumentDB/databaseAccounts/sqlDatabases",
+              "apiVersion": "2024-11-15",
+              "name": "[format('{0}/{1}', parameters('cosmosAccountName'), parameters('databaseName'))]",
+              "properties": {
+                "resource": {
+                  "id": "[parameters('databaseName')]"
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.DocumentDB/databaseAccounts', parameters('cosmosAccountName'))]"
+              ]
+            },
+            {
+              "type": "Microsoft.DocumentDB/databaseAccounts/sqlDatabases/containers",
+              "apiVersion": "2024-11-15",
+              "name": "[format('{0}/{1}/{2}', parameters('cosmosAccountName'), parameters('databaseName'), 'farmer-profiles')]",
+              "properties": {
+                "resource": {
+                  "id": "farmer-profiles",
+                  "partitionKey": {
+                    "paths": [
+                      "/farmerId"
+                    ],
+                    "kind": "Hash"
+                  },
+                  "indexingPolicy": {
+                    "indexingMode": "consistent",
+                    "automatic": true,
+                    "includedPaths": [
+                      {
+                        "path": "/*"
+                      }
+                    ],
+                    "excludedPaths": [
+                      {
+                        "path": "/\"_etag\"/?"
+                      }
+                    ]
+                  }
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.DocumentDB/databaseAccounts/sqlDatabases', parameters('cosmosAccountName'), parameters('databaseName'))]"
+              ]
+            },
+            {
+              "type": "Microsoft.DocumentDB/databaseAccounts/sqlDatabases/containers",
+              "apiVersion": "2024-11-15",
+              "name": "[format('{0}/{1}/{2}', parameters('cosmosAccountName'), parameters('databaseName'), 'buyer-profiles')]",
+              "properties": {
+                "resource": {
+                  "id": "buyer-profiles",
+                  "partitionKey": {
+                    "paths": [
+                      "/buyerId"
+                    ],
+                    "kind": "Hash"
+                  },
+                  "indexingPolicy": {
+                    "indexingMode": "consistent",
+                    "automatic": true,
+                    "includedPaths": [
+                      {
+                        "path": "/*"
+                      }
+                    ],
+                    "excludedPaths": [
+                      {
+                        "path": "/\"_etag\"/?"
+                      }
+                    ]
+                  }
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.DocumentDB/databaseAccounts/sqlDatabases', parameters('cosmosAccountName'), parameters('databaseName'))]"
+              ]
+            },
+            {
+              "type": "Microsoft.DocumentDB/databaseAccounts/sqlDatabases/containers",
+              "apiVersion": "2024-11-15",
+              "name": "[format('{0}/{1}/{2}', parameters('cosmosAccountName'), parameters('databaseName'), 'conversations')]",
+              "properties": {
+                "resource": {
+                  "id": "conversations",
+                  "partitionKey": {
+                    "paths": [
+                      "/farmerId"
+                    ],
+                    "kind": "Hash"
+                  },
+                  "indexingPolicy": {
+                    "indexingMode": "consistent",
+                    "automatic": true,
+                    "includedPaths": [
+                      {
+                        "path": "/*"
+                      }
+                    ],
+                    "excludedPaths": [
+                      {
+                        "path": "/\"_etag\"/?"
+                      }
+                    ]
+                  },
+                  "defaultTtl": 2592000
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.DocumentDB/databaseAccounts/sqlDatabases', parameters('cosmosAccountName'), parameters('databaseName'))]"
+              ]
+            },
+            {
+              "type": "Microsoft.DocumentDB/databaseAccounts/sqlDatabases/containers",
+              "apiVersion": "2024-11-15",
+              "name": "[format('{0}/{1}/{2}', parameters('cosmosAccountName'), parameters('databaseName'), 'matching-records')]",
+              "properties": {
+                "resource": {
+                  "id": "matching-records",
+                  "partitionKey": {
+                    "paths": [
+                      "/matchId"
+                    ],
+                    "kind": "Hash"
+                  },
+                  "indexingPolicy": {
+                    "indexingMode": "consistent",
+                    "automatic": true,
+                    "includedPaths": [
+                      {
+                        "path": "/*"
+                      }
+                    ],
+                    "excludedPaths": [
+                      {
+                        "path": "/\"_etag\"/?"
+                      }
+                    ]
+                  }
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.DocumentDB/databaseAccounts/sqlDatabases', parameters('cosmosAccountName'), parameters('databaseName'))]"
+              ]
+            },
+            {
+              "type": "Microsoft.DocumentDB/databaseAccounts/sqlDatabases/containers",
+              "apiVersion": "2024-11-15",
+              "name": "[format('{0}/{1}/{2}', parameters('cosmosAccountName'), parameters('databaseName'), 'alert-records')]",
+              "properties": {
+                "resource": {
+                  "id": "alert-records",
+                  "partitionKey": {
+                    "paths": [
+                      "/regionId"
+                    ],
+                    "kind": "Hash"
+                  },
+                  "indexingPolicy": {
+                    "indexingMode": "consistent",
+                    "automatic": true,
+                    "includedPaths": [
+                      {
+                        "path": "/*"
+                      }
+                    ],
+                    "excludedPaths": [
+                      {
+                        "path": "/\"_etag\"/?"
+                      }
+                    ]
+                  },
+                  "defaultTtl": 604800
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.DocumentDB/databaseAccounts/sqlDatabases', parameters('cosmosAccountName'), parameters('databaseName'))]"
+              ]
+            },
+            {
+              "type": "Microsoft.DocumentDB/databaseAccounts/sqlDatabases/containers",
+              "apiVersion": "2024-11-15",
+              "name": "[format('{0}/{1}/{2}', parameters('cosmosAccountName'), parameters('databaseName'), 'agent-registry')]",
+              "properties": {
+                "resource": {
+                  "id": "agent-registry",
+                  "partitionKey": {
+                    "paths": [
+                      "/agentId"
+                    ],
+                    "kind": "Hash"
+                  },
+                  "indexingPolicy": {
+                    "indexingMode": "consistent",
+                    "automatic": true,
+                    "includedPaths": [
+                      {
+                        "path": "/*"
+                      }
+                    ],
+                    "excludedPaths": [
+                      {
+                        "path": "/\"_etag\"/?"
+                      }
+                    ]
+                  }
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.DocumentDB/databaseAccounts/sqlDatabases', parameters('cosmosAccountName'), parameters('databaseName'))]"
+              ]
+            }
+          ],
+          "outputs": {
+            "cosmosAccountId": {
+              "type": "string",
+              "metadata": {
+                "description": "Cosmos DB account resource ID"
+              },
+              "value": "[resourceId('Microsoft.DocumentDB/databaseAccounts', parameters('cosmosAccountName'))]"
+            },
+            "cosmosAccountName": {
+              "type": "string",
+              "metadata": {
+                "description": "Cosmos DB account name"
+              },
+              "value": "[parameters('cosmosAccountName')]"
+            },
+            "cosmosAccountEndpoint": {
+              "type": "string",
+              "metadata": {
+                "description": "Cosmos DB account endpoint"
+              },
+              "value": "[reference(resourceId('Microsoft.DocumentDB/databaseAccounts', parameters('cosmosAccountName')), '2024-11-15').documentEndpoint]"
+            },
+            "databaseName": {
+              "type": "string",
+              "metadata": {
+                "description": "Cosmos DB database name"
+              },
+              "value": "[parameters('databaseName')]"
+            },
+            "containerNames": {
+              "type": "array",
+              "metadata": {
+                "description": "List of all container names created"
+              },
+              "value": [
+                "farmer-profiles",
+                "buyer-profiles",
+                "conversations",
+                "matching-records",
+                "alert-records",
+                "agent-registry"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "[format('storage-account-{0}', uniqueString(deployment().name))]",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "storageAccountName": {
+            "value": "[parameters('storageAccountName')]"
+          },
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "tags": {
+            "value": "[parameters('tags')]"
+          },
+          "storageSku": {
+            "value": "[parameters('storageSku')]"
+          },
+          "blobContainers": {
+            "value": "[parameters('blobContainers')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.42.1.51946",
+              "templateHash": "9100566366562132052"
+            }
+          },
+          "parameters": {
+            "storageAccountName": {
+              "type": "string",
+              "metadata": {
+                "description": "Name of the storage account (3-24 lowercase alphanumeric)"
+              }
+            },
+            "location": {
+              "type": "string",
+              "metadata": {
+                "description": "Azure region for the storage account"
+              }
+            },
+            "tags": {
+              "type": "object",
+              "metadata": {
+                "description": "Tags to apply to the storage account"
+              }
+            },
+            "storageSku": {
+              "type": "string",
+              "defaultValue": "Standard_LRS",
+              "allowedValues": [
+                "Standard_LRS",
+                "Standard_GRS",
+                "Standard_ZRS"
+              ],
+              "metadata": {
+                "description": "Storage account SKU name"
+              }
+            },
+            "blobContainers": {
+              "type": "array",
+              "defaultValue": [],
+              "metadata": {
+                "description": "List of blob container names to create"
+              }
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.Storage/storageAccounts",
+              "apiVersion": "2025-06-01",
+              "name": "[parameters('storageAccountName')]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "kind": "StorageV2",
+              "sku": {
+                "name": "[parameters('storageSku')]"
+              },
+              "properties": {
+                "allowSharedKeyAccess": false,
+                "allowBlobPublicAccess": false,
+                "minimumTlsVersion": "TLS1_2",
+                "supportsHttpsTrafficOnly": true,
+                "encryption": {
+                  "services": {
+                    "blob": {
+                      "enabled": true,
+                      "keyType": "Account"
+                    },
+                    "file": {
+                      "enabled": true,
+                      "keyType": "Account"
+                    },
+                    "table": {
+                      "enabled": true,
+                      "keyType": "Account"
+                    },
+                    "queue": {
+                      "enabled": true,
+                      "keyType": "Account"
+                    }
+                  },
+                  "keySource": "Microsoft.Storage",
+                  "requireInfrastructureEncryption": true
+                },
+                "accessTier": "Hot",
+                "networkAcls": {
+                  "defaultAction": "Allow",
+                  "bypass": "AzureServices"
+                },
+                "publicNetworkAccess": "Enabled"
+              }
+            },
+            {
+              "type": "Microsoft.Storage/storageAccounts/blobServices",
+              "apiVersion": "2025-06-01",
+              "name": "[format('{0}/{1}', parameters('storageAccountName'), 'default')]",
+              "properties": {
+                "deleteRetentionPolicy": {
+                  "enabled": true,
+                  "days": 7
+                },
+                "containerDeleteRetentionPolicy": {
+                  "enabled": true,
+                  "days": 7
+                },
+                "isVersioningEnabled": true
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Storage/storageAccounts', parameters('storageAccountName'))]"
+              ]
+            },
+            {
+              "copy": {
+                "name": "containers",
+                "count": "[length(parameters('blobContainers'))]"
+              },
+              "type": "Microsoft.Storage/storageAccounts/blobServices/containers",
+              "apiVersion": "2025-06-01",
+              "name": "[format('{0}/{1}/{2}', parameters('storageAccountName'), 'default', parameters('blobContainers')[copyIndex()])]",
+              "properties": {
+                "publicAccess": "None"
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Storage/storageAccounts/blobServices', parameters('storageAccountName'), 'default')]"
+              ]
+            }
+          ],
+          "outputs": {
+            "storageAccountId": {
+              "type": "string",
+              "metadata": {
+                "description": "Storage account resource ID"
+              },
+              "value": "[resourceId('Microsoft.Storage/storageAccounts', parameters('storageAccountName'))]"
+            },
+            "storageAccountName": {
+              "type": "string",
+              "metadata": {
+                "description": "Storage account name"
+              },
+              "value": "[parameters('storageAccountName')]"
+            },
+            "storageBlobEndpoint": {
+              "type": "string",
+              "metadata": {
+                "description": "Primary blob service endpoint"
+              },
+              "value": "[reference(resourceId('Microsoft.Storage/storageAccounts', parameters('storageAccountName')), '2025-06-01').primaryEndpoints.blob]"
+            },
+            "storageTableEndpoint": {
+              "type": "string",
+              "metadata": {
+                "description": "Primary table service endpoint"
+              },
+              "value": "[reference(resourceId('Microsoft.Storage/storageAccounts', parameters('storageAccountName')), '2025-06-01').primaryEndpoints.table]"
+            },
+            "storageQueueEndpoint": {
+              "type": "string",
+              "metadata": {
+                "description": "Primary queue service endpoint"
+              },
+              "value": "[reference(resourceId('Microsoft.Storage/storageAccounts', parameters('storageAccountName')), '2025-06-01').primaryEndpoints.queue]"
+            },
+            "storageFileEndpoint": {
+              "type": "string",
+              "metadata": {
+                "description": "Primary file service endpoint"
+              },
+              "value": "[reference(resourceId('Microsoft.Storage/storageAccounts', parameters('storageAccountName')), '2025-06-01').primaryEndpoints.file]"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "[format('search-service-{0}', uniqueString(deployment().name))]",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "searchServiceName": {
+            "value": "[parameters('searchServiceName')]"
+          },
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "tags": {
+            "value": "[parameters('tags')]"
+          },
+          "searchSku": {
+            "value": "[parameters('searchSku')]"
+          },
+          "replicaCount": {
+            "value": "[parameters('searchReplicaCount')]"
+          },
+          "partitionCount": {
+            "value": "[parameters('searchPartitionCount')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.42.1.51946",
+              "templateHash": "17998817818582928823"
+            }
+          },
+          "parameters": {
+            "searchServiceName": {
+              "type": "string",
+              "metadata": {
+                "description": "Name of the Azure AI Search service"
+              }
+            },
+            "location": {
+              "type": "string",
+              "metadata": {
+                "description": "Azure region for the search service"
+              }
+            },
+            "tags": {
+              "type": "object",
+              "metadata": {
+                "description": "Tags to apply to the search service"
+              }
+            },
+            "searchSku": {
+              "type": "string",
+              "defaultValue": "basic",
+              "allowedValues": [
+                "free",
+                "basic",
+                "standard",
+                "standard2",
+                "standard3",
+                "storage_optimized_l1",
+                "storage_optimized_l2"
+              ],
+              "metadata": {
+                "description": "Search service SKU"
+              }
+            },
+            "replicaCount": {
+              "type": "int",
+              "defaultValue": 1,
+              "minValue": 1,
+              "maxValue": 3,
+              "metadata": {
+                "description": "Number of replicas (Basic SKU: 1-3)"
+              }
+            },
+            "partitionCount": {
+              "type": "int",
+              "defaultValue": 1,
+              "minValue": 1,
+              "maxValue": 1,
+              "metadata": {
+                "description": "Number of partitions (Basic SKU: 1 only)"
+              }
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.Search/searchServices",
+              "apiVersion": "2024-06-01-preview",
+              "name": "[parameters('searchServiceName')]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "sku": {
+                "name": "[parameters('searchSku')]"
+              },
+              "identity": {
+                "type": "SystemAssigned"
+              },
+              "properties": {
+                "replicaCount": "[parameters('replicaCount')]",
+                "partitionCount": "[parameters('partitionCount')]",
+                "disableLocalAuth": true,
+                "publicNetworkAccess": "enabled",
+                "semanticSearch": "disabled",
+                "hostingMode": "default"
+              }
+            }
+          ],
+          "outputs": {
+            "searchServiceId": {
+              "type": "string",
+              "metadata": {
+                "description": "Search service resource ID"
+              },
+              "value": "[resourceId('Microsoft.Search/searchServices', parameters('searchServiceName'))]"
+            },
+            "searchServiceName": {
+              "type": "string",
+              "metadata": {
+                "description": "Search service name"
+              },
+              "value": "[parameters('searchServiceName')]"
+            },
+            "searchServiceEndpoint": {
+              "type": "string",
+              "metadata": {
+                "description": "Search service endpoint (https://<name>.search.windows.net)"
+              },
+              "value": "[format('https://{0}.search.windows.net', parameters('searchServiceName'))]"
+            },
+            "searchServicePrincipalId": {
+              "type": "string",
+              "metadata": {
+                "description": "Search service system-assigned managed identity principal ID"
+              },
+              "value": "[reference(resourceId('Microsoft.Search/searchServices', parameters('searchServiceName')), '2024-06-01-preview', 'full').identity.principalId]"
+            },
+            "searchServiceTenantId": {
+              "type": "string",
+              "metadata": {
+                "description": "Search service system-assigned managed identity tenant ID"
+              },
+              "value": "[reference(resourceId('Microsoft.Search/searchServices', parameters('searchServiceName')), '2024-06-01-preview', 'full').identity.tenantId]"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "[format('storage-rbac-{0}', uniqueString(deployment().name))]",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "storageAccountName": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', format('storage-account-{0}', uniqueString(deployment().name))), '2025-04-01').outputs.storageAccountName.value]"
+          },
+          "appIdentityPrincipalId": {
+            "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, parameters('appResourceGroupName')), 'Microsoft.ManagedIdentity/userAssignedIdentities', parameters('appIdentityName')), '2024-11-30').principalId]"
+          },
+          "deployerPrincipalId": {
+            "value": "[parameters('deployerPrincipalId')]"
+          },
+          "deployerPrincipalType": {
+            "value": "[parameters('deployerPrincipalType')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.42.1.51946",
+              "templateHash": "12175500101399865353"
+            }
+          },
+          "parameters": {
+            "storageAccountName": {
+              "type": "string",
+              "metadata": {
+                "description": "Name of the storage account to assign roles on"
+              }
+            },
+            "appIdentityPrincipalId": {
+              "type": "string",
+              "metadata": {
+                "description": "Principal ID of the application user-assigned managed identity"
+              }
+            },
+            "deployerPrincipalId": {
+              "type": "string",
+              "defaultValue": "",
+              "metadata": {
+                "description": "Principal ID of the deployer identity (current user or service principal) — empty to skip"
+              }
+            },
+            "deployerPrincipalType": {
+              "type": "string",
+              "defaultValue": "User",
+              "allowedValues": [
+                "User",
+                "ServicePrincipal",
+                "Group"
+              ],
+              "metadata": {
+                "description": "Principal type of the deployer identity"
+              }
+            }
+          },
+          "variables": {
+            "storageBlobDataReaderRoleId": "2a2b9908-6ea1-4ae2-8e65-a410df84e7d1",
+            "storageBlobDataContributorRoleId": "ba92f5b4-2d11-453d-a403-e96b0029c9fe"
+          },
+          "resources": [
+            {
+              "type": "Microsoft.Authorization/roleAssignments",
+              "apiVersion": "2022-04-01",
+              "scope": "[resourceId('Microsoft.Storage/storageAccounts', parameters('storageAccountName'))]",
+              "name": "[guid(resourceId('Microsoft.Storage/storageAccounts', parameters('storageAccountName')), parameters('appIdentityPrincipalId'), variables('storageBlobDataReaderRoleId'))]",
+              "properties": {
+                "principalId": "[parameters('appIdentityPrincipalId')]",
+                "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', variables('storageBlobDataReaderRoleId'))]",
+                "principalType": "ServicePrincipal",
+                "description": "AVIS app identity: read blob data (RAG documents, seed data)"
+              }
+            },
+            {
+              "condition": "[not(empty(parameters('deployerPrincipalId')))]",
+              "type": "Microsoft.Authorization/roleAssignments",
+              "apiVersion": "2022-04-01",
+              "scope": "[resourceId('Microsoft.Storage/storageAccounts', parameters('storageAccountName'))]",
+              "name": "[guid(resourceId('Microsoft.Storage/storageAccounts', parameters('storageAccountName')), parameters('deployerPrincipalId'), variables('storageBlobDataContributorRoleId'))]",
+              "properties": {
+                "principalId": "[parameters('deployerPrincipalId')]",
+                "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', variables('storageBlobDataContributorRoleId'))]",
+                "principalType": "[parameters('deployerPrincipalType')]",
+                "description": "Deployer: upload RAG documents and seed data to blob storage"
+              }
+            }
+          ],
+          "outputs": {
+            "appIdentityBlobReaderAssignmentId": {
+              "type": "string",
+              "metadata": {
+                "description": "App identity blob reader role assignment ID"
+              },
+              "value": "[extensionResourceId(resourceId('Microsoft.Storage/storageAccounts', parameters('storageAccountName')), 'Microsoft.Authorization/roleAssignments', guid(resourceId('Microsoft.Storage/storageAccounts', parameters('storageAccountName')), parameters('appIdentityPrincipalId'), variables('storageBlobDataReaderRoleId')))]"
+            },
+            "deployerBlobContributorAssignmentId": {
+              "type": "string",
+              "metadata": {
+                "description": "Deployer blob contributor role assignment ID (empty if deployer principal not provided)"
+              },
+              "value": "[if(not(empty(parameters('deployerPrincipalId'))), extensionResourceId(resourceId('Microsoft.Storage/storageAccounts', parameters('storageAccountName')), 'Microsoft.Authorization/roleAssignments', guid(resourceId('Microsoft.Storage/storageAccounts', parameters('storageAccountName')), parameters('deployerPrincipalId'), variables('storageBlobDataContributorRoleId'))), '')]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Resources/deployments', format('storage-account-{0}', uniqueString(deployment().name)))]"
+      ]
+    },
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "[format('cosmosdb-rbac-{0}', uniqueString(deployment().name))]",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "cosmosAccountName": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', format('cosmosdb-{0}', uniqueString(deployment().name))), '2025-04-01').outputs.cosmosAccountName.value]"
+          },
+          "orchestratorPrincipalId": {
+            "value": "[parameters('orchestratorPrincipalId')]"
+          },
+          "climatePrincipalId": {
+            "value": "[parameters('climatePrincipalId')]"
+          },
+          "marketPrincipalId": {
+            "value": "[parameters('marketPrincipalId')]"
+          },
+          "dashboardPrincipalId": {
+            "value": "[parameters('dashboardPrincipalId')]"
+          },
+          "appIdentityPrincipalId": {
+            "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, parameters('appResourceGroupName')), 'Microsoft.ManagedIdentity/userAssignedIdentities', parameters('appIdentityName')), '2024-11-30').principalId]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.42.1.51946",
+              "templateHash": "17752193426411579228"
+            }
+          },
+          "parameters": {
+            "cosmosAccountName": {
+              "type": "string",
+              "metadata": {
+                "description": "Name of the Cosmos DB account to assign roles on"
+              }
+            },
+            "orchestratorPrincipalId": {
+              "type": "string",
+              "defaultValue": "",
+              "metadata": {
+                "description": "Principal ID of the Orchestrator Container App managed identity (Data Contributor)"
+              }
+            },
+            "climatePrincipalId": {
+              "type": "string",
+              "defaultValue": "",
+              "metadata": {
+                "description": "Principal ID of the Climate Agent Container App managed identity (Data Contributor)"
+              }
+            },
+            "marketPrincipalId": {
+              "type": "string",
+              "defaultValue": "",
+              "metadata": {
+                "description": "Principal ID of the Market Agent Container App managed identity (Data Contributor)"
+              }
+            },
+            "dashboardPrincipalId": {
+              "type": "string",
+              "defaultValue": "",
+              "metadata": {
+                "description": "Principal ID of the Dashboard Container App managed identity (Data Reader)"
+              }
+            },
+            "appIdentityPrincipalId": {
+              "type": "string",
+              "defaultValue": "",
+              "metadata": {
+                "description": "Principal ID of the application user-assigned managed identity (Data Contributor for seeding)"
+              }
+            }
+          },
+          "variables": {
+            "cosmosDbDataContributorRoleId": "00000000-0000-0000-0000-000000000002",
+            "cosmosDbDataReaderRoleId": "00000000-0000-0000-0000-000000000001"
+          },
+          "resources": [
+            {
+              "condition": "[not(empty(parameters('orchestratorPrincipalId')))]",
+              "type": "Microsoft.DocumentDB/databaseAccounts/sqlRoleAssignments",
+              "apiVersion": "2024-11-15",
+              "name": "[format('{0}/{1}', parameters('cosmosAccountName'), guid(resourceId('Microsoft.DocumentDB/databaseAccounts', parameters('cosmosAccountName')), parameters('orchestratorPrincipalId'), variables('cosmosDbDataContributorRoleId')))]",
+              "properties": {
+                "roleDefinitionId": "[format('{0}/sqlRoleDefinitions/{1}', resourceId('Microsoft.DocumentDB/databaseAccounts', parameters('cosmosAccountName')), variables('cosmosDbDataContributorRoleId'))]",
+                "principalId": "[parameters('orchestratorPrincipalId')]",
+                "scope": "[resourceId('Microsoft.DocumentDB/databaseAccounts', parameters('cosmosAccountName'))]"
+              }
+            },
+            {
+              "condition": "[not(empty(parameters('climatePrincipalId')))]",
+              "type": "Microsoft.DocumentDB/databaseAccounts/sqlRoleAssignments",
+              "apiVersion": "2024-11-15",
+              "name": "[format('{0}/{1}', parameters('cosmosAccountName'), guid(resourceId('Microsoft.DocumentDB/databaseAccounts', parameters('cosmosAccountName')), parameters('climatePrincipalId'), variables('cosmosDbDataContributorRoleId')))]",
+              "properties": {
+                "roleDefinitionId": "[format('{0}/sqlRoleDefinitions/{1}', resourceId('Microsoft.DocumentDB/databaseAccounts', parameters('cosmosAccountName')), variables('cosmosDbDataContributorRoleId'))]",
+                "principalId": "[parameters('climatePrincipalId')]",
+                "scope": "[resourceId('Microsoft.DocumentDB/databaseAccounts', parameters('cosmosAccountName'))]"
+              }
+            },
+            {
+              "condition": "[not(empty(parameters('marketPrincipalId')))]",
+              "type": "Microsoft.DocumentDB/databaseAccounts/sqlRoleAssignments",
+              "apiVersion": "2024-11-15",
+              "name": "[format('{0}/{1}', parameters('cosmosAccountName'), guid(resourceId('Microsoft.DocumentDB/databaseAccounts', parameters('cosmosAccountName')), parameters('marketPrincipalId'), variables('cosmosDbDataContributorRoleId')))]",
+              "properties": {
+                "roleDefinitionId": "[format('{0}/sqlRoleDefinitions/{1}', resourceId('Microsoft.DocumentDB/databaseAccounts', parameters('cosmosAccountName')), variables('cosmosDbDataContributorRoleId'))]",
+                "principalId": "[parameters('marketPrincipalId')]",
+                "scope": "[resourceId('Microsoft.DocumentDB/databaseAccounts', parameters('cosmosAccountName'))]"
+              }
+            },
+            {
+              "condition": "[not(empty(parameters('dashboardPrincipalId')))]",
+              "type": "Microsoft.DocumentDB/databaseAccounts/sqlRoleAssignments",
+              "apiVersion": "2024-11-15",
+              "name": "[format('{0}/{1}', parameters('cosmosAccountName'), guid(resourceId('Microsoft.DocumentDB/databaseAccounts', parameters('cosmosAccountName')), parameters('dashboardPrincipalId'), variables('cosmosDbDataReaderRoleId')))]",
+              "properties": {
+                "roleDefinitionId": "[format('{0}/sqlRoleDefinitions/{1}', resourceId('Microsoft.DocumentDB/databaseAccounts', parameters('cosmosAccountName')), variables('cosmosDbDataReaderRoleId'))]",
+                "principalId": "[parameters('dashboardPrincipalId')]",
+                "scope": "[resourceId('Microsoft.DocumentDB/databaseAccounts', parameters('cosmosAccountName'))]"
+              }
+            },
+            {
+              "condition": "[not(empty(parameters('appIdentityPrincipalId')))]",
+              "type": "Microsoft.DocumentDB/databaseAccounts/sqlRoleAssignments",
+              "apiVersion": "2024-11-15",
+              "name": "[format('{0}/{1}', parameters('cosmosAccountName'), guid(resourceId('Microsoft.DocumentDB/databaseAccounts', parameters('cosmosAccountName')), parameters('appIdentityPrincipalId'), variables('cosmosDbDataContributorRoleId')))]",
+              "properties": {
+                "roleDefinitionId": "[format('{0}/sqlRoleDefinitions/{1}', resourceId('Microsoft.DocumentDB/databaseAccounts', parameters('cosmosAccountName')), variables('cosmosDbDataContributorRoleId'))]",
+                "principalId": "[parameters('appIdentityPrincipalId')]",
+                "scope": "[resourceId('Microsoft.DocumentDB/databaseAccounts', parameters('cosmosAccountName'))]"
+              }
+            }
+          ],
+          "outputs": {
+            "orchestratorDataContributorAssignmentId": {
+              "type": "string",
+              "metadata": {
+                "description": "Orchestrator data contributor role assignment ID (empty if principal not provided)"
+              },
+              "value": "[if(not(empty(parameters('orchestratorPrincipalId'))), guid(resourceId('Microsoft.DocumentDB/databaseAccounts', parameters('cosmosAccountName')), parameters('orchestratorPrincipalId'), variables('cosmosDbDataContributorRoleId')), '')]"
+            },
+            "climateDataContributorAssignmentId": {
+              "type": "string",
+              "metadata": {
+                "description": "Climate agent data contributor role assignment ID (empty if principal not provided)"
+              },
+              "value": "[if(not(empty(parameters('climatePrincipalId'))), guid(resourceId('Microsoft.DocumentDB/databaseAccounts', parameters('cosmosAccountName')), parameters('climatePrincipalId'), variables('cosmosDbDataContributorRoleId')), '')]"
+            },
+            "marketDataContributorAssignmentId": {
+              "type": "string",
+              "metadata": {
+                "description": "Market agent data contributor role assignment ID (empty if principal not provided)"
+              },
+              "value": "[if(not(empty(parameters('marketPrincipalId'))), guid(resourceId('Microsoft.DocumentDB/databaseAccounts', parameters('cosmosAccountName')), parameters('marketPrincipalId'), variables('cosmosDbDataContributorRoleId')), '')]"
+            },
+            "dashboardDataReaderAssignmentId": {
+              "type": "string",
+              "metadata": {
+                "description": "Dashboard data reader role assignment ID (empty if principal not provided)"
+              },
+              "value": "[if(not(empty(parameters('dashboardPrincipalId'))), guid(resourceId('Microsoft.DocumentDB/databaseAccounts', parameters('cosmosAccountName')), parameters('dashboardPrincipalId'), variables('cosmosDbDataReaderRoleId')), '')]"
+            },
+            "appIdentityDataContributorAssignmentId": {
+              "type": "string",
+              "metadata": {
+                "description": "App identity data contributor role assignment ID (empty if principal not provided)"
+              },
+              "value": "[if(not(empty(parameters('appIdentityPrincipalId'))), guid(resourceId('Microsoft.DocumentDB/databaseAccounts', parameters('cosmosAccountName')), parameters('appIdentityPrincipalId'), variables('cosmosDbDataContributorRoleId')), '')]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Resources/deployments', format('cosmosdb-{0}', uniqueString(deployment().name)))]"
+      ]
+    },
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "[format('search-rbac-{0}', uniqueString(deployment().name))]",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "searchServiceName": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', format('search-service-{0}', uniqueString(deployment().name))), '2025-04-01').outputs.searchServiceName.value]"
+          },
+          "searchServicePrincipalId": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', format('search-service-{0}', uniqueString(deployment().name))), '2025-04-01').outputs.searchServicePrincipalId.value]"
+          },
+          "storageAccountName": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', format('storage-account-{0}', uniqueString(deployment().name))), '2025-04-01').outputs.storageAccountName.value]"
+          },
+          "openAiAccountName": {
+            "value": "[parameters('openAiAccountName')]"
+          },
+          "climatePrincipalId": {
+            "value": "[parameters('climatePrincipalId')]"
+          },
+          "marketPrincipalId": {
+            "value": "[parameters('marketPrincipalId')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.42.1.51946",
+              "templateHash": "14390512838507191610"
+            }
+          },
+          "parameters": {
+            "searchServiceName": {
+              "type": "string",
+              "metadata": {
+                "description": "Name of the Azure AI Search service"
+              }
+            },
+            "searchServicePrincipalId": {
+              "type": "string",
+              "metadata": {
+                "description": "Principal ID of the Search service system-assigned managed identity"
+              }
+            },
+            "storageAccountName": {
+              "type": "string",
+              "metadata": {
+                "description": "Name of the Storage Account (for Blob Data Reader assignment)"
+              }
+            },
+            "openAiAccountName": {
+              "type": "string",
+              "defaultValue": "",
+              "metadata": {
+                "description": "Name of the Azure OpenAI resource (for OpenAI User assignment)"
+              }
+            },
+            "climatePrincipalId": {
+              "type": "string",
+              "defaultValue": "",
+              "metadata": {
+                "description": "Principal ID of the Climate Agent Container App managed identity"
+              }
+            },
+            "marketPrincipalId": {
+              "type": "string",
+              "defaultValue": "",
+              "metadata": {
+                "description": "Principal ID of the Market Agent Container App managed identity"
+              }
+            }
+          },
+          "variables": {
+            "storageBlobDataReaderRoleId": "2a2b9908-6ea1-4ae2-8e65-a410df84e7d1",
+            "cognitiveServicesOpenAiUserRoleId": "5e0bd9bd-7b93-4f28-af87-19fc36ad61bd",
+            "searchIndexDataReaderRoleId": "1407120a-92aa-4202-b7e9-c0e197c71c8f"
+          },
+          "resources": [
+            {
+              "type": "Microsoft.Authorization/roleAssignments",
+              "apiVersion": "2022-04-01",
+              "scope": "[resourceId('Microsoft.Storage/storageAccounts', parameters('storageAccountName'))]",
+              "name": "[guid(resourceId('Microsoft.Storage/storageAccounts', parameters('storageAccountName')), parameters('searchServicePrincipalId'), variables('storageBlobDataReaderRoleId'))]",
+              "properties": {
+                "principalId": "[parameters('searchServicePrincipalId')]",
+                "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', variables('storageBlobDataReaderRoleId'))]",
+                "principalType": "ServicePrincipal",
+                "description": "AI Search MI: read blob data for indexer ingestion"
+              }
+            },
+            {
+              "condition": "[not(empty(parameters('openAiAccountName')))]",
+              "type": "Microsoft.Authorization/roleAssignments",
+              "apiVersion": "2022-04-01",
+              "scope": "[resourceId('Microsoft.CognitiveServices/accounts', parameters('openAiAccountName'))]",
+              "name": "[guid(resourceId('Microsoft.CognitiveServices/accounts', parameters('openAiAccountName')), parameters('searchServicePrincipalId'), variables('cognitiveServicesOpenAiUserRoleId'))]",
+              "properties": {
+                "principalId": "[parameters('searchServicePrincipalId')]",
+                "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', variables('cognitiveServicesOpenAiUserRoleId'))]",
+                "principalType": "ServicePrincipal",
+                "description": "AI Search MI: call Azure OpenAI for embedding vectorization"
+              }
+            },
+            {
+              "condition": "[not(empty(parameters('climatePrincipalId')))]",
+              "type": "Microsoft.Authorization/roleAssignments",
+              "apiVersion": "2022-04-01",
+              "scope": "[resourceId('Microsoft.Search/searchServices', parameters('searchServiceName'))]",
+              "name": "[guid(resourceId('Microsoft.Search/searchServices', parameters('searchServiceName')), parameters('climatePrincipalId'), variables('searchIndexDataReaderRoleId'))]",
+              "properties": {
+                "principalId": "[parameters('climatePrincipalId')]",
+                "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', variables('searchIndexDataReaderRoleId'))]",
+                "principalType": "ServicePrincipal",
+                "description": "Climate Agent MI: query rice-knowledge index for RAG context"
+              }
+            },
+            {
+              "condition": "[not(empty(parameters('marketPrincipalId')))]",
+              "type": "Microsoft.Authorization/roleAssignments",
+              "apiVersion": "2022-04-01",
+              "scope": "[resourceId('Microsoft.Search/searchServices', parameters('searchServiceName'))]",
+              "name": "[guid(resourceId('Microsoft.Search/searchServices', parameters('searchServiceName')), parameters('marketPrincipalId'), variables('searchIndexDataReaderRoleId'))]",
+              "properties": {
+                "principalId": "[parameters('marketPrincipalId')]",
+                "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', variables('searchIndexDataReaderRoleId'))]",
+                "principalType": "ServicePrincipal",
+                "description": "Market Agent MI: query rice-knowledge index for RAG context"
+              }
+            }
+          ],
+          "outputs": {
+            "searchToBlobReaderAssignmentId": {
+              "type": "string",
+              "metadata": {
+                "description": "Search to Blob Reader role assignment ID"
+              },
+              "value": "[extensionResourceId(resourceId('Microsoft.Storage/storageAccounts', parameters('storageAccountName')), 'Microsoft.Authorization/roleAssignments', guid(resourceId('Microsoft.Storage/storageAccounts', parameters('storageAccountName')), parameters('searchServicePrincipalId'), variables('storageBlobDataReaderRoleId')))]"
+            },
+            "searchToOpenAiUserAssignmentId": {
+              "type": "string",
+              "metadata": {
+                "description": "Search to OpenAI User role assignment ID (empty if OpenAI resource not provided)"
+              },
+              "value": "[if(not(empty(parameters('openAiAccountName'))), extensionResourceId(resourceId('Microsoft.CognitiveServices/accounts', parameters('openAiAccountName')), 'Microsoft.Authorization/roleAssignments', guid(resourceId('Microsoft.CognitiveServices/accounts', parameters('openAiAccountName')), parameters('searchServicePrincipalId'), variables('cognitiveServicesOpenAiUserRoleId'))), '')]"
+            },
+            "climateToSearchReaderAssignmentId": {
+              "type": "string",
+              "metadata": {
+                "description": "Climate to Search Reader role assignment ID (empty if principal not provided)"
+              },
+              "value": "[if(not(empty(parameters('climatePrincipalId'))), extensionResourceId(resourceId('Microsoft.Search/searchServices', parameters('searchServiceName')), 'Microsoft.Authorization/roleAssignments', guid(resourceId('Microsoft.Search/searchServices', parameters('searchServiceName')), parameters('climatePrincipalId'), variables('searchIndexDataReaderRoleId'))), '')]"
+            },
+            "marketToSearchReaderAssignmentId": {
+              "type": "string",
+              "metadata": {
+                "description": "Market to Search Reader role assignment ID (empty if principal not provided)"
+              },
+              "value": "[if(not(empty(parameters('marketPrincipalId'))), extensionResourceId(resourceId('Microsoft.Search/searchServices', parameters('searchServiceName')), 'Microsoft.Authorization/roleAssignments', guid(resourceId('Microsoft.Search/searchServices', parameters('searchServiceName')), parameters('marketPrincipalId'), variables('searchIndexDataReaderRoleId'))), '')]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Resources/deployments', format('search-service-{0}', uniqueString(deployment().name)))]",
+        "[resourceId('Microsoft.Resources/deployments', format('storage-account-{0}', uniqueString(deployment().name)))]"
+      ]
+    },
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "[format('cosmosdb-diagnostics-{0}', uniqueString(deployment().name))]",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "cosmosAccountName": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', format('cosmosdb-{0}', uniqueString(deployment().name))), '2025-04-01').outputs.cosmosAccountName.value]"
+          },
+          "logAnalyticsWorkspaceId": {
+            "value": "[extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, parameters('monitoringResourceGroupName')), 'Microsoft.OperationalInsights/workspaces', parameters('logAnalyticsWorkspaceName'))]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.42.1.51946",
+              "templateHash": "16357913849486734325"
+            }
+          },
+          "parameters": {
+            "cosmosAccountName": {
+              "type": "string",
+              "metadata": {
+                "description": "Name of the Cosmos DB account to configure diagnostics on"
+              }
+            },
+            "logAnalyticsWorkspaceId": {
+              "type": "string",
+              "metadata": {
+                "description": "Resource ID of the Log Analytics workspace to send logs to"
+              }
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.Insights/diagnosticSettings",
+              "apiVersion": "2021-05-01-preview",
+              "scope": "[resourceId('Microsoft.DocumentDB/databaseAccounts', parameters('cosmosAccountName'))]",
+              "name": "[format('diag-{0}', parameters('cosmosAccountName'))]",
+              "properties": {
+                "workspaceId": "[parameters('logAnalyticsWorkspaceId')]",
+                "logs": [
+                  {
+                    "category": "DataPlaneRequests",
+                    "enabled": true
+                  },
+                  {
+                    "category": "QueryRuntimeStatistics",
+                    "enabled": true
+                  },
+                  {
+                    "category": "PartitionKeyStatistics",
+                    "enabled": true
+                  },
+                  {
+                    "category": "PartitionKeyRUConsumption",
+                    "enabled": true
+                  },
+                  {
+                    "category": "ControlPlaneRequests",
+                    "enabled": true
+                  }
+                ],
+                "metrics": [
+                  {
+                    "category": "Requests",
+                    "enabled": true
+                  }
+                ]
+              }
+            }
+          ],
+          "outputs": {
+            "diagnosticSettingId": {
+              "type": "string",
+              "metadata": {
+                "description": "Diagnostic setting resource ID"
+              },
+              "value": "[extensionResourceId(resourceId('Microsoft.DocumentDB/databaseAccounts', parameters('cosmosAccountName')), 'Microsoft.Insights/diagnosticSettings', format('diag-{0}', parameters('cosmosAccountName')))]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Resources/deployments', format('cosmosdb-{0}', uniqueString(deployment().name)))]"
+      ]
+    },
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "[format('storage-diagnostics-{0}', uniqueString(deployment().name))]",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "storageAccountName": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', format('storage-account-{0}', uniqueString(deployment().name))), '2025-04-01').outputs.storageAccountName.value]"
+          },
+          "logAnalyticsWorkspaceId": {
+            "value": "[extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, parameters('monitoringResourceGroupName')), 'Microsoft.OperationalInsights/workspaces', parameters('logAnalyticsWorkspaceName'))]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.42.1.51946",
+              "templateHash": "3619485105203644217"
+            }
+          },
+          "parameters": {
+            "storageAccountName": {
+              "type": "string",
+              "metadata": {
+                "description": "Name of the storage account to configure diagnostics on"
+              }
+            },
+            "logAnalyticsWorkspaceId": {
+              "type": "string",
+              "metadata": {
+                "description": "Resource ID of the Log Analytics workspace to send logs to"
+              }
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.Insights/diagnosticSettings",
+              "apiVersion": "2021-05-01-preview",
+              "scope": "[resourceId('Microsoft.Storage/storageAccounts', parameters('storageAccountName'))]",
+              "name": "[format('diag-{0}', parameters('storageAccountName'))]",
+              "properties": {
+                "workspaceId": "[parameters('logAnalyticsWorkspaceId')]",
+                "metrics": [
+                  {
+                    "category": "Transaction",
+                    "enabled": true
+                  }
+                ]
+              }
+            },
+            {
+              "type": "Microsoft.Insights/diagnosticSettings",
+              "apiVersion": "2021-05-01-preview",
+              "scope": "[resourceId('Microsoft.Storage/storageAccounts/blobServices', parameters('storageAccountName'), 'default')]",
+              "name": "[format('diag-{0}-blob', parameters('storageAccountName'))]",
+              "properties": {
+                "workspaceId": "[parameters('logAnalyticsWorkspaceId')]",
+                "logs": [
+                  {
+                    "category": "StorageRead",
+                    "enabled": true
+                  },
+                  {
+                    "category": "StorageWrite",
+                    "enabled": true
+                  },
+                  {
+                    "category": "StorageDelete",
+                    "enabled": true
+                  }
+                ],
+                "metrics": [
+                  {
+                    "category": "Transaction",
+                    "enabled": true
+                  }
+                ]
+              }
+            },
+            {
+              "type": "Microsoft.Insights/diagnosticSettings",
+              "apiVersion": "2021-05-01-preview",
+              "scope": "[resourceId('Microsoft.Storage/storageAccounts/tableServices', parameters('storageAccountName'), 'default')]",
+              "name": "[format('diag-{0}-table', parameters('storageAccountName'))]",
+              "properties": {
+                "workspaceId": "[parameters('logAnalyticsWorkspaceId')]",
+                "logs": [
+                  {
+                    "category": "StorageRead",
+                    "enabled": true
+                  },
+                  {
+                    "category": "StorageWrite",
+                    "enabled": true
+                  },
+                  {
+                    "category": "StorageDelete",
+                    "enabled": true
+                  }
+                ],
+                "metrics": [
+                  {
+                    "category": "Transaction",
+                    "enabled": true
+                  }
+                ]
+              }
+            },
+            {
+              "type": "Microsoft.Insights/diagnosticSettings",
+              "apiVersion": "2021-05-01-preview",
+              "scope": "[resourceId('Microsoft.Storage/storageAccounts/queueServices', parameters('storageAccountName'), 'default')]",
+              "name": "[format('diag-{0}-queue', parameters('storageAccountName'))]",
+              "properties": {
+                "workspaceId": "[parameters('logAnalyticsWorkspaceId')]",
+                "logs": [
+                  {
+                    "category": "StorageRead",
+                    "enabled": true
+                  },
+                  {
+                    "category": "StorageWrite",
+                    "enabled": true
+                  },
+                  {
+                    "category": "StorageDelete",
+                    "enabled": true
+                  }
+                ],
+                "metrics": [
+                  {
+                    "category": "Transaction",
+                    "enabled": true
+                  }
+                ]
+              }
+            },
+            {
+              "type": "Microsoft.Insights/diagnosticSettings",
+              "apiVersion": "2021-05-01-preview",
+              "scope": "[resourceId('Microsoft.Storage/storageAccounts/fileServices', parameters('storageAccountName'), 'default')]",
+              "name": "[format('diag-{0}-file', parameters('storageAccountName'))]",
+              "properties": {
+                "workspaceId": "[parameters('logAnalyticsWorkspaceId')]",
+                "logs": [
+                  {
+                    "category": "StorageRead",
+                    "enabled": true
+                  },
+                  {
+                    "category": "StorageWrite",
+                    "enabled": true
+                  },
+                  {
+                    "category": "StorageDelete",
+                    "enabled": true
+                  }
+                ],
+                "metrics": [
+                  {
+                    "category": "Transaction",
+                    "enabled": true
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Resources/deployments', format('storage-account-{0}', uniqueString(deployment().name)))]"
+      ]
+    }
+  ],
+  "outputs": {
+    "cosmosAccountId": {
+      "type": "string",
+      "metadata": {
+        "description": "Cosmos DB account resource ID"
+      },
+      "value": "[reference(resourceId('Microsoft.Resources/deployments', format('cosmosdb-{0}', uniqueString(deployment().name))), '2025-04-01').outputs.cosmosAccountId.value]"
+    },
+    "cosmosAccountName": {
+      "type": "string",
+      "metadata": {
+        "description": "Cosmos DB account name"
+      },
+      "value": "[reference(resourceId('Microsoft.Resources/deployments', format('cosmosdb-{0}', uniqueString(deployment().name))), '2025-04-01').outputs.cosmosAccountName.value]"
+    },
+    "cosmosAccountEndpoint": {
+      "type": "string",
+      "metadata": {
+        "description": "Cosmos DB account endpoint"
+      },
+      "value": "[reference(resourceId('Microsoft.Resources/deployments', format('cosmosdb-{0}', uniqueString(deployment().name))), '2025-04-01').outputs.cosmosAccountEndpoint.value]"
+    },
+    "cosmosDatabaseName": {
+      "type": "string",
+      "metadata": {
+        "description": "Cosmos DB database name"
+      },
+      "value": "[reference(resourceId('Microsoft.Resources/deployments', format('cosmosdb-{0}', uniqueString(deployment().name))), '2025-04-01').outputs.databaseName.value]"
+    },
+    "cosmosContainerNames": {
+      "type": "array",
+      "metadata": {
+        "description": "List of Cosmos DB container names created"
+      },
+      "value": "[reference(resourceId('Microsoft.Resources/deployments', format('cosmosdb-{0}', uniqueString(deployment().name))), '2025-04-01').outputs.containerNames.value]"
+    },
+    "storageAccountId": {
+      "type": "string",
+      "metadata": {
+        "description": "Storage account resource ID"
+      },
+      "value": "[reference(resourceId('Microsoft.Resources/deployments', format('storage-account-{0}', uniqueString(deployment().name))), '2025-04-01').outputs.storageAccountId.value]"
+    },
+    "storageAccountName": {
+      "type": "string",
+      "metadata": {
+        "description": "Storage account name"
+      },
+      "value": "[reference(resourceId('Microsoft.Resources/deployments', format('storage-account-{0}', uniqueString(deployment().name))), '2025-04-01').outputs.storageAccountName.value]"
+    },
+    "storageBlobEndpoint": {
+      "type": "string",
+      "metadata": {
+        "description": "Primary blob service endpoint"
+      },
+      "value": "[reference(resourceId('Microsoft.Resources/deployments', format('storage-account-{0}', uniqueString(deployment().name))), '2025-04-01').outputs.storageBlobEndpoint.value]"
+    },
+    "storageTableEndpoint": {
+      "type": "string",
+      "metadata": {
+        "description": "Primary table service endpoint"
+      },
+      "value": "[reference(resourceId('Microsoft.Resources/deployments', format('storage-account-{0}', uniqueString(deployment().name))), '2025-04-01').outputs.storageTableEndpoint.value]"
+    },
+    "storageQueueEndpoint": {
+      "type": "string",
+      "metadata": {
+        "description": "Primary queue service endpoint"
+      },
+      "value": "[reference(resourceId('Microsoft.Resources/deployments', format('storage-account-{0}', uniqueString(deployment().name))), '2025-04-01').outputs.storageQueueEndpoint.value]"
+    },
+    "storageFileEndpoint": {
+      "type": "string",
+      "metadata": {
+        "description": "Primary file service endpoint"
+      },
+      "value": "[reference(resourceId('Microsoft.Resources/deployments', format('storage-account-{0}', uniqueString(deployment().name))), '2025-04-01').outputs.storageFileEndpoint.value]"
+    },
+    "blobContainerNames": {
+      "type": "array",
+      "metadata": {
+        "description": "Blob container names created in this stage"
+      },
+      "value": "[parameters('blobContainers')]"
+    },
+    "searchServiceId": {
+      "type": "string",
+      "metadata": {
+        "description": "Search service resource ID"
+      },
+      "value": "[reference(resourceId('Microsoft.Resources/deployments', format('search-service-{0}', uniqueString(deployment().name))), '2025-04-01').outputs.searchServiceId.value]"
+    },
+    "searchServiceName": {
+      "type": "string",
+      "metadata": {
+        "description": "Search service name"
+      },
+      "value": "[reference(resourceId('Microsoft.Resources/deployments', format('search-service-{0}', uniqueString(deployment().name))), '2025-04-01').outputs.searchServiceName.value]"
+    },
+    "searchServiceEndpoint": {
+      "type": "string",
+      "metadata": {
+        "description": "Search service endpoint (https://<name>.search.windows.net)"
+      },
+      "value": "[reference(resourceId('Microsoft.Resources/deployments', format('search-service-{0}', uniqueString(deployment().name))), '2025-04-01').outputs.searchServiceEndpoint.value]"
+    },
+    "searchServicePrincipalId": {
+      "type": "string",
+      "metadata": {
+        "description": "Search service system-assigned managed identity principal ID"
+      },
+      "value": "[reference(resourceId('Microsoft.Resources/deployments', format('search-service-{0}', uniqueString(deployment().name))), '2025-04-01').outputs.searchServicePrincipalId.value]"
+    },
+    "appIdentityPrincipalId": {
+      "type": "string",
+      "metadata": {
+        "description": "Application managed identity principal ID (pass-through for downstream stages)"
+      },
+      "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, parameters('appResourceGroupName')), 'Microsoft.ManagedIdentity/userAssignedIdentities', parameters('appIdentityName')), '2024-11-30').principalId]"
+    },
+    "appIdentityClientId": {
+      "type": "string",
+      "metadata": {
+        "description": "Application managed identity client ID (pass-through for downstream stages)"
+      },
+      "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, parameters('appResourceGroupName')), 'Microsoft.ManagedIdentity/userAssignedIdentities', parameters('appIdentityName')), '2024-11-30').clientId]"
+    },
+    "appIdentityResourceId": {
+      "type": "string",
+      "metadata": {
+        "description": "Application managed identity resource ID (pass-through for downstream stages)"
+      },
+      "value": "[extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, parameters('appResourceGroupName')), 'Microsoft.ManagedIdentity/userAssignedIdentities', parameters('appIdentityName'))]"
+    },
+    "resourceGroupName": {
+      "type": "string",
+      "metadata": {
+        "description": "Resource group name (pass-through)"
+      },
+      "value": "[parameters('appResourceGroupName')]"
+    },
+    "monitoringResourceGroupName": {
+      "type": "string",
+      "metadata": {
+        "description": "Monitoring resource group name (pass-through)"
+      },
+      "value": "[parameters('monitoringResourceGroupName')]"
+    },
+    "logAnalyticsWorkspaceId": {
+      "type": "string",
+      "metadata": {
+        "description": "Log Analytics workspace ID (pass-through)"
+      },
+      "value": "[extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, parameters('monitoringResourceGroupName')), 'Microsoft.OperationalInsights/workspaces', parameters('logAnalyticsWorkspaceName'))]"
+    }
+  }
+}
