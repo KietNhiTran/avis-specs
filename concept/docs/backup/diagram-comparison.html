@@ -83,41 +83,44 @@ graph TB
 
         <!-- DIAGRAM B -->
         <div class="panel">
-            <h2>Diagram B — concept/docs/ARCHITECTURE.md</h2>
-            <span class="tag">Flow: Farmer → STT → VoiceGW → APIM → Orchestrator → VoiceGW → TTS → Farmer</span>
+            <h2>Diagram B — concept/docs/ARCHITECTURE.md (Current)</h2>
+            <span class="tag">Flow: Farmer → Voice Live API (WebSocket) → function calls → APIM → Orchestrator</span>
             <div class="mermaid">
 graph TB
-    Farmer["🌾 Farmer"] -->|Voice| STT["AI Speech\nSTT"]
-    Farmer -.->|Biometric| SV["Speaker\nVerify"]
+    Farmer["🌾 Farmer"] -->|Voice| VoiceLive["Voice Live API\nSTT + TTS + GPT-4.1"]
     Buyer["🏪 Buyer"] -.->|B2C Login| B2C["AD B2C"]
     Ops["👤 Ops"] -.->|Entra SSO| Entra["Entra ID"]
 
-    STT -->|Transcribed text| VoiceGW["Voice\nGateway"]
-    VoiceGW -->|Auth check| SV
-    VoiceGW -->|Request| APIM["APIM\nAI + API Gateway"]
+    VoiceLive -->|verify_farmer| APIM["APIM\nAI + API Gateway"]
+    VoiceLive -->|send_to_orchestrator| APIM
+    VoiceLive -->|Spoken Vietnamese| Farmer
     B2C -.->|Token validate| APIM
     Entra -.->|Token validate| APIM
 
     APIM --> Orchestrator["Orchestrator\nAgent"]
     APIM --> Dashboard["Ops\nDashboard"]
 
+    Orchestrator --> Registry["A2A\nRegistry"]
     Orchestrator -->|Climate query| Climate["Climate\nAgent"]
     Orchestrator -->|Market query| Market["Market\nAgent"]
+    Orchestrator -->|Agronomic query| Agronomic["Agronomic\nAdvisory Agent"]
 
-    Orchestrator -->|LLM via MI| OpenAI["Azure OpenAI\nGPT-4o via Foundry"]
-    Climate -->|LLM via MI| OpenAI
-    Market -->|LLM via MI| OpenAI
+    Orchestrator -->|LLM via MI| Foundry["AI Foundry V2\nGPT-4.1"]
+    Climate -->|LLM via MI| Foundry
+    Market -->|LLM via MI| Foundry
+    Agronomic -->|LLM via MI| Foundry
     Climate -->|RAG via MI| Search["AI Search\nRAG"]
     Market -->|RAG via MI| Search
+    Agronomic -->|RAG via MI| Search
 
     Orchestrator --> Cosmos["Cosmos DB"]
     Climate --> Cosmos
     Market --> Cosmos
+    Agronomic --> Cosmos
+    Registry --> Cosmos
     Dashboard -->|Read-only| Cosmos
-
-    Orchestrator -->|Response| VoiceGW
-    VoiceGW -->|Response text| TTS["AI Speech\nTTS"]
-    TTS -->|Spoken Vietnamese| Farmer
+    DataGen["Data\nGenerator"] --> Cosmos
+    DataGen --> Search
 
     classDef actor fill:#E8F5E9,stroke:#2E7D32,color:#1B5E20
     classDef auth fill:#FFF3E0,stroke:#E65100,color:#BF360C
@@ -128,11 +131,11 @@ graph TB
     classDef voice fill:#E3F2FD,stroke:#1565C0,color:#0D47A1
 
     class Farmer,Buyer,Ops actor
-    class SV,B2C,Entra auth
+    class B2C,Entra auth
     class APIM gateway
-    class VoiceGW,Orchestrator,Climate,Market,Dashboard compute
-    class OpenAI ai
-    class STT,TTS voice
+    class Orchestrator,Climate,Market,Agronomic,Registry,Dashboard,DataGen compute
+    class Foundry ai
+    class VoiceLive voice
     class Cosmos,Search data
             </div>
         </div>
@@ -143,48 +146,53 @@ graph TB
         <table>
             <tr>
                 <th>Aspect</th>
-                <th>Diagram A</th>
-                <th>Diagram B</th>
+                <th>Diagram A (Early Draft)</th>
+                <th>Diagram B (Current)</th>
             </tr>
             <tr>
-                <td>Voice inbound</td>
-                <td>Speech → <strong>APIM</strong> → VoiceGW</td>
-                <td>STT → <strong>VoiceGW</strong> → APIM</td>
+                <td>Voice pipeline</td>
+                <td>Speech (STT+TTS) → APIM → VoiceGW</td>
+                <td class="yes">Voice Live API (managed WebSocket) → function calls → APIM ✔</td>
             </tr>
             <tr>
-                <td>Voice return path</td>
-                <td class="no">Not shown</td>
-                <td class="yes">Orchestrator → VoiceGW → TTS → Farmer ✔</td>
+                <td>Voice Gateway</td>
+                <td>Custom Container App</td>
+                <td class="yes">Removed — Voice Live manages full pipeline ✔</td>
             </tr>
             <tr>
-                <td>Speaker Verify called by</td>
-                <td>Farmer (direct)</td>
-                <td class="yes">VoiceGW (mediated) ✔</td>
-            </tr>
-            <tr>
-                <td>Speech nodes</td>
-                <td>1 combined (STT+TTS)</td>
-                <td class="yes">2 separate (STT, TTS) ✔</td>
+                <td>Farmer auth</td>
+                <td>Speaker Verification (biometric)</td>
+                <td class="yes">Personal-info verification via verify_farmer tool ✔</td>
             </tr>
             <tr>
                 <td>A2A Registry</td>
                 <td class="yes">✔ Present</td>
-                <td class="no">✘ Missing</td>
+                <td class="yes">✔ Present</td>
+            </tr>
+            <tr>
+                <td>Agronomic Advisory Agent</td>
+                <td class="no">✘ Not shown</td>
+                <td class="yes">✔ Present</td>
             </tr>
             <tr>
                 <td>Data Generator</td>
                 <td class="yes">✔ Present</td>
-                <td class="no">✘ Missing</td>
+                <td class="yes">✔ Present</td>
             </tr>
             <tr>
                 <td>AI layer</td>
                 <td>Model Router → Foundry (2 nodes)</td>
-                <td>Azure OpenAI direct (1 node)</td>
+                <td class="yes">AI Foundry V2 / GPT-4.1 (1 node, Southeast Asia) ✔</td>
             </tr>
             <tr>
                 <td>Auth token flow to APIM</td>
                 <td class="no">Not shown</td>
                 <td class="yes">B2C/Entra → APIM shown ✔</td>
+            </tr>
+            <tr>
+                <td>Container Apps</td>
+                <td>5 (incl. Voice Gateway)</td>
+                <td class="yes">4 (no Voice Gateway) ✔</td>
             </tr>
         </table>
     </div>
