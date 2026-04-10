@@ -16,7 +16,7 @@ A farmer calls in, speaks in Vietnamese (or any supported Asian language), is au
 2. **Market intelligence** — a guided walkthrough that helps them understand buyer trade-offs (price, speed, distance, reliability) and connects them with suitable buyers, but only after explicit buyer consent is obtained
 3. **Continuity** — the ability to call back and resume a conversation from where they left off, because the system remembers their context
 
-AVIS treats the farmer's voice as both their interface and their credential. Azure Speaker Verification authenticates callers against pre-enrolled voiceprints, with a graceful fallback to personal information verification when voice conditions are unreliable. No passwords, no apps, no screens required.
+AVIS treats the farmer's voice as both their interface and their credential. The Voice Live API (Azure AI Speech) provides a fully managed, real-time speech-to-speech experience — the farmer speaks in Vietnamese, and the system responds conversationally. Authentication uses a simple personal information verification flow (name, father's name, cooperative ID) conducted conversationally by the Voice Live session. No passwords, no apps, no screens required.
 
 ### Architecture Philosophy
 
@@ -24,7 +24,7 @@ AVIS is built on five architectural pillars that differentiate it from conventio
 
 **Multi-Agent Orchestration** — Rather than a monolithic application, AVIS decomposes intelligence into specialist agents (Climate Risk, Market Intelligence, and optionally Agronomic Advisory), coordinated by an Orchestrator Agent that routes farmer requests, aggregates responses, and maintains conversational coherence. Each agent is an independent Container App with its own reasoning capabilities, communicating exclusively through the orchestrator — never directly to each other. This enables independent scaling, deployment, and evolution of each capability.
 
-**Voice-First Inclusive Design** — The entire interaction model is designed around voice. Azure AI Speech handles real-time speech-to-text and text-to-speech in Vietnamese, while the LLM reasoning layer operates in natural language. The architecture supports any language Azure AI Speech can process, making regional expansion a configuration change rather than an architectural one.
+**Voice-First Inclusive Design** — The entire interaction model is designed around voice. The **Voice Live API** (Azure AI Speech) provides a fully managed, real-time speech-to-speech experience — handling Vietnamese STT, LLM-powered conversation, and Vietnamese TTS in a single WebSocket session. The Voice Live API acts as a thin voice I/O layer, using function calling (tools) to route farmer requests to the Orchestrator Agent for multi-agent reasoning. The architecture supports any language Azure AI Speech can process, making regional expansion a configuration change rather than an architectural one.
 
 **Privacy-by-Design Consent Flow** — Buyer-seller matching implements information disclosure gates: buyer details are never exposed to farmers until the farmer has walked through trade-off criteria AND the buyer has explicitly consented to the connection. Consent state is tracked as a first-class entity in Cosmos DB, and the architecture is designed for production-grade async consent via SMS with a synchronous simulation for the prototype.
 
@@ -42,7 +42,7 @@ The MVP demonstrates:
 |---|---|---|
 | Agentic AI orchestration | 3+ containerised agents coordinated by orchestrator | Modular agent architecture scales to new capabilities |
 | Voice-first interaction | Real-time Vietnamese STT → LLM → TTS pipeline | Inclusive design works without screens or literacy |
-| Voice biometric auth | Azure Speaker Verification with fallback | Secure access without passwords or devices |
+| Voice-based personal info auth | Conversational verification (name, father's name, cooperative ID) via Voice Live | Secure access without passwords or devices |
 | Privacy-gated matching | Consent flow with DB state tracking | Buyer privacy is enforceable at the architecture level |
 | RAG-grounded advice | Azure AI Search over curated FAO/IRRI documents | Recommendations are traceable to authoritative sources |
 | Operational visibility | Ops dashboard with live orchestration flow | System is observable, auditable, and manageable |
@@ -56,7 +56,7 @@ AVIS serves three distinct user personas, each with a different authentication f
 
 | Persona | Interface | Authentication | Primary Value |
 |---|---|---|---|
-| **Smallholder Farmer** | Voice (phone call) | Voice biometric (Speaker Verification) with personal info fallback | Climate alerts, agronomic guidance, market matching |
+| **Smallholder Farmer** | Voice (phone call / laptop mic for MVP) | Personal info verification (name, father's name, cooperative ID) via Voice Live | Climate alerts, agronomic guidance, market matching |
 | **Buyer / Trader** | Web portal (future) | Azure AD B2C (email/social login) | Consent management, farmer connection requests |
 | **Operations Team** | Web dashboard | Microsoft Entra ID | System health, agent registry, alert review, conversation monitoring |
 
@@ -66,10 +66,10 @@ The architecture is intentionally designed to demonstrate excellence across all 
 
 - **Design** — Stamp deployment pattern, modular agent decomposition, privacy-by-design, open standards adoption
 - **Development** — CI/CD via GitHub Actions, monorepo with path-based triggers, containerised microservices, Bicep IaC
-- **AI Integration** — Multi-model orchestration via AI Foundry model router, RAG with Azure AI Search, Azure OpenAI GPT-4o, real-time voice pipeline
+- **AI Integration** — Multi-model orchestration via AI Foundry model router, RAG with Azure AI Search, Azure OpenAI GPT-4.1, Voice Live API for real-time speech-to-speech pipeline
 - **Agentic Behavior** — Autonomous specialist agents, A2A registry, orchestrator coordination, conversation continuity, consent-aware reasoning
 - **Monitoring** — OpenTelemetry distributed tracing, custom agricultural metrics, real-time orchestration visualisation in ops dashboard
-- **Security** — Three distinct authentication flows, managed identity everywhere, RBAC-only data access, PII protection, consent-gated disclosure
+- **Security** — Two distinct authentication flows (farmer personal-info via Voice Live, ops team via Entra ID), managed identity everywhere, RBAC-only data access, PII protection, consent-gated disclosure
 - **Architecture Features** — Extensible agent registry, stamp-based multi-region scaling, open agricultural data standards, human-in-the-loop review
 - **Presentation** — Live voice demo in Vietnamese, ops dashboard with real-time orchestration flow, pre-recorded backup
 
@@ -93,17 +93,16 @@ graph TB
     %% ============================================================
     subgraph AuthFlows["Authentication Layer"]
         direction LR
-        SPEAKER_VERIF["Azure AI Speech<br/>Speaker Verification<br/><i>Voice Biometric Auth</i>"]
+        VOICE_AUTH["Voice Live API<br/>Personal Info Verification<br/><i>Name, Father's Name, Cooperative ID</i>"]
         B2C["Azure AD B2C<br/><i>Buyer Auth</i><br/>(Email / Social Login)"]
         ENTRA["Microsoft Entra ID<br/><i>Ops Team Auth</i>"]
     end
 
     %% ============================================================
-    %% VOICE PIPELINE
+    %% VOICE LIVE API
     %% ============================================================
-    subgraph VoicePipeline["Voice Interaction Pipeline"]
-        STT["Azure AI Speech<br/>Speech-to-Text<br/><i>Vietnamese</i>"]
-        TTS["Azure AI Speech<br/>Text-to-Speech<br/><i>Vietnamese</i>"]
+    subgraph VoiceLive["Voice Live API (Azure AI Speech)"]
+        VOICELIVE["Voice Live API<br/><i>Fully managed speech-to-speech</i><br/><i>Vietnamese STT + TTS + LLM</i><br/><i>WebSocket · Function Calling</i>"]
     end
 
     %% ============================================================
@@ -121,7 +120,6 @@ graph TB
         ORCHESTRATOR["zd-ca-orchestrator-dev-aue<br/>Orchestrator Agent<br/><i>Routes requests · Coordinates agents</i><br/><i>Conversation continuity</i>"]
         CLIMATE["zd-ca-climate-dev-aue<br/>Climate Risk Alert Agent<br/><i>Risk assessment · Alert generation</i><br/><i>Remediation guidance</i>"]
         MARKET["zd-ca-market-dev-aue<br/>Market Intelligence Agent<br/><i>Buyer-seller matching</i><br/><i>Consent-gated disclosure</i>"]
-        VOICE_GW["zd-ca-voicegw-dev-aue<br/>Voice Gateway Service<br/><i>STT/TTS coordination</i><br/><i>Speaker Verification flow</i>"]
         DASHBOARD["zd-ca-dashboard-dev-aue<br/>Operations Dashboard<br/><i>System health · Agent registry</i><br/><i>Live orchestration flow</i>"]
     end
 
@@ -129,7 +127,7 @@ graph TB
     %% AI SERVICES
     %% ============================================================
     subgraph AIServices["AI Services"]
-        OPENAI["zd-oai-avis-dev-aue<br/>Azure OpenAI<br/><i>GPT-4o via AI Foundry</i><br/><i>Model Router</i>"]
+        OPENAI["zd-ais-avis-dev-sea<br/>Azure AI Foundry V2<br/><i>GPT-4.1 · Voice Live API</i><br/><i>Model Router</i>"]
         AI_SEARCH["zd-srch-avis-dev-aue<br/>Azure AI Search<br/><i>Basic SKU</i><br/>RAG Knowledge Base<br/><i>FAO/IRRI Rice Documents</i>"]
     end
 
@@ -166,23 +164,21 @@ graph TB
     end
 
     %% ============================================================
-    %% ACTOR → AUTH FLOWS (3 distinct paths)
+    %% ACTOR → AUTH FLOWS (2 distinct paths)
     %% ============================================================
-    FARMER -->|"1️⃣ Voice Call"| STT
-    FARMER -.->|"Voice Biometric<br/>Enrollment + Verify"| SPEAKER_VERIF
+    FARMER -->|"1️⃣ Voice Call<br/>(WebSocket)"| VOICELIVE
     BUYER -.->|"2️⃣ B2C Login<br/>(Email/Social)"| B2C
     OPS -.->|"3️⃣ Entra ID Login<br/>(Corporate SSO)"| ENTRA
 
     %% ============================================================
-    %% VOICE PIPELINE FLOW
+    %% VOICE LIVE → ORCHESTRATOR FLOW
     %% ============================================================
-    STT -->|"Transcribed text<br/>(Vietnamese)"| VOICE_GW
-    VOICE_GW -->|"Auth check"| SPEAKER_VERIF
-    VOICE_GW -->|"Farmer request"| APIM
+    VOICELIVE -->|"verify_farmer tool<br/>(auth phase)"| VOICE_AUTH
+    VOICELIVE -->|"send_to_orchestrator tool<br/>(function calling)"| APIM
     APIM -->|"Routed request"| ORCHESTRATOR
-    ORCHESTRATOR -->|"Voice response text"| VOICE_GW
-    VOICE_GW -->|"Response text"| TTS
-    TTS -->|"Synthesised speech<br/>(Vietnamese)"| FARMER
+    ORCHESTRATOR -->|"Response text"| APIM
+    APIM -->|"Response"| VOICELIVE
+    VOICELIVE -->|"🔊 Synthesised speech<br/>(Vietnamese)"| FARMER
 
     %% ============================================================
     %% GATEWAY → COMPUTE FLOWS
@@ -225,7 +221,6 @@ graph TB
     ORCHESTRATOR -.->|"Secrets<br/>(MI → RBAC)"| KV
     CLIMATE -.->|"Secrets<br/>(MI → RBAC)"| KV
     MARKET -.->|"Secrets<br/>(MI → RBAC)"| KV
-    VOICE_GW -.->|"Secrets<br/>(MI → RBAC)"| KV
     DASHBOARD -.->|"Secrets<br/>(MI → RBAC)"| KV
     ACR -.->|"Image Pull<br/>(MI → AcrPull)"| Compute
 
@@ -235,7 +230,6 @@ graph TB
     ORCHESTRATOR -.->|"OpenTelemetry"| APPINS
     CLIMATE -.->|"OpenTelemetry"| APPINS
     MARKET -.->|"OpenTelemetry"| APPINS
-    VOICE_GW -.->|"OpenTelemetry"| APPINS
     DASHBOARD -.->|"OpenTelemetry"| APPINS
     APIM -.->|"Diagnostics"| LOG
     COSMOS -.->|"Diagnostics"| LOG
@@ -255,13 +249,14 @@ graph TB
     classDef data fill:#FFF8E1,stroke:#F9A825,stroke-width:2px,color:#F57F17
     classDef platform fill:#EFEBE9,stroke:#4E342E,stroke-width:2px,color:#3E2723
     classDef observability fill:#E0F7FA,stroke:#00695C,stroke-width:2px,color:#004D40
+    classDef voicelive fill:#E3F2FD,stroke:#1565C0,stroke-width:2px,color:#0D47A1
     classDef container fill:#FFFDE7,stroke:#F9A825,stroke-width:1px,color:#F57F17
 
     class FARMER,BUYER,OPS actor
-    class SPEAKER_VERIF,B2C,ENTRA auth
-    class STT,TTS voice
+    class VOICE_AUTH,B2C,ENTRA auth
+    class VOICELIVE voicelive
     class APIM gateway
-    class ORCHESTRATOR,CLIMATE,MARKET,VOICE_GW,DASHBOARD compute
+    class ORCHESTRATOR,CLIMATE,MARKET,DASHBOARD compute
     class OPENAI,AI_SEARCH ai
     class COSMOS data
     class C_PROFILES,C_BUYERS,C_CONVOS,C_MATCHING,C_ALERTS,C_REGISTRY container
@@ -274,11 +269,11 @@ graph TB
 | Colour | Layer | Description |
 |---|---|---|
 | 🟢 Green | External Actors | Farmers (voice), buyers (web), operations team (dashboard) |
-| 🟠 Orange | Authentication | Three distinct auth flows — voice biometric, B2C, Entra ID |
-| 🔵 Blue | Voice Pipeline | Azure AI Speech STT/TTS for real-time Vietnamese conversation |
+| 🟠 Orange | Authentication | Two user auth flows — farmer personal-info via Voice Live, Entra ID for ops |
+| 🔵 Blue | Voice Live API | Fully managed speech-to-speech via Azure AI Speech Voice Live API |
 | 🟣 Purple | API Gateway | APIM serving as both AI gateway and API gateway |
-| 🔵 Indigo | Compute | Container Apps — one per agent plus voice gateway and dashboard |
-| 🔴 Pink | AI Services | Azure OpenAI (GPT-4o) and Azure AI Search (RAG) |
+| 🔵 Indigo | Compute | Container Apps — one per agent plus dashboard |
+| 🔴 Pink | AI Services | Azure OpenAI (GPT-4.1) and Azure AI Search (RAG) |
 | 🟡 Yellow | Data Layer | Cosmos DB serverless with six logical containers |
 | 🟤 Brown | Platform Services | Key Vault (secrets) and Container Registry (images) |
 | 🔵 Teal | Observability | Log Analytics + Application Insights with OpenTelemetry |
@@ -287,12 +282,11 @@ graph TB
 
 ```mermaid
 flowchart LR
-    subgraph Flow1["1️⃣ Farmer Voice Biometric"]
-        F1A["Farmer speaks"] --> F1B["Azure AI Speech STT"]
-        F1B --> F1C["Speaker Verification<br/>voiceprint match"]
-        F1C -->|"✅ Verified"| F1D["Authenticated session"]
-        F1C -->|"❌ Low confidence"| F1E["Fallback: Personal<br/>info verification<br/>(name, DOB, address)"]
-        F1E --> F1D
+    subgraph Flow1["1️⃣ Farmer Personal Info Verification"]
+        F1A["Farmer speaks<br/>(Voice Live API)"] --> F1B["Voice Live calls<br/>verify_farmer tool"]
+        F1B --> F1C["Conversational Q&A<br/>(name, father's name,<br/>cooperative ID)"]
+        F1C -->|"✅ Match found<br/>in Cosmos DB"| F1D["Authenticated session"]
+        F1C -->|"❌ No match /<br/>3 failures"| F1E["End call with<br/>apology message"]
     end
 
     subgraph Flow2["2️⃣ Buyer B2C Auth"]
@@ -321,7 +315,6 @@ flowchart TD
         CA_MI -->|"Key Vault<br/>Secrets User"| KV_MI["Key Vault<br/><i>RBAC mode</i>"]
         CA_MI -->|"Cognitive Services<br/>OpenAI User"| OAI_MI["Azure OpenAI"]
         CA_MI -->|"Search Index<br/>Data Reader"| SRCH_MI["Azure AI Search"]
-        CA_MI -->|"Cognitive Services<br/>User"| SPEECH_MI["Azure AI Speech"]
 
         APIM_MI["APIM<br/>(System-Assigned MI)"] -->|"Managed Identity<br/>auth to backends"| CA_MI
 
@@ -333,7 +326,7 @@ flowchart TD
 
 The diagram above captures four primary data flows operating simultaneously:
 
-1. **Voice Conversation Flow** (solid lines) — Farmer voice → STT → Voice Gateway → APIM → Orchestrator → Specialist Agent(s) → OpenAI/AI Search → response aggregation → Voice Gateway → TTS → spoken response
+1. **Voice Conversation Flow** (solid lines) — Farmer voice → Voice Live API (STT) → function calling → APIM → Orchestrator → Specialist Agent(s) → OpenAI/AI Search → response aggregation → APIM → Voice Live API (TTS) → spoken response
 2. **Climate Alert Flow** — Simulated weather data → Climate Agent → risk assessment → alert record in Cosmos DB → simulated SMS → ops dashboard flag for high-impact review
 3. **Buyer-Seller Matching Flow** — Farmer voice request → Orchestrator → Market Agent → guided criteria walkthrough → match identification → consent request → (simulated) consent received → buyer info disclosed
 4. **Observability Flow** (dotted lines) — All agents emit OpenTelemetry traces → Application Insights → Log Analytics → Operations Dashboard queries for live visualisation
@@ -348,14 +341,12 @@ This section details every Azure service in the AVIS Asia architecture, includin
 
 | Region | Purpose | Services Deployed |
 |--------|---------|-------------------|
-| **Southeast Asia (Singapore)** | Primary application region — closest to target users in Vietnam/SE Asia | Container Apps, APIM, Cosmos DB, AI Search, AI Speech, Key Vault, ACR, AD B2C |
-| **Australia East** | Azure OpenAI (GPT-4o fallback — see note below), IaC deployment metadata, Bicep state | Azure OpenAI, Resource Group for IaC state |
+| **Southeast Asia (Singapore)** | Primary application region — closest to target users in Vietnam/SE Asia | Container Apps, APIM, Cosmos DB, AI Search, AI Foundry (AIServices), Key Vault, ACR, AD B2C |
+| **Australia East** | IaC deployment metadata, Bicep state | Resource Group for IaC state |
 
-> **⚠️ Azure OpenAI Regional Availability Note**
+> **⚠️ Azure AI Foundry Regional Note**
 >
-> [SEARCH: Azure OpenAI GPT-4o model availability Southeast Asia Singapore region 2025]
->
-> GPT-4o availability in Southeast Asia (Singapore) is not confirmed at the time of writing. The architecture designs for a **primary deployment in Southeast Asia** with an **automatic fallback to Australia East** for the Azure OpenAI resource. The Bicep templates parameterise the OpenAI resource location independently from other services. If GPT-4o becomes available in Singapore, a single parameter change moves the resource. The cross-region latency from Singapore to Australia East (~60-80ms round trip) is acceptable for a prototype voice pipeline where LLM reasoning already dominates latency at 1-3 seconds.
+> Azure AI Foundry V2 (AIServices kind) is deployed in Southeast Asia with GPT-4.1 (available in Singapore). The Voice Live API (Azure AI Speech) is also available in Southeast Asia, providing fully managed speech-to-speech with no cross-region latency. The previous dependency on Australia East for Azure OpenAI GPT-4o is eliminated.
 
 ---
 
@@ -382,7 +373,7 @@ This section details every Azure service in the AVIS Asia architecture, includin
 
 ---
 
-#### 2. Azure Container Apps (5 instances)
+#### 2. Azure Container Apps (4 instances)
 
 All Container Apps share the following baseline configuration:
 
@@ -402,21 +393,19 @@ All Container Apps share the following baseline configuration:
 | **Orchestrator Agent** | `zd-ca-orchestrator-dev-sea` | Internal | Routes farmer requests, coordinates specialist agents, maintains conversation state |
 | **Climate Risk Agent** | `zd-ca-climate-dev-sea` | Internal | Processes simulated weather data, generates risk assessments, produces remediation guidance via RAG |
 | **Market Intelligence Agent** | `zd-ca-market-dev-sea` | Internal | Buyer-seller matching with guided criteria walkthrough, consent-gated disclosure |
-| **Voice Gateway** | `zd-ca-voicegw-dev-sea` | Internal | Coordinates STT/TTS pipeline, manages Speaker Verification auth flow |
 | **Operations Dashboard** | `zd-ca-dashboard-dev-sea` | External (HTTPS, port 443) | Ops web portal — exposed through APIM for Entra ID auth enforcement |
 
-**Justification**: One Container App per agent enforces single responsibility, enables independent deployment via CI/CD path-based triggers, and demonstrates the modular agent architecture that is central to the AMA rubric scoring. Scale to zero eliminates idle costs for a prototype with sporadic demo usage.
+**Justification**: One Container App per agent enforces single responsibility, enables independent deployment via CI/CD path-based triggers, and demonstrates the modular agent architecture that is central to the AMA rubric scoring. Scale to zero eliminates idle costs for a prototype with sporadic demo usage. The Voice Gateway Container App has been removed — the Voice Live API (Azure AI Speech) now handles voice I/O as a fully managed service, calling the Orchestrator directly via function calling through APIM.
 
 **RBAC Assignments (per Container App system-assigned MI)**:
 
 | Target Resource | Role | Container Apps That Need It |
 |-----------------|------|-----------------------------|
 | Cosmos DB | `Cosmos DB Built-in Data Contributor` | Orchestrator, Climate, Market, Dashboard (Reader only for Dashboard) |
-| Key Vault | `Key Vault Secrets User` | All 5 Container Apps |
+| Key Vault | `Key Vault Secrets User` | All 4 Container Apps |
 | Azure OpenAI | `Cognitive Services OpenAI User` | Orchestrator, Climate, Market |
 | Azure AI Search | `Search Index Data Reader` | Climate, Market |
-| Azure AI Speech | `Cognitive Services User` | Voice Gateway |
-| App Insights | `Monitoring Metrics Publisher` | All 5 Container Apps |
+| App Insights | `Monitoring Metrics Publisher` | All 4 Container Apps |
 
 **Governance Compliance**:
 - ✅ [CA-001] System-assigned managed identity on each Container App
@@ -470,12 +459,13 @@ All Container Apps share the following baseline configuration:
 
 ---
 
-#### 4. Azure OpenAI Service
+#### 4. Azure AI Foundry V2 (AIServices)
 
 | Property | Value |
 |----------|-------|
-| **Resource Name** | `zd-oai-avis-dev-aue` |
-| **Region** | Australia East (fallback — see Regional Strategy) |
+| **Resource Name** | `zd-ais-avis-dev-sea` |
+| **Region** | Southeast Asia |
+| **Kind** | AIServices |
 | **SKU** | Standard (S0) |
 | **Zone** | zd (Development) |
 | **Identity** | Managed identity access only |
@@ -486,12 +476,10 @@ All Container Apps share the following baseline configuration:
 
 | Deployment Name | Model | Version | Capacity (TPM) | Purpose |
 |-----------------|-------|---------|-----------------|---------|
-| `gpt-4o` | GPT-4o | Latest available | 30K TPM (Standard) | Agent reasoning, response generation, conversation management |
-| `text-embedding-ada-002` | text-embedding-ada-002 | 2 | 120K TPM | RAG document embedding for AI Search indexer |
+| `gpt-4.1` | GPT-4.1 | 2025-04-14 | 50K TPM (GlobalStandard) | Agent reasoning, response generation, conversation management, Voice Live API |
+| `text-embedding-3-large` | text-embedding-3-large | 1 | 120K TPM (Standard) | RAG document embedding for AI Search indexer |
 
-**Justification**: GPT-4o is the flagship model providing multimodal reasoning capabilities suitable for agricultural advisory, multi-criteria matching, and conversational orchestration. Standard deployment with 30K TPM is sufficient for prototype usage (10 farmers, sporadic demo sessions). The embedding model supports the RAG pipeline — AI Search indexes curated FAO/IRRI documents using these embeddings for semantic retrieval.
-
-**Why Australia East**: If GPT-4o is not available in Southeast Asia, Australia East is the nearest region with confirmed GPT-4o availability. The `openai_location` Bicep parameter allows switching to Southeast Asia with a single value change if/when the model becomes regionally available.
+**Justification**: Azure AI Foundry V2 (AIServices kind) provides a unified resource for Azure OpenAI models plus Azure AI Speech capabilities (including Voice Live API). GPT-4.1 is available in Southeast Asia, eliminating the previous cross-region dependency on Australia East. The Voice Live API uses the same resource for its underlying LLM reasoning, providing a fully managed speech-to-speech experience without requiring a separate Speech resource or subscription key.
 
 **RBAC Assignments**:
 
@@ -512,42 +500,46 @@ All Container Apps share the following baseline configuration:
 
 ---
 
-#### 5. Azure AI Speech
+#### 5. Voice Live API (Azure AI Speech)
 
 | Property | Value |
 |----------|-------|
-| **Resource Name** | `zd-spch-avis-dev-sea` |
+| **Accessed via** | Azure AI Foundry V2 resource (`zd-ais-avis-dev-sea`) |
 | **Region** | Southeast Asia |
-| **SKU** | Standard (S0) |
+| **API** | Voice Live API (`/voice-live/realtime`) |
+| **Protocol** | WebSocket |
 | **Zone** | zd (Development) |
-| **Identity** | Managed identity access |
-| **Local Auth** | Enabled (required for Speech SDK real-time streaming — see note) |
+| **Authentication** | Managed identity (via Foundry resource — no subscription key needed) |
+| **Local Auth** | Not required — Voice Live uses the Foundry resource's auth model |
 
 **Capabilities Used**:
 
 | Capability | Feature | Language | Purpose |
 |------------|---------|----------|---------|
-| Speech-to-Text | Real-time transcription | Vietnamese (`vi-VN`) | Convert farmer voice input to text for agent processing |
-| Text-to-Speech | Neural voice synthesis | Vietnamese (`vi-VN`) | Convert agent text responses to spoken Vietnamese |
-| Speaker Verification | Text-independent verification | Language-agnostic | Voice biometric authentication against pre-enrolled voiceprints |
+| Voice Live STT | Real-time speech recognition | Vietnamese (`vi-VN`) | Convert farmer voice input to text |
+| Voice Live TTS | Real-time speech synthesis | Vietnamese (`vi-VN`) | Convert agent responses to spoken Vietnamese |
+| Voice Live Function Calling | Tool invocation during conversation | N/A | `verify_farmer` (auth) and `send_to_orchestrator` (routing) |
+| Noise Suppression | Built-in audio processing | N/A | Handle background noise from agricultural environments |
+| Echo Cancellation | Built-in audio processing | N/A | Prevent audio feedback in voice sessions |
+| Advanced End-of-Turn | Intelligent silence detection | N/A | Detect when farmer has finished speaking |
 
-[SEARCH: Azure AI Speech Vietnamese vi-VN language support speech-to-text text-to-speech speaker verification 2025]
+**Voice Live Tools (Function Definitions)**:
 
-> **⚠️ Vietnamese Language Quality Note**: Azure AI Speech supports Vietnamese (`vi-VN`) for both STT and TTS. Neural TTS voices are available for Vietnamese. Speaker Verification is language-agnostic (operates on voice characteristics, not speech content). Early testing in the development phase should validate recognition accuracy for Vietnamese agricultural terminology. English fallback is available if Vietnamese quality is insufficient for the demo.
+| Tool | Phase | Description |
+|------|-------|-------------|
+| `verify_farmer` | Authentication | Checks farmer identity against Cosmos DB `farmer-profiles` using conversational Q&A (name, father's name, cooperative ID). Returns `farmerId` on success. |
+| `send_to_orchestrator` | Conversation | Forwards farmer's transcribed text to Orchestrator Agent via APIM. Receives aggregated response text. |
 
-> **⚠️ Auth Model Note**: The Azure Speech SDK's real-time streaming APIs (used for live voice conversation) currently require subscription key-based authentication for WebSocket connections. Managed identity is used for REST API calls (batch operations, voice profile management for Speaker Verification). The subscription key is stored in Key Vault and accessed via Key Vault reference — never hardcoded. This is a documented deviation from the zero-key policy, driven by SDK limitations.
+> **⚠️ Architecture Note**: Voice Live API is a **thin voice I/O layer only**. It handles speech-to-speech (STT + TTS + basic LLM for conversation flow) but delegates all agricultural reasoning, agent orchestration, and multi-agent coordination to the Orchestrator Agent via the `send_to_orchestrator` tool. The Orchestrator Agent remains the brain of the system. This preserves the multi-agent architecture and A2A registry design.
 
-**RBAC Assignments**:
+> **⚠️ Speaker Verification Removed**: Azure Speaker Verification is being retired. Farmer authentication now uses conversational personal-info verification (name, father's name, cooperative ID) conducted by the Voice Live session via the `verify_farmer` tool, which checks answers against Cosmos DB `farmer-profiles`. This eliminates the need for voiceprint enrollment, subscription keys, and the local auth exception on the Speech resource. See decision record: `docs/decisions/2026-04-10-voice-live-replace-speech-service.md`.
 
-| Identity | Role | Justification |
-|----------|------|---------------|
-| Voice Gateway CA MI | `Cognitive Services User` | STT/TTS REST operations and Speaker Verification profile management |
+**No RBAC Required on Voice Live**: Voice Live API is accessed through the Foundry V2 resource (`zd-ais-avis-dev-sea`). The MVP demo client (Python CLI on developer laptop) authenticates using `DefaultAzureCredential`. No Container App needs direct access to Voice Live — the demo client connects directly via WebSocket.
 
 **Governance Compliance**:
-- ✅ [FN-001]/[MI-001] Managed identity for REST API access
-- ⚠️ Local auth remains enabled due to Speech SDK WebSocket requirements — key stored in Key Vault
-- ✅ [DP-003] Speech subscription key stored in Key Vault, accessed via Key Vault reference
-- ✅ [DP-002] TLS 1.2+ for all API connections
+- ✅ [AUTH-001] No subscription keys — uses Foundry resource managed identity auth
+- ✅ [MI-001] DefaultAzureCredential for demo client access
+- ✅ No local auth exception needed (eliminates the speech-sdk-local-auth-requirement ADR)
 
 **Tags**: `Environment: dev`, `Purpose: prototype`, `Project: avis-prototype`, `Stage: ai-services`, `ManagedBy: bicep`
 
@@ -574,11 +566,11 @@ All Container Apps share the following baseline configuration:
 
 | Index Name | Purpose | Vector Config |
 |------------|---------|---------------|
-| `rice-knowledge` | FAO/IRRI rice farming documents for RAG retrieval | HNSW algorithm, 1536 dimensions (ada-002), cosine similarity |
+| `rice-knowledge` | FAO/IRRI rice farming documents for RAG retrieval | HNSW algorithm, 3072 dimensions (text-embedding-3-large), cosine similarity |
 
 **Indexer Pipeline**:
 - **Data Source**: Azure Blob Storage container with curated PDF/markdown documents
-- **Skillset**: Azure OpenAI embedding skill (text-embedding-ada-002) for vectorisation
+- **Skillset**: Azure OpenAI embedding skill (text-embedding-3-large) for vectorisation
 - **Schedule**: On-demand (manual trigger for prototype)
 
 **RBAC Assignments**:
@@ -588,7 +580,7 @@ All Container Apps share the following baseline configuration:
 | Climate Agent CA MI | `Search Index Data Reader` | RAG retrieval for remediation grounding |
 | Market Agent CA MI | `Search Index Data Reader` | RAG retrieval for market guidance grounding |
 | AI Search System MI | `Storage Blob Data Reader` (on Storage) | Indexer reads documents from blob storage |
-| AI Search System MI | `Cognitive Services OpenAI User` (on OpenAI) | Indexer calls OpenAI for embedding generation |
+| AI Search System MI | `Cognitive Services OpenAI User` (on Foundry V2) | Indexer calls Foundry for embedding generation |
 
 **Governance Compliance**:
 - ✅ [AUTH-001] Local auth disabled, RBAC-only access
@@ -620,7 +612,7 @@ All Container Apps share the following baseline configuration:
 
 | Database | Container | Partition Key | TTL | Purpose |
 |----------|-----------|---------------|-----|---------|
-| `avis-db` | `farmer-profiles` | `/farmerId` | None | Pre-seeded farmer profiles with voiceprint references |
+| `avis-db` | `farmer-profiles` | `/farmerId` | None | Pre-seeded farmer profiles with personal verification data (name, father's name, cooperative ID) |
 | `avis-db` | `buyer-profiles` | `/buyerId` | None | Pre-seeded buyer profiles with capabilities and preferences |
 | `avis-db` | `conversations` | `/farmerId` | 30 days | Conversation history for continuity; TTL manages storage growth |
 | `avis-db` | `matching-records` | `/matchId` | 90 days | Buyer-seller match attempts and consent state tracking |
@@ -707,7 +699,7 @@ All Container Apps share the following baseline configuration:
 | **Identity** | N/A (accessed via RBAC from Container Apps MI) |
 | **Public Network Access** | Enabled |
 
-**Justification**: Basic SKU provides 10 GB storage — sufficient for 5 container images at prototype scale. Admin credentials are disabled; all image pulls use managed identity with AcrPull role. Basic tier limits: no geo-replication, no content trust, 2 webhooks — all acceptable for a prototype.
+**Justification**: Basic SKU provides 10 GB storage — sufficient for 4 container images at prototype scale. Admin credentials are disabled; all image pulls use managed identity with AcrPull role. Basic tier limits: no geo-replication, no content trust, 2 webhooks — all acceptable for a prototype.
 
 **Repositories** (created by CI/CD pipeline):
 
@@ -716,14 +708,13 @@ All Container Apps share the following baseline configuration:
 | `avis/orchestrator` | Orchestrator Agent | Request routing and coordination |
 | `avis/climate-agent` | Climate Risk Agent | Risk assessment and alerting |
 | `avis/market-agent` | Market Intelligence Agent | Buyer-seller matching |
-| `avis/voice-gateway` | Voice Gateway | STT/TTS pipeline coordination |
 | `avis/dashboard` | Operations Dashboard | Ops web portal |
 
 **RBAC Assignments**:
 
 | Identity | Role | Justification |
 |----------|------|---------------|
-| All 5 Container App MIs | `AcrPull` | Pull container images without admin credentials |
+| All 4 Container App MIs | `AcrPull` | Pull container images without admin credentials |
 | GitHub Actions deployment identity | `AcrPush` | Push built images during CI/CD |
 
 **Governance Compliance**:
@@ -752,17 +743,16 @@ All Container Apps share the following baseline configuration:
 
 | Secret Name | Source | Consumers | Purpose |
 |-------------|--------|-----------|---------|
-| `speech-subscription-key` | Azure AI Speech | Voice Gateway | Speech SDK WebSocket auth (SDK limitation — see Speech service note) |
 | `b2c-client-secret` | Azure AD B2C app registration | APIM | B2C token validation (if custom flow requires it) |
-| `openai-endpoint` | Azure OpenAI | Agent Container Apps | OpenAI resource endpoint URL (non-sensitive but centralised for stamp portability) |
+| `foundry-endpoint` | Azure AI Foundry V2 | Agent Container Apps | Foundry resource endpoint URL (non-sensitive but centralised for stamp portability) |
 
-> **Note**: The number of secrets is intentionally minimal. Most service-to-service authentication uses managed identity directly, with no secrets involved. Key Vault primarily stores the Speech SDK subscription key (due to SDK limitations) and any external service credentials that cannot use managed identity.
+> **Note**: The number of secrets is intentionally minimal. Most service-to-service authentication uses managed identity directly, with no secrets involved. Key Vault stores only external service credentials that cannot use managed identity. The previous `speech-subscription-key` secret has been removed — Voice Live API uses the Foundry resource's managed identity auth, eliminating the need for subscription keys.
 
 **RBAC Assignments**:
 
 | Identity | Role | Justification |
 |----------|------|---------------|
-| All 5 Container App MIs | `Key Vault Secrets User` | Read secrets via Key Vault references |
+| All 4 Container App MIs | `Key Vault Secrets User` | Read secrets via Key Vault references |
 | Deployment identity | `Key Vault Secrets Officer` | Write secrets during deployment |
 
 **Governance Compliance**:
@@ -798,15 +788,14 @@ All Container Apps share the following baseline configuration:
 
 | Connection | Target | Auth Method |
 |------------|--------|-------------|
-| Azure OpenAI | `zd-oai-avis-dev-aue` | Managed identity |
+| Azure AI Foundry V2 | `zd-ais-avis-dev-sea` | Managed identity |
 | Azure AI Search | `zd-srch-avis-dev-sea` | Managed identity |
-| Azure AI Speech | `zd-spch-avis-dev-sea` | Managed identity |
 
 **RBAC Assignments**:
 
 | Identity | Role | Justification |
 |----------|------|---------------|
-| AI Hub System MI | `Cognitive Services OpenAI User` (on OpenAI) | Model router access |
+| AI Hub System MI | `Cognitive Services OpenAI User` (on Foundry V2) | Model router access |
 | AI Hub System MI | `Search Index Data Reader` (on AI Search) | Evaluation and testing |
 | AI Hub System MI | `Storage Blob Data Contributor` (on Storage) | Store evaluation datasets and results |
 | AI Hub System MI | `Key Vault Secrets User` (on Key Vault) | Read connection configuration |
@@ -899,8 +888,7 @@ All Container Apps share the following baseline configuration:
 | Cosmos DB | `DataPlaneRequests`, `QueryRuntimeStatistics` | AllMetrics |
 | Key Vault | `AuditEvent` | AllMetrics |
 | AI Search | `OperationLogs` | AllMetrics |
-| Azure OpenAI | `Audit`, `RequestResponse` | AllMetrics |
-| AI Speech | `Audit` | AllMetrics |
+| Azure AI Foundry V2 | `Audit`, `RequestResponse` | AllMetrics |
 | Container Apps Environment | `ContainerAppSystemLogs`, `ContainerAppConsoleLogs` | AllMetrics |
 | Storage Account | `StorageRead`, `StorageWrite` | AllMetrics |
 
@@ -931,8 +919,8 @@ All Container Apps share the following baseline configuration:
 
 | Telemetry Type | Source | Purpose |
 |----------------|--------|---------|
-| Distributed traces | All Container Apps | End-to-end voice pipeline tracing (STT → orchestrator → agents → TTS) |
-| Custom metrics | Agent services | Advisory accuracy, voice recognition confidence, matching success rate |
+| Distributed traces | All Container Apps | End-to-end voice pipeline tracing (Voice Live → orchestrator → agents → response) |
+| Custom metrics | Agent services | Advisory accuracy, transcription quality, matching success rate |
 | Dependencies | Agent services | Cosmos DB, OpenAI, AI Search call duration and success rates |
 | Exceptions | All services | Error tracking and alerting |
 | Live metrics | All Container Apps | Real-time ops dashboard data source |
@@ -954,11 +942,9 @@ All Container Apps share the following baseline configuration:
 | 2a | Container App — Orchestrator | `zd-ca-orchestrator-dev-sea` | SE Asia | Consumption | zd | Included in #1 |
 | 2b | Container App — Climate Agent | `zd-ca-climate-dev-sea` | SE Asia | Consumption | zd | Included in #1 |
 | 2c | Container App — Market Agent | `zd-ca-market-dev-sea` | SE Asia | Consumption | zd | Included in #1 |
-| 2d | Container App — Voice Gateway | `zd-ca-voicegw-dev-sea` | SE Asia | Consumption | zd | Included in #1 |
-| 2e | Container App — Dashboard | `zd-ca-dashboard-dev-sea` | SE Asia | Consumption | zd | Included in #1 |
+| 2d | Container App — Dashboard | `zd-ca-dashboard-dev-sea` | SE Asia | Consumption | zd | Included in #1 |
 | 3 | API Management | `zd-apim-gateway-dev-sea` | SE Asia | Developer | zd | ~$48 |
-| 4 | Azure OpenAI | `zd-oai-avis-dev-aue` | Aus East | S0 (pay-per-token) | zd | ~$10-30 (demo usage) |
-| 5 | Azure AI Speech | `zd-spch-avis-dev-sea` | SE Asia | S0 (pay-per-transaction) | zd | ~$5-15 (demo usage) |
+| 4 | Azure AI Foundry V2 | `zd-ais-avis-dev-sea` | SE Asia | S0 (pay-per-token + Voice Live) | zd | ~$15-40 (demo usage) |
 | 6 | Azure AI Search | `zd-srch-avis-dev-sea` | SE Asia | Basic | zd | ~$76 |
 | 7 | Azure Cosmos DB | `zd-cosmos-avis-dev-sea` | SE Asia | Serverless | zd | ~$1-5 (demo usage) |
 | 8 | Azure Storage | `zdstavisdevsea` | SE Asia | Standard LRS | zd | < $1 |
@@ -972,7 +958,7 @@ All Container Apps share the following baseline configuration:
 | 15 | App Insights | `pm-appi-avis-dev-sea` | SE Asia | Workspace-based | pm | Included in #14 |
 | | | | | | **Estimated Total** | **~$150-200/month** |
 
-> **Cost Note**: The estimate above assumes light prototype usage — intermittent demo sessions, development testing, and AMA evaluation. Azure OpenAI and AI Speech costs are usage-based and scale linearly with demo frequency. APIM Developer tier ($48/month) and AI Search Basic ($76/month) are the primary fixed costs. See the Cost Estimate section for detailed breakdowns and production scaling projections.
+> **Cost Note**: The estimate above assumes light prototype usage — intermittent demo sessions, development testing, and AMA evaluation. Azure AI Foundry V2 costs (OpenAI models + Voice Live API) are usage-based and scale linearly with demo frequency. APIM Developer tier ($48/month) and AI Search Basic ($76/month) are the primary fixed costs. Voice Gateway Container App has been removed — Voice Live API replaces the separate STT/TTS pipeline. See the Cost Estimate section for detailed breakdowns and production scaling projections.
 
 ---
 
@@ -982,8 +968,8 @@ All Container Apps share the following baseline configuration:
 |-----------------|-----------|
 | **Stage 1 — Foundation** | Resource groups, Log Analytics, App Insights, Key Vault, Storage Account, User-assigned managed identity (for deployment) |
 | **Stage 2 — Data** | Cosmos DB (account + database + containers + RBAC), AI Search (service + index + RBAC), Storage containers + RBAC |
-| **Stage 3 — AI Services** | Azure OpenAI (account + model deployments + RBAC), AI Speech (account + RBAC), AI Foundry Hub + Project |
-| **Stage 4 — Compute** | ACR, Container Apps Environment, 5 Container Apps, APIM, all service-to-service RBAC assignments |
+| **Stage 3 — AI Services** | Azure AI Foundry V2 (AIServices kind — OpenAI models + Voice Live API + RBAC), AI Foundry Hub + Project |
+| **Stage 4 — Compute** | ACR, Container Apps Environment, 4 Container Apps (Orchestrator, Climate, Market, Dashboard), APIM, all service-to-service RBAC assignments |
 | **Stage 5 — Configuration** | APIM API definitions and policies, data seeding, B2C app registration linking |
 
 ---
@@ -1002,7 +988,7 @@ This section details the multi-agent design of AVIS Asia — the agent communica
 ```mermaid
 graph TB
     subgraph ExternalEntry["External Entry Points"]
-        VOICE["Voice Gateway<br/>zd-ca-voicegw-dev-sea"]
+        VOICE["Voice Live API<br/>(Azure AI Foundry V2)"]
         APIM_GW["APIM Gateway<br/>zd-apim-gateway-dev-sea"]
     end
 
@@ -1079,7 +1065,7 @@ graph TB
 
 **Responsibilities**:
 
-1. **Intent Classification**: Receives the farmer's transcribed Vietnamese text from the Voice Gateway. Uses GPT-4o with a system prompt to classify the request into one or more intent categories:
+1. **Intent Classification**: Receives the farmer's transcribed Vietnamese text from the Voice Live API session (via the `send_to_orchestrator` function call). Uses GPT-4.1 with a system prompt to classify the request into one or more intent categories:
    - `climate_risk` → route to Climate Risk Alert Agent
    - `market_match` → route to Market Intelligence Agent
    - `agronomic_advice` → handle inline (basic remediation via RAG) or route to Agronomic Agent when available
@@ -1090,7 +1076,7 @@ graph TB
 
 3. **Request Routing**: Constructs a structured request payload (see Agent Communication Protocol below) and sends it to the selected specialist agent(s) via internal HTTP calls. Supports **sequential** (climate → then market) and **parallel** (climate + market simultaneously) routing based on the classified intents.
 
-4. **Response Aggregation**: Receives structured responses from specialist agents, synthesises them into a coherent farmer-facing response using GPT-4o, and ensures the response is conversational and appropriate for voice delivery (concise, no jargon, actionable).
+4. **Response Aggregation**: Receives structured responses from specialist agents, synthesises them into a coherent farmer-facing response using GPT-4.1, and ensures the response is conversational and appropriate for voice delivery (concise, no jargon, actionable).
 
 5. **Conversation State Management**: Reads and writes to the `conversations` container in Cosmos DB (partitioned by `farmerId`). Each conversation maintains:
    - `conversationId` — unique per conversation session
@@ -1099,7 +1085,7 @@ graph TB
    - `activeIntents[]` — currently active intent threads
    - `lastAgentRouting` — which agents were called in the last turn (for tracing)
 
-6. **Fallback Remediation**: When no specialist agent is available for a request category (e.g., agronomic advice before that agent exists), the orchestrator provides basic guidance directly using GPT-4o + RAG retrieval from the `rice-knowledge` index in AI Search. The response is flagged as `source: orchestrator-fallback` in the conversation record for quality tracking.
+6. **Fallback Remediation**: When no specialist agent is available for a request category (e.g., agronomic advice before that agent exists), the orchestrator provides basic guidance directly using GPT-4.1 + RAG retrieval from the `rice-knowledge` index in AI Search. The response is flagged as `source: orchestrator-fallback` in the conversation record for quality tracking.
 
 **System Prompt Strategy** (high-level — implementation detail in app-developer handoff):
 
@@ -1155,7 +1141,7 @@ Never make financial recommendations. Flag high-severity risks clearly.
    | 3 | 🟠 High | Significant impact likely; immediate action recommended | Urgent advisory + ops team flag |
    | 4 | 🔴 Critical | Crop loss likely without intervention; emergency advisory | Urgent advisory + **human-in-the-loop review flag** |
 
-3. **RAG-Grounded Remediation**: For each identified risk, the agent queries the `rice-knowledge` index in Azure AI Search to retrieve relevant FAO/IRRI guidance documents. Uses GPT-4o to synthesise a remediation recommendation grounded in the retrieved documents. Each recommendation includes:
+3. **RAG-Grounded Remediation**: For each identified risk, the agent queries the `rice-knowledge` index in Azure AI Search to retrieve relevant FAO/IRRI guidance documents. Uses GPT-4.1 to synthesise a remediation recommendation grounded in the retrieved documents. Each recommendation includes:
    - What the risk is (in farmer-friendly language)
    - What action to take
    - Source reference (document title) for transparency/explainability
@@ -1587,7 +1573,7 @@ graph LR
     subgraph AIFoundry["Azure AI Foundry"]
         HUB["AI Hub<br/>zd-aih-avis-dev-sea"]
         PROJECT["AI Project<br/>zd-aip-avis-dev-sea"]
-        MODEL_ROUTER["Model Router<br/>GPT-4o routing"]
+        MODEL_ROUTER["Model Router<br/>GPT-4.1 routing"]
         EVAL["Evaluation Framework<br/>Advisory accuracy metrics"]
         TRACING["Tracing<br/>→ Application Insights"]
     end
@@ -1652,7 +1638,7 @@ AI Foundry's evaluation framework is used to measure agent quality metrics durin
 | **Intent Classification Accuracy** | Test set of 50 sample farmer queries with expected intents | > 90% correct routing |
 | **Consent Flow Correctness** | Automated test: verify buyer info is never disclosed before consent-granted state | 100% (privacy invariant) |
 | **Response Latency** | End-to-end measurement from orchestrator receive to response emit | < 5 seconds p95 |
-| **Conversation Coherence** | GPT-4o-as-judge scoring of multi-turn conversations for context retention | > 4/5 coherence score |
+| **Conversation Coherence** | GPT-4.1-as-judge scoring of multi-turn conversations for context retention | > 4/5 coherence score |
 
 These evaluations are run as part of the development workflow and results are viewable in the AI Foundry portal — demonstrating the evaluation capability for the AMA rubric.
 
@@ -1722,7 +1708,9 @@ This extensibility model is a key differentiator for AMA rubric scoring under "A
 
 ## Voice Interaction Pipeline
 
-This section details the real-time voice conversation flow — from the moment a farmer speaks to the moment they hear a spoken response in Vietnamese. It covers the speech-to-text and text-to-speech pipeline, the voice biometric authentication flow with fallback, latency budget analysis, voiceprint enrollment management, and conversation continuity for call-back scenarios. The Voice Gateway Container App (`zd-ca-voicegw-dev-sea`) is the central coordinator for this pipeline.
+This section details the real-time voice conversation flow — from the moment a farmer speaks to the moment they hear a spoken response in Vietnamese. It covers the Voice Live API architecture, the personal information authentication flow, latency budget analysis, and conversation continuity for call-back scenarios. The Voice Live API (accessed via Azure AI Foundry V2 resource `zd-ais-avis-dev-sea`) is the managed speech-to-speech layer with function calling tools for authentication and agent orchestration routing.
+
+> **Architecture Change**: The previous architecture used a dedicated Voice Gateway Container App (`zd-ca-voicegw-dev-sea`) coordinating separate Azure AI Speech STT/TTS services and Speaker Verification. This has been replaced by Voice Live API — a fully managed speech-to-speech service that handles STT, TTS, conversation flow, and function calling in a single WebSocket session. Voice Gateway Container App and standalone Azure AI Speech resource have been removed. See decision record: `docs/decisions/2026-04-10-voice-live-replace-speech-service.md`.
 
 ---
 
@@ -1730,416 +1718,293 @@ This section details the real-time voice conversation flow — from the moment a
 
 ```mermaid
 sequenceDiagram
-    participant F as 🧑‍🌾 Farmer<br/>(Phone Call)
-    participant VG as Voice Gateway<br/>zd-ca-voicegw-dev-sea
-    participant STT as Azure AI Speech<br/>STT (vi-VN)
-    participant SV as Speaker Verification<br/>zd-spch-avis-dev-sea
+    participant F as 🧑‍🌾 Farmer<br/>(Phone/Browser)
+    participant VL as Voice Live API<br/>(Azure AI Foundry V2)
+    participant DB as Cosmos DB<br/>zd-cosmos-avis-dev-sea
     participant APIM as APIM Gateway<br/>zd-apim-gateway-dev-sea
     participant ORCH as Orchestrator Agent<br/>zd-ca-orchestrator-dev-sea
-    participant LLM as Azure OpenAI<br/>GPT-4o
-    participant TTS as Azure AI Speech<br/>TTS (vi-VN)
-    participant DB as Cosmos DB<br/>zd-cosmos-avis-dev-sea
+    participant LLM as GPT-4.1<br/>(via Foundry)
 
-    Note over F,VG: Phase 1: Connection & Authentication
-    F->>VG: Incoming voice stream (WebSocket)
-    VG->>STT: Stream audio for initial utterance
-    STT-->>VG: Transcribed text (Vietnamese)
-    VG->>SV: Voice sample → Speaker Verification
+    Note over F,VL: Phase 1: Connection & Authentication
+    F->>VL: WebSocket audio stream begins
+    VL->>VL: STT: Transcribe initial utterance (Vietnamese)
+    VL->>VL: LLM determines farmer needs authentication
     
-    alt Voiceprint Match (confidence ≥ 0.65)
-        SV-->>VG: Verified: farmerId = "farmer-001"
-        VG->>DB: Load farmer profile
-        DB-->>VG: Farmer profile + active conversation (if any)
-        VG->>TTS: "Xin chào anh Minh! Tôi có thể giúp gì cho anh?"
-        TTS-->>F: 🔊 "Hello Brother Minh! How can I help you?"
-    else Voiceprint No Match / Low Confidence
-        SV-->>VG: Verification failed (confidence < 0.65)
-        VG->>TTS: "Tôi chưa nhận ra giọng nói. Xin cho tôi biết tên đầy đủ của anh?"
-        TTS-->>F: 🔊 "I didn't recognise your voice. Can you tell me your full name?"
-        Note over F,VG: Phase 1b: Fallback Verification<br/>(see Fallback Auth Flow below)
-        F->>VG: Provides personal information
-        VG->>STT: Transcribe response
-        STT-->>VG: Transcribed text
-        VG->>DB: Verify against farmer-profiles
-        DB-->>VG: Match found → farmerId = "farmer-003"
-    end
+    Note over VL,DB: Voice Live calls verify_farmer tool
+    VL->>DB: verify_farmer(name="Nguyễn Văn Minh")
+    DB-->>VL: Candidate profiles found
+    VL->>F: 🔊 "Cảm ơn anh Minh. Tên ba của anh là gì?"
+    Note right of VL: "Thank you Minh. What is your father's name?"
+    F->>VL: "Ba tôi tên Nguyễn Văn Hùng"
+    VL->>DB: verify_farmer(name="Nguyễn Văn Minh", fatherName="Nguyễn Văn Hùng")
+    DB-->>VL: Match confirmed → farmerId = "farmer-001"
+    VL->>F: 🔊 "Xin chào anh Minh! Tôi có thể giúp gì cho anh?"
+    Note right of VL: "Hello Brother Minh! How can I help you?"
 
-    Note over F,TTS: Phase 2: Conversation Turn
-    F->>VG: Farmer speaks question
-    VG->>STT: Stream audio → real-time transcription
-    STT-->>VG: "Tuần này thời tiết có ảnh hưởng gì đến lúa không?"
+    Note over F,LLM: Phase 2: Conversation Turn
+    F->>VL: Farmer speaks question (Vietnamese)
+    VL->>VL: STT: Real-time transcription
+    VL->>VL: LLM: "This is an agricultural question — route to orchestrator"
     
-    VG->>APIM: POST /api/v1/conversation<br/>{farmerId, transcribedText, conversationId}
+    Note over VL,ORCH: Voice Live calls send_to_orchestrator tool
+    VL->>APIM: send_to_orchestrator(farmerId, transcribedText, conversationId)
     APIM->>ORCH: Route to orchestrator (JWT validated)
     ORCH->>ORCH: Classify intent → climate_risk
-    ORCH->>DB: Load conversation history
-    ORCH->>ORCH: Route to Climate Agent<br/>(see Agent Architecture)
-    Note over ORCH,LLM: Agent reasoning + RAG retrieval<br/>(1-3 seconds)
+    ORCH->>ORCH: Route to Climate Agent (see Agent Architecture)
+    Note over ORCH,LLM: Agent reasoning + RAG retrieval (1-3 seconds)
     ORCH-->>APIM: Aggregated response text (Vietnamese)
-    APIM-->>VG: Response payload
+    APIM-->>VL: Response payload
     
-    VG->>TTS: Convert response text → Vietnamese speech
-    TTS-->>VG: Audio stream
-    VG-->>F: 🔊 Spoken Vietnamese response
+    VL->>VL: TTS: Convert response to Vietnamese speech
+    VL-->>F: 🔊 Spoken Vietnamese response
     
-    Note over VG,DB: Phase 3: Persist
-    VG->>DB: Save conversation turn<br/>(farmer utterance + agent response)
+    Note over VL,DB: Phase 3: Conversation persisted by Orchestrator
 ```
 
 ---
 
-### Voice Gateway Architecture
+### Voice Live API Architecture
 
-The Voice Gateway (`zd-ca-voicegw-dev-sea`) is a dedicated Container App responsible for coordinating the real-time voice pipeline. It acts as the bridge between the telephony/audio layer and the agent orchestration layer. Critically, the Voice Gateway does **not** perform agent reasoning — it handles audio processing, authentication, and streaming coordination only.
+Voice Live API is a fully managed Azure AI Speech service that provides real-time speech-to-speech conversation capabilities via a single WebSocket connection. Unlike the previous architecture which required a dedicated Voice Gateway Container App to coordinate separate STT, TTS, and Speaker Verification services, Voice Live handles all voice processing within the managed service.
 
-#### Responsibilities
+#### Key Capabilities
 
-| Responsibility | Description |
+| Capability | Description |
 |---|---|
-| **Audio Stream Management** | Accepts incoming audio via WebSocket, manages bidirectional streaming with Azure AI Speech |
-| **Speech-to-Text Coordination** | Streams farmer audio to Azure AI Speech STT in real-time; receives incremental transcriptions; emits final transcription when silence is detected |
-| **Speaker Verification** | Extracts voice sample from initial utterance; calls Speaker Verification API to match against enrolled voiceprints; handles auth state machine |
-| **Fallback Authentication** | If voiceprint verification fails, conducts a conversational personal-information verification flow |
-| **Text-to-Speech Coordination** | Receives text responses from the orchestrator (via APIM); sends to Azure AI Speech TTS; streams synthesised audio back to the farmer |
-| **Session Management** | Maintains per-call session state: authenticated farmer ID, active conversation ID, language preference, audio stream handles |
-| **Conversation Hand-off** | Passes authenticated, transcribed farmer utterances to the orchestrator via APIM; receives text responses and converts to speech |
+| **Real-time STT** | Vietnamese (`vi-VN`) speech recognition with 140+ locale support, advanced end-of-turn detection |
+| **Real-time TTS** | Vietnamese neural voices (600+ voices), streaming synthesis for low perceived latency |
+| **Function Calling** | LLM-driven tool invocation during conversation — enables authentication and orchestrator routing |
+| **Built-in LLM** | Uses GPT-4.1 (deployed in same Foundry V2 resource) for conversation flow management |
+| **Noise Suppression** | Built-in audio processing for background noise from agricultural environments |
+| **Echo Cancellation** | Prevents audio feedback in voice sessions |
+| **Advanced End-of-Turn** | Intelligent silence detection — knows when the farmer has finished speaking |
 
-#### Implementation Approach
+#### Voice Live Tools (Function Definitions)
 
-```mermaid
-graph TB
-    subgraph VoiceGateway["Voice Gateway (zd-ca-voicegw-dev-sea)"]
-        WS["WebSocket Handler<br/>Bidirectional audio stream"]
-        AUTH["Auth Manager<br/>Voiceprint + fallback verification"]
-        STT_CLIENT["STT Client<br/>Azure Speech SDK (streaming)"]
-        TTS_CLIENT["TTS Client<br/>Azure Speech SDK (streaming)"]
-        SESSION["Session Manager<br/>Per-call state tracking"]
-        API_CLIENT["APIM Client<br/>REST calls to orchestrator"]
-    end
+Voice Live's function calling capability enables the session to invoke tools during the conversation. Two tools are defined for the AVIS prototype:
 
-    subgraph External["External Services"]
-        SPEECH["Azure AI Speech<br/>zd-spch-avis-dev-sea"]
-        APIM_EXT["APIM Gateway<br/>zd-apim-gateway-dev-sea"]
-        COSMOS["Cosmos DB<br/>(farmer-profiles, conversations)"]
-    end
+**1. `verify_farmer` — Authentication Tool**
 
-    WS --> STT_CLIENT
-    WS --> TTS_CLIENT
-    STT_CLIENT --> SPEECH
-    TTS_CLIENT --> SPEECH
-    WS --> AUTH
-    AUTH --> SPEECH
-    AUTH --> COSMOS
-    STT_CLIENT --> SESSION
-    SESSION --> API_CLIENT
-    API_CLIENT --> APIM_EXT
-
-    classDef gateway fill:#E3F2FD,stroke:#1565C0,stroke-width:2px,color:#0D47A1
-    classDef external fill:#FFF3E0,stroke:#E65100,stroke-width:2px,color:#BF360C
-
-    class WS,AUTH,STT_CLIENT,TTS_CLIENT,SESSION,API_CLIENT gateway
-    class SPEECH,APIM_EXT,COSMOS external
+```json
+{
+  "type": "function",
+  "name": "verify_farmer",
+  "description": "Verify a farmer's identity by checking personal information against the farmer-profiles database. Call this tool progressively as the farmer provides their name, father's name, and cooperative ID.",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "name": {
+        "type": "string",
+        "description": "The farmer's full name as spoken"
+      },
+      "fatherName": {
+        "type": "string",
+        "description": "The farmer's father's full name"
+      },
+      "cooperativeId": {
+        "type": "string",
+        "description": "The farmer's cooperative membership ID"
+      }
+    },
+    "required": ["name"]
+  }
+}
 ```
 
-**SDK and Protocol Details**:
+**Implementation**: A lightweight Python function (part of the demo client, not a Container App) that queries the Cosmos DB `farmer-profiles` container:
+- First call (name only): Returns candidate profiles, prompts for father's name
+- Second call (name + father's name): Confirms identity if unique match, or prompts for cooperative ID
+- Third call (all three): Final verification for ambiguous matches
 
-| Component | Technology | Connection Type | Authentication |
-|---|---|---|---|
-| STT real-time streaming | Azure Speech SDK (`azure-cognitiveservices-speech`) | WebSocket to `wss://{region}.stt.speech.microsoft.com` | Subscription key (from Key Vault — see note in Azure Services section) |
-| TTS synthesis | Azure Speech SDK | WebSocket to `wss://{region}.tts.speech.microsoft.com` | Subscription key (from Key Vault) |
-| Speaker Verification | Azure Speech REST API | HTTPS REST | Managed identity (`Cognitive Services User` role) |
-| Orchestrator communication | Azure Identity SDK + `httpx` | HTTPS REST via APIM | Managed identity (APIM validates) |
-| Farmer profile lookup | Azure Cosmos DB SDK (`azure-cosmos`) | HTTPS | Managed identity (`Cosmos DB Built-in Data Reader`) |
+**2. `send_to_orchestrator` — Routing Tool**
 
-> **Key Auth Dichotomy**: The Speech SDK's real-time WebSocket streaming for STT/TTS requires a subscription key — this is a current SDK limitation (the SDK does not support `ManagedIdentityCredential` for WebSocket connections). The subscription key is stored in Key Vault (`speech-subscription-key`) and loaded at Voice Gateway startup via managed identity. The Speaker Verification REST API **does** support managed identity and uses it directly. This dichotomy is documented as a known constraint; when the SDK adds managed identity support for WebSocket streaming, the key can be removed.
+```json
+{
+  "type": "function",
+  "name": "send_to_orchestrator",
+  "description": "Send the farmer's agricultural question to the AVIS orchestrator agent for processing. Only call this after the farmer has been authenticated. Returns the orchestrator's response text.",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "farmerId": {
+        "type": "string",
+        "description": "The authenticated farmer's ID"
+      },
+      "message": {
+        "type": "string",
+        "description": "The farmer's transcribed question in Vietnamese"
+      },
+      "conversationId": {
+        "type": "string",
+        "description": "The active conversation ID, or null for a new conversation"
+      }
+    },
+    "required": ["farmerId", "message"]
+  }
+}
+```
 
----
+**Implementation**: An HTTP client function that calls the Orchestrator Agent via APIM (`POST /api/v1/conversation`). The function passes the farmer's transcribed text and receives the aggregated agent response.
 
-### Speech-to-Text Configuration
-
-| Property | Value |
-|---|---|
-| **Service** | Azure AI Speech (`zd-spch-avis-dev-sea`) |
-| **API** | Real-time speech recognition (streaming) |
-| **Language** | `vi-VN` (Vietnamese — Vietnam) |
-| **Recognition Mode** | `Conversation` (optimised for natural dialogue, not dictation) |
-| **Output Format** | `Detailed` (includes confidence scores and word-level timing) |
-| **Profanity Filter** | `Raw` (disabled — agricultural terminology should not be filtered) |
-| **Silence Timeout** | Initial silence: 5 seconds; End silence: 1.5 seconds |
-| **Continuous Recognition** | Enabled (multiple utterances within a single session) |
-
-**Vietnamese-Specific Considerations**:
-
-| Consideration | Detail | Mitigation |
-|---|---|---|
-| **Tonal accuracy** | Vietnamese has 6 tones; misrecognition of tones changes word meaning entirely | Use `Conversation` mode (better contextual disambiguation); monitor `confidence` scores; set threshold at 0.60 for reliable transcription |
-| **Agricultural vocabulary** | Specialised terms (e.g., rice varieties, pest names, fertiliser types) may not be in standard speech model | Custom speech model training is a production backlog item; for MVP, rely on GPT-4o's Vietnamese understanding to correct STT errors via context |
-| **Background noise** | Farmers may call from fields with ambient noise | Enable noise suppression in Speech SDK config (`AudioConfig.enable_audio_processing`); document production upgrade to Custom Speech with noise-adapted acoustic model |
-| **Phone audio quality** | PSTN/mobile calls have lower audio quality than microphone input | Set audio format to `Audio16Khz16BitMonoPcm` (telephone-grade); this is the standard for telephony integrations |
-
-**STT Confidence Handling**:
+#### Voice Live Session Configuration
 
 ```python
-# Voice Gateway pseudocode for STT confidence handling
-def on_recognized(event):
-    result = event.result
-    if result.reason == ResultReason.RecognizedSpeech:
-        confidence = result.best().confidence
-        if confidence >= 0.60:
-            # Proceed with transcription
-            process_utterance(result.text, confidence)
-        else:
-            # Low confidence — ask farmer to repeat
-            synthesize_speech("Xin lỗi, tôi chưa nghe rõ. Anh có thể nói lại không?")
-            # "Sorry, I didn't hear clearly. Can you repeat that?"
-    elif result.reason == ResultReason.NoMatch:
-        # No speech detected — prompt farmer
-        synthesize_speech("Anh vẫn ở đây không? Tôi có thể giúp gì cho anh?")
-        # "Are you still there? How can I help you?"
+# Voice Live session configuration (demo client)
+session_config = {
+    "model": "gpt-4.1",
+    "voice": "vi-VN-HoaiMyNeural",
+    "instructions": """You are AVIS, an agricultural voice assistant for Vietnamese 
+rice farmers. Your responsibilities:
+1. First, authenticate the farmer by asking their name, then their father's name, 
+   using the verify_farmer tool
+2. Once authenticated, greet the farmer by name and ask how you can help
+3. For any agricultural questions, use the send_to_orchestrator tool to get answers
+4. Speak in clear, simple Vietnamese using kinship terms (anh, chị)
+5. Keep responses concise — under 30 seconds of speech
+6. End with a question to continue the conversation""",
+    "tools": [verify_farmer_tool, send_to_orchestrator_tool],
+    "input_audio_format": "pcm16",
+    "output_audio_format": "pcm16",
+    "input_audio_transcription": {
+        "model": "whisper-1",
+        "language": "vi"
+    },
+    "turn_detection": {
+        "type": "server_vad",
+        "threshold": 0.5,
+        "prefix_padding_ms": 300,
+        "silence_duration_ms": 1500
+    }
+}
 ```
 
----
+#### Architecture Comparison: Before vs. After
 
-### Text-to-Speech Configuration
-
-| Property | Value |
-|---|---|
-| **Service** | Azure AI Speech (`zd-spch-avis-dev-sea`) |
-| **API** | Speech synthesis (streaming) |
-| **Language** | `vi-VN` (Vietnamese — Vietnam) |
-| **Voice** | `vi-VN-HoaiMyNeural` (female) — primary; `vi-VN-NamMinhNeural` (male) — configurable |
-| **Output Format** | `Audio16Khz32KBitRateMonoMp3` (telephone-optimised, low bandwidth) |
-| **Speaking Rate** | `rate="-10%"` (slightly slower than default for clarity over phone) |
-| **Speaking Style** | `friendly` (where supported by the neural voice) |
-
-**SSML Configuration** (Speech Synthesis Markup Language):
-
-The Voice Gateway constructs SSML rather than raw text to control pronunciation, pauses, and emphasis for farmer-friendly delivery:
-
-```xml
-<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis"
-       xmlns:mstts="https://www.w3.org/2001/mstts" xml:lang="vi-VN">
-  <voice name="vi-VN-HoaiMyNeural">
-    <mstts:express-as style="friendly">
-      <prosody rate="-10%" pitch="+2%">
-        Xin chào anh Minh!
-        <break time="300ms"/>
-        Tuần này có nguy cơ nắng nóng ảnh hưởng đến lúa đang trổ bông.
-        <break time="500ms"/>
-        Anh nên giữ mực nước ruộng từ năm đến bảy xen-ti-mét.
-      </prosody>
-    </mstts:express-as>
-  </voice>
-</speak>
-```
-
-**Voice Response Guidelines** (enforced in orchestrator system prompt and TTS formatting):
-
-| Guideline | Rationale |
-|---|---|
-| Keep responses under 30 seconds of speech (~100 Vietnamese words) | Farmers are on phone calls — long responses lose attention |
-| Use simple, colloquial Vietnamese appropriate for rural communities | Avoid formal/bureaucratic language; use kinship terms (anh, chị) |
-| Include natural pauses between key information points | SSML `<break>` tags at 300-500ms improve comprehension |
-| End with an actionable question to continue the conversation | Keeps the dialogue flowing: "Anh có muốn biết thêm không?" ("Would you like to know more?") |
-| Spell out numbers and units | "năm đến bảy xen-ti-mét" not "5-7cm" — TTS may mispronounce abbreviations |
+| Aspect | Before (Voice Gateway + Speech) | After (Voice Live API) |
+|---|---|---|
+| **Components** | Voice Gateway CA + Azure AI Speech (standalone) + Speaker Verification | Voice Live API (managed) |
+| **Container Apps** | 5 (incl. Voice Gateway) | 4 (Voice Gateway removed) |
+| **Authentication** | Voice biometric (Speaker Verification) + fallback Q&A | Personal info verification via function calling tool |
+| **STT/TTS** | Speech SDK WebSocket (subscription key required) | Built-in Voice Live (managed identity, no key) |
+| **Subscription Keys** | Required for Speech SDK real-time streaming | Not required — uses Foundry resource auth |
+| **Voice Pipeline Code** | ~500 lines custom Python (WebSocket handler, STT/TTS coordination, auth state machine) | ~50 lines tool definitions + session config |
+| **Latency Hops** | Farmer → VoiceGW → Speech STT → VoiceGW → APIM → Orch → APIM → VoiceGW → Speech TTS → Farmer | Farmer → VoiceLive → (tool call) → APIM → Orch → APIM → VoiceLive → Farmer |
+| **Infrastructure Cost** | Container App (Voice Gateway) + Speech S0 resource | Voice Live API usage (included in Foundry V2) |
+| **Local Auth Exception** | Required (Speech SDK limitation) | Not needed |
 
 ---
 
 ### Voice Authentication Flow
 
-The Voice Gateway implements a two-tier authentication strategy: primary authentication via Speaker Verification (voice biometrics) with fallback to personal information verification.
+Voice Live implements farmer authentication through the `verify_farmer` function calling tool. This replaces the previous two-tier authentication (Speaker Verification biometrics + fallback personal info). Speaker Verification has been removed because Azure is retiring the service.
 
-#### Tier 1: Speaker Verification (Voice Biometric)
+#### Authentication State Machine
 
 ```mermaid
 stateDiagram-v2
-    [*] --> AwaitingAudio: Call connected
-    AwaitingAudio --> CapturingVoice: Audio stream begins
-    CapturingVoice --> Verifying: ≥ 4 seconds of speech captured
+    [*] --> AwaitingName: Voice Live session starts
+    AwaitingName --> NameProvided: Farmer states name
+    NameProvided --> LookingUp: verify_farmer(name) called
     
-    Verifying --> Authenticated: Confidence ≥ 0.65
-    Verifying --> FallbackAuth: Confidence < 0.65 OR no match
-    Verifying --> FallbackAuth: Verification error/timeout
+    LookingUp --> AskFatherName: Candidate profile(s) found
+    LookingUp --> AuthFailed: No matching profile
     
-    Authenticated --> ConversationActive: Load profile + conversation history
+    AskFatherName --> FatherNameProvided: Farmer states father's name
+    FatherNameProvided --> Verifying: verify_farmer(name, fatherName) called
     
-    FallbackAuth --> PersonalInfoVerification: Prompt for name
-    PersonalInfoVerification --> ProfileLookup: Name transcribed
-    ProfileLookup --> ChallengeQuestion: Candidate profile found
-    ProfileLookup --> AuthFailed: No matching profile
+    Verifying --> Authenticated: Unique match confirmed
+    Verifying --> AskCoopId: Multiple matches — need disambiguation
+    Verifying --> AuthFailed: No match on father's name
     
-    ChallengeQuestion --> Authenticated: Correct answer (2 of 3 questions)
-    ChallengeQuestion --> AuthFailed: Incorrect answers (3 failures)
+    AskCoopId --> CoopIdProvided: Farmer states cooperative ID
+    CoopIdProvided --> FinalVerify: verify_farmer(name, fatherName, cooperativeId) called
     
-    AuthFailed --> [*]: End call with apology message
+    FinalVerify --> Authenticated: Match confirmed
+    FinalVerify --> AuthFailed: No match — 3 failures
+    
+    Authenticated --> ConversationActive: Greeting + load conversation history
+    AuthFailed --> [*]: Apology message — seek in-person help
     ConversationActive --> [*]: Conversation ends
 ```
 
-**Speaker Verification Details**:
+#### Verification Questions (Conversational Flow)
 
-| Property | Value |
-|---|---|
-| **API** | Text-Independent Speaker Verification |
-| **Minimum Audio** | 4 seconds of net speech (excluding silence) |
-| **Verification Threshold** | `Accept` result with score ≥ 0.65 (configurable) |
-| **Voiceprint Storage** | Voice profile IDs stored in Cosmos DB `farmer-profiles` container; actual biometric data managed by Azure Speaker Verification service |
-| **Authentication** | Managed identity (`Cognitive Services User` role on `zd-spch-avis-dev-sea`) |
+| Step | Voice Live Asks | Field Checked | Matching Strategy |
+|---|---|---|---|
+| 1 | "Xin cho tôi biết tên đầy đủ của anh?" (What is your full name?) | `name` | Fuzzy string match (Levenshtein ≤ 2, case-insensitive) |
+| 2 | "Tên ba của anh là gì?" (What is your father's name?) | `fatherName` | Fuzzy string match (Levenshtein ≤ 2, case-insensitive) |
+| 3 (if needed) | "Số hợp tác xã của anh là gì?" (What is your cooperative ID?) | `cooperativeId` | Exact match (alphanumeric) |
 
-**Process**:
+> **Design Rationale**: Father's name is culturally appropriate in Vietnamese rural communities — it's commonly known within the village but not publicly available information. Combined with the farmer's own name, it provides reasonable identity verification for a prototype. Cooperative ID serves as a disambiguation factor for common name combinations.
 
-1. **Voice Capture**: As the farmer begins speaking (initial greeting or first utterance), the Voice Gateway captures the audio stream. The first 4+ seconds of speech are buffered for verification while simultaneously being sent to STT for transcription.
-
-2. **Verification Request**: The buffered audio is sent to the Speaker Verification API along with a candidate set of voice profile IDs. For the MVP (10 farmers, single village), all 10 profile IDs are submitted as candidates. The API returns the best match with a confidence score.
-
-   > **Production Scaling Note**: For production with thousands of farmers, the candidate set should be narrowed using the caller's phone number (if available via telephony integration) or by geographic region. The MVP's approach of submitting all 10 profiles is computationally trivial but would not scale. This is documented as a P3 production backlog item.
-
-3. **Threshold Evaluation**: A confidence score of ≥ 0.65 results in authentication. This threshold is intentionally set lower than the default (0.5 is the API's accept threshold) to account for:
-   - Phone audio quality degradation
-   - Background noise in agricultural environments
-   - Potential voice changes (illness, fatigue)
-
-   The threshold is configurable via Key Vault secret `speaker-verification-threshold` to enable tuning during demo preparation.
-
-4. **Profile Binding**: On successful verification, the Voice Gateway loads the farmer's profile from Cosmos DB using the matched `farmerId`, including:
-   - Display name (for personalised greeting)
-   - Region ID (for agent routing context)
-   - Active crop stage (for Climate Agent context)
-   - Last conversation ID (for continuity — see Conversation Continuity below)
-
-#### Tier 2: Fallback — Personal Information Verification
-
-When Speaker Verification fails (low confidence, network error, or unenrolled voice), the Voice Gateway initiates a conversational fallback authentication flow:
-
-```mermaid
-sequenceDiagram
-    participant F as Farmer
-    participant VG as Voice Gateway
-    participant STT as STT Service
-    participant DB as Cosmos DB
-
-    VG->>F: 🔊 "Tôi chưa nhận ra giọng nói. Xin cho tôi biết tên đầy đủ của anh?"
-    Note right of VG: "I didn't recognise your voice. Can you tell me your full name?"
-    
-    F->>VG: "Tôi là Nguyễn Văn Minh"
-    VG->>STT: Transcribe
-    STT-->>VG: "Nguyễn Văn Minh"
-    VG->>DB: Query farmer-profiles WHERE name LIKE "Nguyễn Văn Minh"
-    DB-->>VG: [farmer-001: {name, dob, village, phone}]
-    
-    Note over VG: Challenge Question 1 of 3
-    VG->>F: 🔊 "Cảm ơn anh Minh. Anh sinh năm nào?"
-    Note right of VG: "Thank you, Minh. What year were you born?"
-    F->>VG: "Năm bảy mươi tám" ("1978")
-    VG->>STT: Transcribe
-    STT-->>VG: "1978"
-    VG->>VG: Compare: profile.dob.year == 1978 ✅
-    
-    Note over VG: Challenge Question 2 of 3
-    VG->>F: 🔊 "Anh ở thôn nào?"
-    Note right of VG: "Which village are you in?"
-    F->>VG: "Thôn An Phú"
-    VG->>STT: Transcribe
-    STT-->>VG: "An Phú"
-    VG->>VG: Fuzzy match: profile.village contains "An Phú" ✅
-    
-    Note over VG: 2/3 correct — authenticated
-    VG->>F: 🔊 "Xin chào anh Minh! Tôi có thể giúp gì cho anh hôm nay?"
-    Note right of VG: "Hello Brother Minh! How can I help you today?"
-```
-
-**Verification Questions** (asked in randomised order, 2 of 3 required):
-
-| Question | Field | Matching Strategy |
-|---|---|---|
-| "Anh sinh năm nào?" (What year were you born?) | `dateOfBirth.year` | Exact match on year (extracted via STT + number parsing) |
-| "Anh ở thôn nào?" (Which village are you in?) | `village` | Fuzzy string match (Levenshtein distance ≤ 2, case-insensitive) |
-| "Số điện thoại cuối của anh là gì?" (What are the last 4 digits of your phone?) | `phone` (last 4 digits) | Exact match on last 4 digits |
-
-**Design Decisions for Fallback Auth**:
-
-| Decision | Rationale |
-|---|---|
-| Name-first lookup (not phone number) | Farmers may call from a shared village phone — caller ID is unreliable |
-| 2-of-3 challenge questions | Balances security with usability; farmers may not remember all details precisely |
-| Fuzzy matching on village names | Vietnamese place names have multiple spellings; STT may produce slight variations |
-| No government ID question by voice | Government ID numbers are sensitive PII; voice transmission of full ID numbers is a privacy risk |
-| 3 failure limit → end call | Prevents brute-force enumeration; farmer is directed to seek in-person assistance |
-
-**Farmer Profile Fields Used for Authentication** (stored in `farmer-profiles` container):
+#### Farmer Profile Fields Used for Authentication
 
 ```json
 {
   "farmerId": "farmer-001",
   "name": "Nguyễn Văn Minh",
-  "dateOfBirth": "1978-03-15",
+  "fatherName": "Nguyễn Văn Hùng",
+  "cooperativeId": "HTXAP-001",
   "village": "An Phú, Bến Tre",
   "phone": "0901234567",
-  "voiceProfileId": "spk-profile-uuid-001",
-  "voiceEnrolled": true,
   "regionId": "mekong-delta-village-01",
   "activeCropStage": "flowering",
   "preferredLanguage": "vi-VN"
 }
 ```
 
-> **Privacy Note**: The `voiceProfileId` is a reference to an Azure Speaker Verification voice profile — the actual biometric voiceprint data is stored and managed entirely within the Azure AI Speech service, not in Cosmos DB. The farmer profile only stores the profile ID for lookup. This separation ensures that voiceprint data is managed by a purpose-built biometric service with appropriate data protection controls, not in a general-purpose database.
+> **Speaker Verification Removed**: The previous `voiceProfileId` and `voiceEnrolled` fields have been removed from the farmer profile schema. Azure Speaker Verification is being retired, and the Voice Live API architecture does not require voice biometric data. Authentication is now purely conversational, eliminating the need for voiceprint enrollment, voice profile management, and the subscription key exception on the Speech resource. See decision record: `docs/decisions/2026-04-10-voice-live-replace-speech-service.md`.
 
 ---
 
-### Voiceprint Enrollment (Pre-Demo Setup)
+### Speech Configuration (Voice Live)
 
-For the MVP, voiceprints are pre-enrolled during demo preparation — farmer self-enrollment is out of scope. The data generator includes an enrollment utility.
+Voice Live handles STT and TTS configuration within the session. The following settings are applied:
 
-#### Enrollment Process
+#### STT Configuration
 
-```mermaid
-flowchart LR
-    A["1. Create Voice Profile<br/>(Speaker Verification API)"] -->
-    B["2. Record 3 enrollment<br/>audio samples<br/>(≥ 20 sec speech each)"] -->
-    C["3. Submit enrollments<br/>(API processes voiceprint)"] -->
-    D["4. Store profile ID<br/>in Cosmos DB<br/>(farmer-profiles)"] -->
-    E["5. Verify enrollment<br/>(test verification call)"]
-
-    style A fill:#E8F5E9,stroke:#2E7D32
-    style D fill:#FFF8E1,stroke:#F9A825
-    style E fill:#E3F2FD,stroke:#1565C0
-```
-
-| Step | Detail |
+| Property | Value |
 |---|---|
-| **Create Profile** | `POST /speaker-verification/v2.0/text-independent/profiles` → returns `profileId` |
-| **Enrollment Samples** | 3 audio recordings per farmer, each ≥ 20 seconds of net speech. For the prototype, these can be recordings of the demo operator reading Vietnamese text passages in different voices to simulate 10 farmers |
-| **Processing** | Azure Speaker Verification processes the samples to create a voiceprint. The `enrollmentStatus` must reach `Enrolled` before verification works |
-| **Storage** | The returned `profileId` is stored in the farmer's Cosmos DB profile (`voiceProfileId` field) |
-| **Validation** | A test verification call confirms the voiceprint works with acceptable confidence |
+| **API** | Voice Live real-time STT (built-in) |
+| **Language** | Vietnamese (`vi-VN`) |
+| **Transcription Model** | Whisper-1 (input audio transcription) |
+| **Turn Detection** | Server VAD (Voice Activity Detection) |
+| **Silence Duration** | 1,500 ms (end-of-turn detection) |
+| **Prefix Padding** | 300 ms (pre-speech audio included for context) |
 
-> **Demo Pragmatism**: With a solo developer, enrolling 10 distinct voiceprints may require 10 different voice recordings. Options include: (1) recruit friends/colleagues for voice samples, (2) use text-to-speech with different neural voices to generate enrollment audio (note: this may not work well for real verification), or (3) enroll 2-3 real voices and demonstrate the fallback flow for the rest. The architecture supports all approaches. For live demo, the presenter's voice should be enrolled as one of the farmers for a smooth voice auth demonstration.
+**Vietnamese-Specific Considerations**:
 
-#### Enrollment Data in Seed Pipeline
+| Consideration | Detail | Mitigation |
+|---|---|---|
+| **Tonal accuracy** | Vietnamese has 6 tones; misrecognition changes meaning | Voice Live's built-in models handle Vietnamese tones; GPT-4.1 corrects STT errors via conversational context |
+| **Agricultural vocabulary** | Rice farming terms may not be in standard model | GPT-4.1's Vietnamese understanding compensates; custom speech model is a production backlog item |
+| **Background noise** | Farmers call from fields with ambient noise | Voice Live's built-in noise suppression handles agricultural environments |
+| **Phone audio quality** | PSTN/mobile calls have lower quality | Voice Live supports pcm16 audio format (telephone-grade compatible) |
 
-The data generator's enrollment utility (`/src/data-generator/enroll_voiceprints.py`) is a separate CLI command:
+#### TTS Configuration
 
-```bash
-# Enroll voiceprints from pre-recorded audio samples
-python -m data_generator enroll-voices \
-  --audio-dir ./demo-audio/ \
-  --farmer-mapping ./seed-data/farmer-voice-mapping.json
-```
+| Property | Value |
+|---|---|
+| **API** | Voice Live real-time TTS (built-in) |
+| **Language** | Vietnamese (`vi-VN`) |
+| **Voice** | `vi-VN-HoaiMyNeural` (female) — primary |
+| **Output Format** | pcm16 (direct audio streaming) |
+| **Speaking Style** | Friendly, conversational (controlled via session instructions) |
 
-The `farmer-voice-mapping.json` maps farmer IDs to audio files:
+**Voice Response Guidelines** (enforced in Voice Live session instructions and orchestrator system prompt):
 
-```json
-{
-  "farmer-001": ["farmer-001-sample-1.wav", "farmer-001-sample-2.wav", "farmer-001-sample-3.wav"],
-  "farmer-002": ["farmer-002-sample-1.wav", "farmer-002-sample-2.wav", "farmer-002-sample-3.wav"]
-}
-```
+| Guideline | Rationale |
+|---|---|
+| Keep responses under 30 seconds of speech (~100 Vietnamese words) | Farmers are on phone calls — long responses lose attention |
+| Use simple, colloquial Vietnamese appropriate for rural communities | Avoid formal/bureaucratic language; use kinship terms (anh, chị) |
+| End with an actionable question to continue the conversation | Keeps the dialogue flowing: "Anh có muốn biết thêm không?" ("Would you like to know more?") |
+| Spell out numbers and units in speech-friendly form | "năm đến bảy xen-ti-mét" not "5-7cm" |
 
 ---
 
 ### Latency Budget Analysis
 
-Real-time voice conversation has strict perceived-latency requirements. Research indicates that conversational response delays beyond **2-3 seconds** feel unnatural, and delays beyond **5 seconds** feel broken. The AVIS pipeline has multiple sequential steps, each contributing to total latency.
+Real-time voice conversation has strict perceived-latency requirements. Research indicates that conversational response delays beyond **2-3 seconds** feel unnatural, and delays beyond **5 seconds** feel broken. Voice Live reduces the latency budget compared to the previous Voice Gateway architecture by eliminating intermediate hops.
 
 #### Latency Budget Breakdown
 
@@ -2149,69 +2014,69 @@ gantt
     dateFormat X
     axisFormat %L ms
 
-    section STT
+    section Voice Live STT
     Audio buffer + silence detection    :stt1, 0, 1500
-    STT transcription                   :stt2, after stt1, 300
+    STT transcription                   :stt2, after stt1, 200
 
-    section Network
-    VG → APIM → Orchestrator            :net1, after stt2, 100
+    section Function Call
+    send_to_orchestrator tool call      :fc1, after stt2, 100
 
     section Agent Reasoning
+    APIM → Orchestrator routing         :net1, after fc1, 100
     Intent classification (LLM)         :llm1, after net1, 500
     Agent routing + specialist call     :agent1, after llm1, 200
     RAG retrieval (AI Search)           :rag1, after agent1, 300
     LLM response generation             :llm2, after rag1, 1200
 
-    section TTS
-    Orchestrator → VG                   :net2, after llm2, 100
-    TTS synthesis (streaming start)     :tts1, after net2, 400
+    section Voice Live TTS
+    Response → Voice Live               :net2, after llm2, 100
+    TTS synthesis (streaming start)     :tts1, after net2, 300
 
     section Total
-    Target budget                       :milestone, 4600, 0
+    Target budget                       :milestone, 4500, 0
 ```
 
 #### Detailed Latency Estimates
 
 | Phase | Component | Estimated Latency (p50) | Estimated Latency (p95) | Notes |
 |---|---|---|---|---|
-| **1. Silence Detection** | Voice Gateway | 800 ms | 1,500 ms | `end_silence_timeout` set to 1.5s; farmer pauses vary |
-| **2. STT Transcription** | Azure AI Speech | 150 ms | 300 ms | Streaming recognition — final result emitted shortly after silence |
-| **3. Network (VG→APIM→Orch)** | Container Apps internal | 30 ms | 100 ms | Internal ingress, same Container Apps Environment |
-| **4. Intent Classification** | Azure OpenAI GPT-4o | 300 ms | 500 ms | Short prompt, classification only — ~100 input tokens |
-| **5. Agent Routing** | Orchestrator → Specialist | 50 ms | 200 ms | Internal HTTP call within Container Apps Environment |
-| **6. RAG Retrieval** | Azure AI Search | 100 ms | 300 ms | Semantic search on a small index (< 100 documents) |
-| **7. LLM Response Generation** | Azure OpenAI GPT-4o | 800 ms | 1,200 ms | Conversational response — ~200-400 output tokens; this is the **dominant latency component** |
-| **8. Network (Orch→VG)** | Container Apps internal | 30 ms | 100 ms | Response payload via APIM |
-| **9. TTS Synthesis Start** | Azure AI Speech | 200 ms | 400 ms | Streaming TTS — first audio byte; farmer hears speech **before** full synthesis completes |
-| | **Total (p50)** | | **~2,460 ms** | |
-| | **Total (p95)** | | **~4,600 ms** | Within 5-second target |
+| **1. Silence Detection** | Voice Live VAD | 800 ms | 1,500 ms | `silence_duration_ms: 1500`; farmer pauses vary |
+| **2. STT Transcription** | Voice Live built-in | 100 ms | 200 ms | Streaming recognition — faster than separate SDK hop |
+| **3. Function Call** | Voice Live → tool | 30 ms | 100 ms | `send_to_orchestrator` HTTP call initiation |
+| **4. APIM → Orchestrator** | Container Apps internal | 30 ms | 100 ms | Internal ingress, same Container Apps Environment |
+| **5. Intent Classification** | GPT-4.1 | 300 ms | 500 ms | Short prompt, classification only — ~100 input tokens |
+| **6. Agent Routing** | Orchestrator → Specialist | 50 ms | 200 ms | Internal HTTP call within Container Apps Environment |
+| **7. RAG Retrieval** | Azure AI Search | 100 ms | 300 ms | Semantic search on a small index (< 100 documents) |
+| **8. LLM Response Generation** | GPT-4.1 | 800 ms | 1,200 ms | Conversational response — ~200-400 output tokens; **dominant latency component** |
+| **9. Response → Voice Live** | HTTP response | 30 ms | 100 ms | Tool function return value |
+| **10. TTS Synthesis Start** | Voice Live built-in | 150 ms | 300 ms | Streaming TTS — first audio byte; farmer hears speech **before** full synthesis completes |
+| | **Total (p50)** | | **~2,390 ms** | |
+| | **Total (p95)** | | **~4,500 ms** | Within 5-second target |
 
-#### Latency Optimisation Strategies (Implemented for MVP)
+> **Latency Improvement**: Voice Live reduces total p95 latency by ~100ms compared to the previous Voice Gateway architecture by eliminating the VG↔Speech SDK network hops and the Voice Gateway processing overhead. The dominant latency component remains LLM response generation.
+
+#### Latency Optimisation Strategies
 
 | Strategy | Description | Impact |
 |---|---|---|
-| **Streaming STT** | Use continuous recognition with interim results; begin processing on final result immediately | Eliminates batch-processing delay; STT effectively runs in parallel with farmer speaking |
-| **Streaming TTS** | Use `SpeakSsmlAsync` with audio streaming — farmer hears the first sentence while later sentences are still being synthesised | Perceived latency reduced by 500-800ms; farmer hears response before full synthesis |
+| **Streaming TTS** | Voice Live streams audio as it's generated — farmer hears first sentence while later content is still being synthesised | Perceived latency reduced by 500-800ms |
 | **Short system prompts** | Agent system prompts are concise (~200 tokens) to minimise prompt processing time | ~100ms reduction in LLM call latency |
-| **Pre-warmed connections** | Voice Gateway maintains persistent connections to Speech service (WebSocket) and APIM (HTTP keep-alive) | Eliminates connection setup latency (TLS handshake: ~100-200ms per cold connection) |
 | **Conversation context window** | Only last 3 turns sent in `conversationContext`, not full history | Reduces LLM input token count; prevents latency growth over long conversations |
-| **Container Apps min replicas = 1** | Voice Gateway runs with `minReplicas: 1` (exception to scale-to-zero) during demo windows | Eliminates cold start latency (~5-10 seconds for Container Apps cold start) |
+| **Container Apps min replicas = 1** | Orchestrator and specialist agents run with `minReplicas: 1` during demo windows | Eliminates cold start latency (~5-10 seconds for Container Apps cold start) |
+| **Pre-warmed APIM connections** | APIM maintains HTTP keep-alive connections to Container Apps | Eliminates TLS handshake latency (~100-200ms per cold connection) |
 
-> **⚠️ Cold Start Warning**: If all Container Apps are configured with `minReplicas: 0`, the first voice call after idle will incur a 5-10 second cold start for the Voice Gateway, plus additional cold starts for the Orchestrator and specialist agents as they are invoked. For live demo reliability, set `minReplicas: 1` on at least the Voice Gateway and Orchestrator **before the demo session**, then scale back to 0 afterward to save costs. This is controlled via a Bicep parameter `demoMode: true` that sets min replicas to 1 on critical-path Container Apps.
+> **⚠️ Cold Start Warning**: If Container Apps are configured with `minReplicas: 0`, the first voice call after idle will incur cold starts for the Orchestrator and specialist agents. For live demo reliability, set `minReplicas: 1` on at least the Orchestrator **before the demo session**, then scale back to 0 afterward to save costs. This is controlled via a Bicep parameter `demoMode: true`.
 
 #### Latency Monitoring
 
-Custom metrics emitted by the Voice Gateway and tracked in Application Insights:
+Custom metrics tracked in Application Insights:
 
 | Metric Name | Type | Description |
 |---|---|---|
-| `voice.stt.duration_ms` | Histogram | Time from audio buffer start to final transcription |
-| `voice.auth.duration_ms` | Histogram | Time for speaker verification (or fallback auth) |
 | `voice.agent.roundtrip_ms` | Histogram | Time from orchestrator request to response received |
-| `voice.tts.first_byte_ms` | Histogram | Time from TTS request to first audio byte |
-| `voice.total.turn_duration_ms` | Histogram | Total time from farmer silence-end to first TTS audio byte |
-| `voice.stt.confidence` | Gauge | STT transcription confidence score |
-| `voice.auth.method` | Counter | Tag: `voiceprint` or `fallback` — tracks auth method distribution |
+| `voice.total.turn_duration_ms` | Histogram | Total time from farmer silence-end to first TTS audio byte (measured by demo client) |
+| `voice.auth.duration_ms` | Histogram | Time for personal-info verification (all steps) |
+| `voice.auth.steps` | Counter | Number of verification steps needed (1=name only, 2=+fatherName, 3=+cooperativeId) |
 
 These metrics power the real-time voice pipeline visualisation on the Operations Dashboard and are used for the AMA rubric demonstration of observability.
 
@@ -2219,36 +2084,36 @@ These metrics power the real-time voice pipeline visualisation on the Operations
 
 ### Conversation Continuity
 
-Farmers may call back hours or days later and expect to continue their previous conversation. The Voice Gateway and Orchestrator collaborate to provide seamless continuity.
+Farmers may call back hours or days later and expect to continue their previous conversation. The Voice Live session and Orchestrator collaborate to provide seamless continuity.
 
 #### Continuity Flow
 
 ```mermaid
 sequenceDiagram
     participant F as Farmer (Call-back)
-    participant VG as Voice Gateway
-    participant SV as Speaker Verification
+    participant VL as Voice Live API
     participant DB as Cosmos DB
     participant ORCH as Orchestrator
 
-    F->>VG: New call — audio stream begins
-    VG->>SV: Speaker Verification
-    SV-->>VG: Verified: farmerId = "farmer-001"
+    F->>VL: New session — audio stream begins
+    VL->>VL: Authenticate farmer via verify_farmer tool
+    Note over VL,DB: Personal-info verification (see auth flow above)
+    VL->>DB: verify_farmer → farmerId = "farmer-001"
     
-    VG->>DB: Query conversations<br/>WHERE farmerId = "farmer-001"<br/>ORDER BY lastUpdated DESC<br/>LIMIT 1
-    DB-->>VG: conversationId: "conv-xyz"<br/>lastTopic: "climate_risk"<br/>lastUpdated: 2 hours ago<br/>activeIntents: ["climate_risk"]
+    VL->>DB: Query conversations WHERE farmerId = "farmer-001"
+    DB-->>VL: conversationId: "conv-xyz", lastTopic: "climate_risk", 2 hours ago
     
     alt Recent conversation (< 24 hours)
-        VG->>F: 🔊 "Chào anh Minh! Lần trước mình nói về<br/>nguy cơ nắng nóng. Anh muốn tiếp tục không?"
-        Note right of VG: "Hello Minh! Last time we talked about<br/>heat stress risk. Would you like to continue?"
-        F->>VG: "Có, cho tôi biết thêm" ("Yes, tell me more")
-        VG->>ORCH: POST /api/v1/conversation<br/>{farmerId, text, conversationId: "conv-xyz"}
+        VL->>F: 🔊 "Chào anh Minh! Lần trước mình nói về<br/>nguy cơ nắng nóng. Anh muốn tiếp tục không?"
+        Note right of VL: "Hello Minh! Last time we talked about<br/>heat stress risk. Would you like to continue?"
+        F->>VL: "Có, cho tôi biết thêm" ("Yes, tell me more")
+        VL->>ORCH: send_to_orchestrator(farmerId, text, conversationId: "conv-xyz")
         ORCH->>DB: Load full conversation history for conv-xyz
         ORCH->>ORCH: Resume with prior context
     else Old conversation (> 24 hours) or farmer says "new topic"
-        VG->>F: 🔊 "Chào anh Minh! Tôi có thể giúp gì cho anh hôm nay?"
-        Note right of VG: "Hello Minh! How can I help you today?"
-        VG->>ORCH: POST /api/v1/conversation<br/>{farmerId, text, conversationId: null}
+        VL->>F: 🔊 "Chào anh Minh! Tôi có thể giúp gì cho anh hôm nay?"
+        Note right of VL: "Hello Minh! How can I help you today?"
+        VL->>ORCH: send_to_orchestrator(farmerId, text, conversationId: null)
         Note over ORCH: Creates new conversation
     end
 ```
@@ -2265,7 +2130,7 @@ Conversations are stored in the `conversations` container (partition key: `/farm
   "lastUpdated": "2025-12-01T08:15:00Z",
   "status": "active",
   "language": "vi-VN",
-  "authMethod": "voiceprint",
+  "authMethod": "personal-info",
   "activeIntents": ["climate_risk"],
   "lastAgentRouting": {
     "agents": ["climate-risk-agent"],
@@ -2277,8 +2142,7 @@ Conversations are stored in the `conversations` container (partition key: `/farm
       "turnNumber": 1,
       "role": "farmer",
       "content": "Tuần này thời tiết có ảnh hưởng gì đến lúa không?",
-      "timestamp": "2025-12-01T08:00:05Z",
-      "sttConfidence": 0.87
+      "timestamp": "2025-12-01T08:00:05Z"
     },
     {
       "turnNumber": 1,
@@ -2299,8 +2163,7 @@ Conversations are stored in the `conversations` container (partition key: `/farm
 |---|---|---|
 | **Partition key** | `farmerId` | All of a farmer's conversations are co-located for efficient querying; a farmer will have few conversations (< 100) even over months |
 | **TTL** | 30 days (2,592,000 seconds) | Conversations expire after 30 days to manage storage growth; Cosmos DB serverless charges per RU + storage |
-| **Conversation summary** | LLM-generated after each turn | Enables the continuity greeting without loading full message history; generated by the orchestrator using GPT-4o as a "summarise this conversation in one sentence" call |
-| **`sttConfidence`** stored per message | Per farmer turn | Enables quality tracking — ops dashboard can flag conversations with low-confidence transcriptions for review |
+| **Conversation summary** | LLM-generated after each turn | Enables the continuity greeting without loading full message history; generated by the orchestrator using GPT-4.1 |
 | **`agentSource`** per assistant message | Per agent response | Enables the orchestration flow visualisation on the ops dashboard — trace which agent produced each response |
 | **`ragSources`** per assistant message | Per response with RAG retrieval | Explainability — the farmer or ops team can see what knowledge sources grounded each recommendation |
 
@@ -2310,11 +2173,9 @@ Conversations are stored in the `conversations` container (partition key: `/farm
 |---|---|
 | Call-back within 1 hour | Auto-resume: "Last time we talked about X. Shall we continue?" |
 | Call-back within 24 hours | Offer resume: "Welcome back! We discussed X earlier. Continue, or new topic?" |
-| Call-back after 24 hours | New conversation: "Hello! How can I help you today?" (old conversation remains queryable if farmer asks) |
+| Call-back after 24 hours | New conversation: "Hello! How can I help you today?" (old conversation remains queryable) |
 | Multiple active conversations | Resume the most recent; farmer can say "I want to talk about the market" to switch context |
 | Farmer says "start over" or "new topic" | Create new conversation regardless of recency |
-
-These heuristics are implemented in the Voice Gateway's session manager and configurable via Key Vault secrets (`continuity-auto-resume-hours`, `continuity-offer-resume-hours`).
 
 ---
 
@@ -2324,37 +2185,32 @@ For live demo reliability, the following specific configurations are applied:
 
 | Configuration | Demo Value | Normal Value | Rationale |
 |---|---|---|---|
-| Voice Gateway `minReplicas` | 1 | 0 | Eliminate cold start for first call |
 | Orchestrator `minReplicas` | 1 | 0 | Eliminate cold start for first orchestration |
 | Climate Agent `minReplicas` | 1 | 0 | Eliminate cold start for most common demo flow |
 | Market Agent `minReplicas` | 1 | 0 | Eliminate cold start for matching demo flow |
-| STT silence timeout (end) | 1.5 seconds | 1.5 seconds | Unchanged — natural pause detection |
-| Speaker Verification threshold | 0.60 | 0.65 | Slightly relaxed for demo environment noise |
+| Voice Live silence duration | 1,500 ms | 1,500 ms | Unchanged — natural pause detection |
 | Consent simulation delay | 2 seconds | 3 seconds | Faster demo pace |
 | LLM `max_tokens` for responses | 200 | 300 | Shorter responses for demo pacing |
-| TTS speaking rate | `-15%` | `-10%` | Slower for audience comprehension |
 
-These values are controlled via the Bicep parameter `demoMode: bool` which propagates to Container App environment variables and Key Vault secrets.
+These values are controlled via the Bicep parameter `demoMode: bool` which propagates to Container App environment variables.
 
 ---
 
 ### MVP Voice Pipeline vs. Telephony Integration
 
-The MVP Voice Gateway accepts WebSocket audio connections — it does **not** integrate with a real telephony system (PSTN, SIP trunk, or Azure Communication Services). For the demo, voice interaction is initiated from:
+The MVP uses Voice Live API with WebSocket audio from a demo client — it does **not** integrate with a real telephony system (PSTN, SIP trunk, or Azure Communication Services). For the demo, voice interaction is initiated from:
 
-1. **Web-based audio client**: A simple browser page (hosted on the Dashboard Container App or a static web page) that captures microphone audio via the Web Audio API and streams it to the Voice Gateway via WebSocket. This is the **primary demo method**.
-2. **Desktop client**: A Python CLI tool in the monorepo (`/src/tools/voice-client.py`) that captures microphone audio and streams to the Voice Gateway. Useful for development testing.
+1. **Python demo client**: A CLI tool (`/src/tools/voice-client.py`) that captures microphone audio and streams to Voice Live API via WebSocket. Manages the function calling tools locally. This is the **primary demo method**.
+2. **Web-based audio client**: A browser page (hosted on Dashboard or static page) using Web Audio API → Voice Live WebSocket. Useful for live presentations.
 
 | Component | MVP | Production |
 |---|---|---|
-| **Audio Input** | WebSocket from browser/CLI | Azure Communication Services + SIP trunk (PSTN integration) |
+| **Audio Input** | WebSocket from demo client | Azure Communication Services + SIP trunk (PSTN integration) |
 | **Phone Number** | None | Local Vietnamese phone number via ACS |
-| **Call Routing** | Direct WebSocket connection | ACS call routing → Voice Gateway webhook |
-| **Concurrent Calls** | 1 (demo) | Auto-scaled Voice Gateway replicas with ACS media streaming |
+| **Call Routing** | Direct WebSocket connection | ACS call routing → Voice Live session webhook |
+| **Concurrent Calls** | 1 (demo) | Multiple concurrent Voice Live sessions |
 | **Recording** | Optional local recording for debug | ACS call recording with consent for quality assurance |
 | **Fallback** | N/A | IVR menu before voice AI handoff |
-
-> **Production Backlog Item (P3)**: Integrate Azure Communication Services for PSTN telephony. ACS provides SIP trunking, call routing, and media streaming APIs that connect directly to the Voice Gateway pattern already implemented. The WebSocket audio streaming protocol is the same — only the connection initiation changes from browser-initiated to ACS-webhook-initiated.
 
 ---
 
@@ -2363,12 +2219,11 @@ The MVP Voice Gateway accepts WebSocket audio connections — it does **not** in
 | Security Control | Implementation |
 |---|---|
 | **Transport encryption** | All WebSocket connections use `wss://` (TLS 1.2+); all REST APIs use HTTPS |
-| **Audio data handling** | Audio streams are processed in-memory and not persisted to disk or storage; transcribed text is stored in Cosmos DB conversation records (subject to TTL) |
-| **Voiceprint data** | Biometric voiceprints managed exclusively by Azure Speaker Verification service; only profile IDs stored in Cosmos DB |
-| **Authentication state** | Per-session in Voice Gateway memory; not persisted between calls (re-authentication required on each call) |
-| **PII in logs** | Farmer names, phone numbers, and transcribed speech are **never** logged to Application Insights or Log Analytics; only anonymised metrics (confidence scores, latency, intent categories) are emitted |
-| **Speech subscription key** | Stored in Key Vault (`speech-subscription-key`); loaded once at Voice Gateway startup; never included in log output or error messages |
-| **Rate limiting** | APIM enforces rate limits on the orchestrator endpoint; Voice Gateway limits to 1 concurrent session per `farmerId` to prevent replay attacks |
+| **Audio data handling** | Audio streams are processed by Voice Live (managed service) and not persisted; transcribed text is stored in Cosmos DB conversation records (subject to TTL) |
+| **Authentication state** | Per-session in Voice Live session; not persisted between calls (re-authentication required on each call) |
+| **PII in logs** | Farmer names, phone numbers, and transcribed speech are **never** logged to Application Insights or Log Analytics; only anonymised metrics (latency, intent categories) are emitted |
+| **No subscription keys** | Voice Live uses the Foundry V2 resource's managed identity auth — no subscription keys stored in Key Vault or loaded by application code |
+| **Rate limiting** | APIM enforces rate limits on the orchestrator endpoint; demo client limits to 1 concurrent session per `farmerId` |
 
 ---
 
@@ -2376,15 +2231,14 @@ The MVP Voice Gateway accepts WebSocket audio connections — it does **not** in
 
 | Area | MVP Approach | Production Upgrade |
 |---|---|---|
-| **Telephony** | WebSocket from browser/CLI | Azure Communication Services with Vietnamese PSTN number |
-| **Custom Speech** | Standard `vi-VN` model | Custom Speech model trained on agricultural vocabulary and phone-quality audio |
-| **Custom Voice** | Standard neural voice (`vi-VN-HoaiMyNeural`) | Custom Neural Voice trained on a trusted local speaker for cultural familiarity |
-| **Concurrent calls** | Single session | Auto-scaled Voice Gateway with session affinity; ACS media streaming |
-| **Voiceprint enrollment** | Pre-enrolled by developer | Self-service enrollment flow via voice call (guided 3-sample collection) |
-| **Noise handling** | SDK noise suppression | Custom acoustic model adapted to field/outdoor environments |
-| **Language expansion** | Vietnamese only | Language detection in first utterance → dynamic STT/TTS language switching |
-| **Call recording** | None | ACS call recording with explicit farmer consent for quality improvement |
-| **Fallback auth scaling** | All 10 profiles checked for name match | Phone number → region → name narrowing for large farmer populations |
+| **Telephony** | WebSocket from demo client | Azure Communication Services with Vietnamese PSTN number |
+| **Custom Speech** | Standard Vietnamese model (Voice Live built-in) | Custom Speech model trained on agricultural vocabulary |
+| **Custom Voice** | Standard neural voice (`vi-VN-HoaiMyNeural`) | Custom Neural Voice trained on a trusted local speaker |
+| **Concurrent calls** | Single session | Multiple concurrent Voice Live sessions via ACS integration |
+| **Noise handling** | Voice Live built-in noise suppression | Custom acoustic model adapted to field/outdoor environments |
+| **Language expansion** | Vietnamese only | Language detection → dynamic Voice Live session language switching |
+| **Call recording** | None | ACS call recording with explicit farmer consent |
+| **Auth scaling** | All 10 profiles checked for name match | Phone number → region → name narrowing for large farmer populations |
 | **Offline fallback** | None | USSD/IVR fallback for areas with no data connectivity |
 
 ## Data Architecture
@@ -2529,11 +2383,10 @@ All data models follow open standards where applicable. The data generator produ
   "phone": "0901234567",
   "preferredLanguage": "vi-VN",
 
-  "voiceAuth": {
-    "voiceProfileId": "spk-profile-uuid-001",
-    "voiceEnrolled": true,
-    "enrolledAt": "2025-11-15T10:00:00Z",
-    "enrollmentSampleCount": 3
+  "personalVerification": {
+    "fatherName": "Nguyễn Văn Bình",
+    "cooperativeId": "COOP-BT-042",
+    "verificationMethod": "personal-info"
   },
 
   "farm": {
@@ -2574,7 +2427,7 @@ All data models follow open standards where applicable. The data generator produ
 |---|---|---|
 | `farm.location` | GeoJSON Point | Longitude first per RFC 7946. Mekong Delta coordinates for realistic Vietnamese context. |
 | `activeCrop.variety.agrovocUri` | AGROVOC URI | Links to the FAO controlled vocabulary for interoperability. The `c_4510` code represents Oryza sativa (rice). Specific variety URIs may not exist in AGROVOC — in that case, the closest parent term is used. |
-| `voiceAuth.voiceProfileId` | Azure Speaker Verification | Reference only — actual biometric data is managed by the Speech service (see Voice Interaction Pipeline section). |
+| `personalVerification.fatherName` | Farmer verification | Used by Voice Live `verify_farmer` tool for progressive authentication (see Voice Interaction Pipeline section). |
 | `activeCrop.stage` | Enumerated set | One of: `seedling`, `tillering`, `stem-elongation`, `booting`, `heading`, `flowering`, `grain-filling`, `maturation`, `harvested`. Based on IRRI rice growth stages. |
 
 **Index Policy**: Default indexing with composite index on `(/regionId ASC, /activeCrop.stage ASC)` for the Climate Agent's region + crop stage queries.
@@ -2669,7 +2522,7 @@ Schema as defined in the Voice Interaction Pipeline section. Key structural deta
   "lastUpdated": "2025-12-01T08:15:00Z",
   "status": "active",
   "language": "vi-VN",
-  "authMethod": "voiceprint",
+  "authMethod": "personal-info",
   "activeIntents": ["climate_risk"],
   "lastAgentRouting": {
     "agents": ["climate-risk-agent"],
@@ -3147,7 +3000,7 @@ graph LR
     subgraph Ingestion["Knowledge Base Ingestion (Data Generator)"]
         DOCS["Source Documents<br/>(PDF, Markdown)"]
         CHUNK["Chunking Engine<br/>(semantic splitting,<br/>~500 tokens per chunk)"]
-        EMBED["Azure OpenAI<br/>text-embedding-3-small<br/>1536 dimensions"]
+        EMBED["Azure AI Foundry V2<br/>text-embedding-3-large<br/>3072 dimensions"]
     end
 
     subgraph Storage["Storage"]
@@ -3160,7 +3013,7 @@ graph LR
 
     subgraph Query["Query Time (Agent)"]
         AGENT["Agent (Climate/Orchestrator)"]
-        QUERY_EMBED["Embed query →<br/>text-embedding-3-small"]
+        QUERY_EMBED["Embed query →<br/>text-embedding-3-large"]
         HYBRID["Hybrid search<br/>(vector + keyword)"]
         RERANK["Semantic ranker<br/>(optional, Basic SKU)"]
     end
@@ -3228,7 +3081,7 @@ The knowledge base is curated from publicly available FAO and IRRI publications 
 |---|---|
 | **Algorithm** | HNSW (Hierarchical Navigable Small World) |
 | **Metric** | Cosine |
-| **Embedding Model** | `text-embedding-3-small` (Azure OpenAI) |
+| **Embedding Model** | `text-embedding-3-large` (Azure AI Foundry V2) |
 | **Dimensions** | 1536 |
 | **efConstruction** | 400 (default) |
 | **efSearch** | 500 (default) |
@@ -3258,7 +3111,7 @@ results = search_client.search(
     search_text="heat stress rice flowering remediation",
     vector_queries=[
         VectorizedQuery(
-            vector=query_embedding,  # from text-embedding-3-small
+            vector=query_embedding,  # from text-embedding-3-large
             k_nearest_neighbors=5,
             fields="contentVector"
         )
@@ -3295,14 +3148,13 @@ python -m data_generator load-cosmos \
 python -m data_generator index-knowledge \
   --docs-dir ./knowledge-base/ \
   --search-endpoint https://zd-srch-avis-dev-sea.search.windows.net \
-  --openai-endpoint https://zd-oai-avis-dev-aue.openai.azure.com/ \
+  --openai-endpoint https://zd-ais-avis-dev-sea.openai.azure.com/ \
   --index-name rice-knowledge
 
-# Enroll voiceprints (separate step — requires audio files)
-python -m data_generator enroll-voices \
-  --audio-dir ./demo-audio/ \
-  --farmer-mapping ./seed-data/farmer-voice-mapping.json \
-  --speech-endpoint https://southeastasia.api.cognitive.microsoft.com/
+# Note: Voiceprint enrollment has been removed.
+# Farmer authentication now uses personal-info verification
+# (name, father's name, cooperative ID) via Voice Live API.
+# No separate enrollment step is needed.
 ```
 
 #### Data Generation Pipeline
@@ -3331,7 +3183,7 @@ flowchart TD
     subgraph Index["3. Index Knowledge Base"]
         K1["Read source documents<br/>(Markdown files in /knowledge-base/)"]
         K2["Semantic chunking<br/>(RecursiveCharacterTextSplitter,<br/>chunk_size=500 tokens, overlap=50)"]
-        K3["Generate embeddings<br/>(text-embedding-3-small)"]
+        K3["Generate embeddings<br/>(text-embedding-3-large)"]
         K4["Upload to AI Search index<br/>(rice-knowledge)"]
     end
 
@@ -3383,9 +3235,8 @@ Required RBAC roles for the data generator identity:
 |---|---|---|
 | Cosmos DB (`zd-cosmos-avis-dev-sea`) | `Cosmos DB Built-in Data Contributor` | Write seed data to all containers |
 | AI Search (`zd-srch-avis-dev-sea`) | `Search Index Data Contributor` | Create index and upload documents |
-| Azure OpenAI (`zd-oai-avis-dev-aue`) | `Cognitive Services OpenAI User` | Generate embeddings for knowledge base chunks |
+| Azure AI Foundry V2 (`zd-ais-avis-dev-sea`) | `Cognitive Services User` | Generate embeddings for knowledge base chunks |
 | Storage (`zdstseeddevsea`) | `Storage Blob Data Contributor` | Upload source documents and seed files |
-| AI Speech (`zd-spch-avis-dev-sea`) | `Cognitive Services User` | Enroll voiceprints |
 
 ---
 
@@ -3395,8 +3246,8 @@ The following table maps each agent to its Cosmos DB read/write patterns, clarif
 
 | Agent | Container | Operation | Access Pattern | RBAC Role |
 |---|---|---|---|---|
-| **Voice Gateway** | `farmer-profiles` | Read | Point read by `farmerId` (auth + profile) | `Cosmos DB Built-in Data Reader` |
-| **Voice Gateway** | `conversations` | Read | Latest conversation by `farmerId` (continuity) | `Cosmos DB Built-in Data Reader` |
+| **Voice Live** (via `verify_farmer` tool) | `farmer-profiles` | Read | Point read by `farmerId` (auth + profile) | Via Orchestrator's `Cosmos DB Built-in Data Reader` |
+| **Voice Live** (via `send_to_orchestrator` tool) | `conversations` | Read | Latest conversation by `farmerId` (continuity) | Via Orchestrator's `Cosmos DB Built-in Data Reader` |
 | **Orchestrator** | `agent-registry` | Read | Full scan (agent discovery) | `Cosmos DB Built-in Data Reader` |
 | **Orchestrator** | `conversations` | Read + Write | Load history, save turns, update summary | `Cosmos DB Built-in Data Contributor` |
 | **Orchestrator** | `agent-registry` | Write | Update `lastHealthCheck` timestamps | `Cosmos DB Built-in Data Contributor` |
@@ -3471,7 +3322,7 @@ The storage account serves as the durable backing store for the data generator's
 
 ## Authentication and Authorization
 
-This section defines the three distinct authentication flows for AVIS Asia — farmer voice biometric authentication, buyer-facing Azure AD B2C authentication, and operations team Microsoft Entra ID authentication — along with the comprehensive service-to-service managed identity strategy and RBAC role assignments that secure all inter-service communication. No connection strings, access keys, shared secrets, or SQL authentication credentials exist anywhere in this architecture.
+This section defines the three distinct authentication flows for AVIS Asia — farmer voice-based personal-info authentication (via Voice Live API), buyer-facing Azure AD B2C authentication, and operations team Microsoft Entra ID authentication — along with the comprehensive service-to-service managed identity strategy and RBAC role assignments that secure all inter-service communication. No connection strings, access keys, shared secrets, or SQL authentication credentials exist anywhere in this architecture.
 
 ---
 
@@ -3481,14 +3332,14 @@ This section defines the three distinct authentication flows for AVIS Asia — f
 graph TB
     subgraph ExternalIdentities["External Identity Flows"]
         direction TB
-        FARMER["🧑‍🌾 Farmer<br/>(Voice Biometric)"]
+        FARMER["🧑‍🌾 Farmer<br/>(Voice — Personal Info Verification)"]
         BUYER["🏪 Buyer<br/>(Azure AD B2C)"]
         OPS["👩‍💻 Ops Team<br/>(Microsoft Entra ID)"]
     end
 
     subgraph AuthProviders["Identity Providers"]
-        SV["Azure Speaker Verification<br/>zd-spch-avis-dev-sea<br/>(Tier 1: Voiceprint)"]
-        COSMOS_AUTH["Cosmos DB<br/>farmer-profiles<br/>(Tier 2: Personal Info Fallback)"]
+        VOICELIVE["Voice Live API<br/>(verify_farmer tool)"]
+        COSMOS_AUTH["Cosmos DB<br/>farmer-profiles<br/>(Personal Info Store)"]
         B2C["Azure AD B2C<br/>zd-b2c-avis-dev<br/>(Social + Email/Password)"]
         ENTRA["Microsoft Entra ID<br/>(Corporate SSO)"]
     end
@@ -3498,7 +3349,6 @@ graph TB
     end
 
     subgraph Compute["Container Apps (zd-cae-avis-dev-sea)"]
-        VG["Voice Gateway<br/>zd-ca-voicegw-dev-sea"]
         ORCH["Orchestrator<br/>zd-ca-orchestrator-dev-sea"]
         CLIMATE["Climate Agent<br/>zd-ca-climate-dev-sea"]
         MARKET["Market Agent<br/>zd-ca-market-dev-sea"]
@@ -3509,15 +3359,14 @@ graph TB
         COSMOSDB["Cosmos DB<br/>zd-cosmos-avis-dev-sea"]
         KV["Key Vault<br/>zd-kv-avis-dev-sea"]
         SEARCH["AI Search<br/>zd-srch-avis-dev-sea"]
-        OAI["Azure OpenAI<br/>zd-oai-avis-dev-aue"]
-        SPEECH["AI Speech<br/>zd-spch-avis-dev-sea"]
+        FOUNDRY["AI Foundry V2<br/>zd-ais-avis-dev-sea"]
         ACR["Container Registry<br/>zdcravisdevsea"]
     end
 
-    FARMER -->|"Voice stream"| VG
-    VG -->|"Voiceprint match"| SV
-    VG -->|"Fallback verify"| COSMOS_AUTH
-    VG -->|"Authenticated request"| APIM
+    FARMER -->|"Voice stream"| VOICELIVE
+    VOICELIVE -->|"verify_farmer tool call"| APIM
+    APIM -->|"MI auth"| ORCH
+    ORCH -->|"Verify against"| COSMOS_AUTH
 
     BUYER -->|"OAuth2/OIDC"| B2C
     B2C -->|"JWT token"| APIM
@@ -3525,24 +3374,19 @@ graph TB
     OPS -->|"OAuth2/OIDC"| ENTRA
     ENTRA -->|"JWT token"| APIM
 
-    APIM -->|"MI auth"| VG
-    APIM -->|"MI auth"| ORCH
     APIM -->|"MI auth"| DASH
 
     ORCH -->|"MI + RBAC"| CLIMATE
     ORCH -->|"MI + RBAC"| MARKET
     
-    VG -->|"MI + RBAC"| COSMOSDB
-    VG -->|"MI + RBAC"| SPEECH
-    VG -->|"KV ref"| KV
     ORCH -->|"MI + RBAC"| COSMOSDB
-    ORCH -->|"MI + RBAC"| OAI
+    ORCH -->|"MI + RBAC"| FOUNDRY
     ORCH -->|"MI + RBAC"| SEARCH
     CLIMATE -->|"MI + RBAC"| COSMOSDB
-    CLIMATE -->|"MI + RBAC"| OAI
+    CLIMATE -->|"MI + RBAC"| FOUNDRY
     CLIMATE -->|"MI + RBAC"| SEARCH
     MARKET -->|"MI + RBAC"| COSMOSDB
-    MARKET -->|"MI + RBAC"| OAI
+    MARKET -->|"MI + RBAC"| FOUNDRY
     DASH -->|"MI + RBAC"| COSMOSDB
 
     classDef farmer fill:#FFF8E1,stroke:#F9A825,stroke-width:2px,color:#F57F17
@@ -3556,28 +3400,29 @@ graph TB
     class FARMER farmer
     class BUYER buyer
     class OPS ops
-    class SV,COSMOS_AUTH,B2C,ENTRA auth
+    class VOICELIVE,COSMOS_AUTH,B2C,ENTRA auth
     class APIM gateway
-    class VG,ORCH,CLIMATE,MARKET,DASH compute
-    class COSMOSDB,KV,SEARCH,OAI,SPEECH,ACR data
+    class ORCH,CLIMATE,MARKET,DASH compute
+    class COSMOSDB,KV,SEARCH,FOUNDRY,ACR data
 ```
 
 ---
 
-### Authentication Flow 1: Farmer Voice Biometric
+### Authentication Flow 1: Farmer Voice — Personal Info Verification
 
-Farmer authentication is entirely voice-based — no passwords, no app logins, no SMS OTP codes. This is a deliberate design choice for an audience of smallholder farmers who may share phones, lack smartphones, or have limited digital literacy. The two-tier authentication strategy (voiceprint primary, personal information fallback) is described in detail in the Voice Interaction Pipeline section. This section focuses on the identity resolution and authorization aspects.
+Farmer authentication is entirely voice-based — no passwords, no app logins, no SMS OTP codes. This is a deliberate design choice for an audience of smallholder farmers who may share phones, lack smartphones, or have limited digital literacy. The personal-info verification flow is conducted by the Voice Live API's `verify_farmer` function calling tool, which progressively verifies the farmer's identity (name → father's name → cooperative ID) against Cosmos DB `farmer-profiles`. This is described in detail in the Voice Interaction Pipeline section. This section focuses on the identity resolution and authorization aspects.
 
 #### Identity Model
 
-Farmers are **not** Azure AD or B2C users. Their identity exists solely in the Cosmos DB `farmer-profiles` container, with voice biometric data managed by the Azure Speaker Verification service. This is an application-managed identity pattern, not a platform identity pattern.
+Farmers are **not** Azure AD or B2C users. Their identity exists solely in the Cosmos DB `farmer-profiles` container, with personal verification data (name, father's name, cooperative ID) stored in the `personalVerification` field. This is an application-managed identity pattern, not a platform identity pattern.
+
+> **⚠️ Speaker Verification Removed**: The previous architecture used Azure Speaker Verification voiceprints as the primary farmer credential. Speaker Verification is being retired by Azure. Farmer authentication now uses conversational personal-info verification conducted by the Voice Live `verify_farmer` function calling tool. See decision record: `docs/decisions/2026-04-10-voice-live-replace-speech-service.md`.
 
 | Property | Value |
 |---|---|
 | **Identity Store** | Cosmos DB `farmer-profiles` container |
-| **Primary Credential** | Azure Speaker Verification voiceprint (profile ID stored in `voiceAuth.voiceProfileId`) |
-| **Fallback Credential** | Personal information (name + 2-of-3 challenge questions against profile data) |
-| **Session Token** | Application-issued session token (in-memory on Voice Gateway, not persisted) |
+| **Primary Credential** | Personal information verification via Voice Live `verify_farmer` tool (name → father's name → cooperative ID) |
+| **Session Token** | Application-level — Voice Live session maintains authenticated state for call duration |
 | **Authorization Scope** | Farmer can access only their own profile, conversations, crop data, and matching records |
 | **Token Lifetime** | Duration of the voice call — no persistent sessions between calls |
 
@@ -3586,55 +3431,56 @@ Farmers are **not** Azure AD or B2C users. Their identity exists solely in the C
 ```mermaid
 sequenceDiagram
     participant F as 🧑‍🌾 Farmer
-    participant VG as Voice Gateway
-    participant SV as Speaker Verification
-    participant DB as Cosmos DB
+    participant VL as Voice Live API
     participant APIM as APIM Gateway
+    participant ORCH as Orchestrator
+    participant DB as Cosmos DB
 
-    Note over F,APIM: Farmer is NOT a B2C or Entra user.<br/>Identity is application-managed.
+    Note over F,DB: Farmer is NOT a B2C or Entra user.<br/>Identity is application-managed.
 
-    F->>VG: Voice stream (WebSocket)
-    VG->>SV: Verify voice sample against<br/>enrolled profile IDs
+    F->>VL: Voice stream (WebSocket)
+    Note over VL: Voice Live session starts<br/>with verify_farmer tool configured
+
+    VL->>F: "Xin chào! Tên bạn là gì?"<br/>(What is your name?)
+    F->>VL: "Tôi là Nguyễn Văn Minh"
     
-    alt Voiceprint verified
-        SV-->>VG: Match: farmerId = "farmer-001"<br/>confidence = 0.78
-    else Fallback
-        SV-->>VG: No match / low confidence
-        VG->>F: Prompt for personal info
-        F->>VG: Name + challenge answers
-        VG->>DB: Query farmer-profiles<br/>(uses VG's managed identity)
-        DB-->>VG: Profile match: farmerId = "farmer-001"
-    end
-
-    Note over VG: VG creates internal session:<br/>{farmerId, authMethod, authTime}
-
-    VG->>APIM: POST /api/v1/conversation<br/>Header: X-Farmer-Id: farmer-001<br/>Header: X-Auth-Method: voiceprint<br/>Auth: VG's managed identity token
+    VL->>APIM: verify_farmer tool call<br/>{name: "Nguyễn Văn Minh", step: "name"}
+    APIM->>ORCH: Forward (MI auth)
+    ORCH->>DB: Query farmer-profiles<br/>(uses Orchestrator's MI)
+    DB-->>ORCH: Candidate match found
+    ORCH-->>APIM: {status: "need_more_info", next: "father_name"}
+    APIM-->>VL: Tool result
     
-    Note over APIM: APIM validates:<br/>1. VG's managed identity (service auth)<br/>2. X-Farmer-Id header present<br/>3. Rate limit per farmerId
+    VL->>F: "Tên ba bạn là gì?"<br/>(What is your father's name?)
+    F->>VL: "Nguyễn Văn Bình"
+    
+    VL->>APIM: verify_farmer tool call<br/>{fatherName: "Nguyễn Văn Bình", step: "father_name"}
+    APIM->>ORCH: Forward (MI auth)
+    ORCH->>DB: Verify against profile
+    DB-->>ORCH: Match confirmed
+    ORCH-->>APIM: {status: "verified", farmerId: "farmer-001"}
+    APIM-->>VL: Tool result
 
-    APIM->>APIM: validate-jwt (VG's MI token)<br/>set-header (propagate X-Farmer-Id)
+    Note over VL: Session state: authenticated<br/>{farmerId: "farmer-001"}
+    
+    VL->>F: "Xin chào anh Minh!<br/>Tôi có thể giúp gì?"
 ```
 
-**Key Design Decision — No JWT for Farmers**: The Voice Gateway authenticates to APIM using its own managed identity token, not a farmer-issued JWT. The farmer's identity is carried as an application-level claim (`X-Farmer-Id` header) that the Voice Gateway sets after successful voice authentication. APIM trusts this header **only** when it arrives from the Voice Gateway's managed identity — requests from any other identity with an `X-Farmer-Id` header are rejected by APIM's `validate-jwt` policy. This approach avoids the complexity of issuing and managing JWTs for non-digital users.
+**Key Design Decision — No JWT for Farmers**: Voice Live authenticates farmers conversationally via the `verify_farmer` function calling tool, which calls the Orchestrator through APIM. The Orchestrator validates personal information against Cosmos DB `farmer-profiles` and returns a verified `farmerId`. Once verified, subsequent Voice Live tool calls (e.g., `send_to_orchestrator`) include the `farmerId` as a parameter. The Orchestrator trusts this because the call arrives from Voice Live through APIM with the Foundry V2 managed identity. This approach avoids the complexity of issuing and managing JWTs for non-digital users.
 
-**APIM Policy for Farmer Routes**:
+**APIM Policy for Voice Live Tool Calls**:
 
 ```xml
 <inbound>
-    <!-- Validate that the caller is the Voice Gateway's managed identity -->
+    <!-- Validate that the caller is the Foundry V2 managed identity (Voice Live API) -->
     <validate-jwt header-name="Authorization" failed-validation-httpcode="401">
         <openid-config url="https://login.microsoftonline.com/{tenant-id}/v2.0/.well-known/openid-configuration" />
         <required-claims>
             <claim name="oid" match="any">
-                <value>{{voice-gateway-identity-object-id}}</value>
+                <value>{{foundry-v2-identity-object-id}}</value>
             </claim>
         </required-claims>
     </validate-jwt>
-    
-    <!-- Ensure farmer identity header is present -->
-    <check-header name="X-Farmer-Id" failed-check-httpcode="400" ignore-case="true">
-        <value />  <!-- Any non-empty value -->
-    </check-header>
     
     <!-- Rate limit per farmer: 20 requests per minute -->
     <rate-limit-by-key calls="20" renewal-period="60" 
@@ -3651,7 +3497,6 @@ Once authenticated, the farmer's `farmerId` is propagated through the orchestrat
 | **Orchestrator** | Can load conversation history only for the authenticated `farmerId` | Cosmos DB query always includes `WHERE c.farmerId = @farmerId` |
 | **Climate Agent** | Can read weather and crop data for the farmer's `regionId` | `regionId` derived from the farmer's profile, not from user input |
 | **Market Agent** | Can create matching records only for the authenticated `farmerId`; buyer info disclosed only after consent | `matchingRecord.farmerId` set server-side; `disclosedBuyerInfo` null until `consent.state == "disclosed"` |
-| **Voice Gateway** | Can read farmer profile for the authenticated `farmerId` only | Point read by exact `farmerId` — no query-based access |
 
 > **Defence in Depth**: Even though each Container App has a Cosmos DB RBAC role that allows broad read access within its assigned containers, the application code enforces per-farmer data isolation through parameterised queries. This is a prototype-appropriate approach. For production, consider implementing Cosmos DB row-level security via stored procedures or middleware that injects tenant filters, documented as a **P3 production backlog item**.
 
@@ -3871,7 +3716,7 @@ sequenceDiagram
 
 | Flow | User Type | Identity Provider | Token Type | APIM Validation | Downstream Identity |
 |---|---|---|---|---|---|
-| **Farmer Voice** | Smallholder farmer | Speaker Verification + Cosmos DB (application-managed) | No JWT — VG's managed identity carries `X-Farmer-Id` | VG's managed identity `oid` claim + `X-Farmer-Id` header presence | `farmerId` propagated as application context |
+| **Farmer Voice** | Smallholder farmer | Personal-info verification via Voice Live `verify_farmer` tool + Cosmos DB | No JWT — Voice Live's managed identity carries `X-Farmer-Id` via function calling | Voice Live's managed identity `oid` claim + `X-Farmer-Id` header presence | `farmerId` propagated as application context |
 | **Buyer Web** | Buyer / trader | Azure AD B2C (`zd-b2c-avis-dev`) | B2C JWT (OAuth2 PKCE) | B2C issuer, audience, signature, expiry | `sub` claim → `buyerId` |
 | **Ops Dashboard** | Internal team | Microsoft Entra ID | Entra JWT (OAuth2 PKCE) | Entra issuer, audience, `roles` claim | Entra `oid` + app role |
 
@@ -3896,10 +3741,9 @@ The architecture uses **system-assigned managed identities** for all Container A
 | Resource | Resource Name | Identity Type | Principal Purpose |
 |---|---|---|---|
 | **APIM** | `zd-apim-gateway-dev-sea` | System-assigned | Authenticate to Container Apps backends; access Key Vault named values |
-| **Voice Gateway** | `zd-ca-voicegw-dev-sea` | System-assigned | Access Cosmos DB (farmer profiles, conversations), AI Speech (Speaker Verification), Key Vault (speech subscription key) |
-| **Orchestrator** | `zd-ca-orchestrator-dev-sea` | System-assigned | Access Cosmos DB (conversations, agent registry), Azure OpenAI, AI Search |
-| **Climate Agent** | `zd-ca-climate-dev-sea` | System-assigned | Access Cosmos DB (weather, crop data, alerts), Azure OpenAI, AI Search |
-| **Market Agent** | `zd-ca-market-dev-sea` | System-assigned | Access Cosmos DB (buyer profiles, market prices, matching records), Azure OpenAI |
+| **Orchestrator** | `zd-ca-orchestrator-dev-sea` | System-assigned | Access Cosmos DB (conversations, agent registry, farmer profiles for verification), Azure AI Foundry V2, AI Search |
+| **Climate Agent** | `zd-ca-climate-dev-sea` | System-assigned | Access Cosmos DB (weather, crop data, alerts), Azure AI Foundry V2, AI Search |
+| **Market Agent** | `zd-ca-market-dev-sea` | System-assigned | Access Cosmos DB (buyer profiles, market prices, matching records), Azure AI Foundry V2 |
 | **Ops Dashboard** | `zd-ca-dashboard-dev-sea` | System-assigned | Access Cosmos DB (read-only across multiple containers), Log Analytics (query workspace) |
 | **Container Apps Environment** | `zd-cae-avis-dev-sea` | N/A | Does not need an identity — individual apps have their own |
 
@@ -3920,14 +3764,14 @@ cosmos_client = CosmosClient(
     credential=credential
 )
 
-# Azure OpenAI — token-based auth (no API key)
+# Azure AI Foundry V2 — token-based auth (no API key)
 from openai import AzureOpenAI
 openai_client = AzureOpenAI(
-    azure_endpoint="https://zd-oai-avis-dev-aue.openai.azure.com/",
+    azure_endpoint="https://zd-ais-avis-dev-sea.openai.azure.com/",
     azure_ad_token_provider=lambda: credential.get_token(
         "https://cognitiveservices.azure.com/.default"
     ).token,
-    api_version="2024-10-21"
+    api_version="2025-04-01-preview"
 )
 
 # AI Search — token-based auth (no API key)
@@ -3946,7 +3790,7 @@ kv_client = SecretClient(
 )
 ```
 
-> **Speech SDK Exception**: As documented in the Voice Interaction Pipeline section, the Azure AI Speech SDK's real-time WebSocket streaming for STT/TTS requires a subscription key — the SDK does not yet support `ManagedIdentityCredential` for WebSocket connections. The subscription key is stored in Key Vault (`speech-subscription-key`) and loaded at Voice Gateway startup via managed identity. The Speaker Verification REST API **does** support managed identity and uses it directly. This is the only place in the architecture where a service key exists, and it is secured in Key Vault with RBAC access.
+> **Zero-Key Architecture**: With the adoption of Voice Live API (which uses Foundry V2 managed identity), there are no subscription keys or service keys anywhere in the architecture. All service access uses managed identity exclusively.
 
 ---
 
@@ -3960,8 +3804,7 @@ APIM authenticates to Container Apps backends using its system-assigned managed 
 
 | Source | Target | Authentication Method |
 |---|---|---|
-| `zd-apim-gateway-dev-sea` (MI) | `zd-ca-voicegw-dev-sea` | APIM sends a managed identity token in the `Authorization` header via the `authentication-managed-identity` policy |
-| `zd-apim-gateway-dev-sea` (MI) | `zd-ca-orchestrator-dev-sea` | Same — managed identity auth policy |
+| `zd-apim-gateway-dev-sea` (MI) | `zd-ca-orchestrator-dev-sea` | APIM sends a managed identity token in the `Authorization` header via the `authentication-managed-identity` policy |
 | `zd-apim-gateway-dev-sea` (MI) | `zd-ca-dashboard-dev-sea` | Same — managed identity auth policy |
 
 **APIM Backend Authentication Policy**:
@@ -3973,28 +3816,18 @@ APIM authenticates to Container Apps backends using its system-assigned managed 
 </backend>
 ```
 
-> **Container App Audience**: Each Container App that receives requests from APIM must have its `authConfig` configured to accept tokens from APIM's managed identity. For the MVP, Container Apps ingress is set to accept traffic from within the Container Apps Environment and from APIM via its managed identity object ID. The audience resource is the Container App's application ID URI.
+> **Container App Audience**: Each Container App that receives requests from APIM must have its `authConfig` configured to accept tokens from APIM's managed identity. For the MVP, Container Apps ingress is set to accept traffic from within the Container Apps Environment and from APIM via its managed identity object ID. The audience resource is the Container App's application ID URI. Voice Live API calls the Orchestrator through APIM using the Foundry V2 managed identity.
 
 #### Container Apps → Azure Services (RBAC)
 
 The following table is the complete RBAC role assignment matrix for all service-to-service access in AVIS Asia. Each row represents a single `Microsoft.Authorization/roleAssignments` resource in the Bicep deployment.
 
-##### Voice Gateway (`zd-ca-voicegw-dev-sea`)
-
-| Target Resource | Target Resource Name | Role | Role Definition ID | Justification |
-|---|---|---|---|---|
-| Cosmos DB | `zd-cosmos-avis-dev-sea` | `Cosmos DB Built-in Data Reader` | `00000000-0000-0000-0000-000000000001` | Read farmer profiles for auth; read conversations for continuity |
-| AI Speech | `zd-spch-avis-dev-sea` | `Cognitive Services User` | `a97b65f3-24c7-4388-baec-2e87135dc908` | Speaker Verification REST API calls |
-| Key Vault | `zd-kv-avis-dev-sea` | `Key Vault Secrets User` | `4633458b-17de-408a-b874-0445c86b69e6` | Read speech subscription key, verification threshold |
-
-> **Note on Voice Gateway Cosmos access**: The Voice Gateway has `Data Reader` only — it reads farmer profiles and conversation metadata but never writes conversation data. All conversation writes are performed by the Orchestrator. This separation enforces the principle that the Voice Gateway handles audio and auth, while the Orchestrator owns conversation state.
-
 ##### Orchestrator (`zd-ca-orchestrator-dev-sea`)
 
 | Target Resource | Target Resource Name | Role | Role Definition ID | Justification |
 |---|---|---|---|---|
-| Cosmos DB | `zd-cosmos-avis-dev-sea` | `Cosmos DB Built-in Data Contributor` | `00000000-0000-0000-0000-000000000002` | Read/write conversations; read agent registry; update agent health check timestamps |
-| Azure OpenAI | `zd-oai-avis-dev-aue` | `Cognitive Services OpenAI User` | `5e0bd9bd-7b93-4f28-af87-19fc36ad61bd` | Intent classification, conversation summarisation, response generation |
+| Cosmos DB | `zd-cosmos-avis-dev-sea` | `Cosmos DB Built-in Data Contributor` | `00000000-0000-0000-0000-000000000002` | Read/write conversations; read agent registry; read farmer profiles for verification; update agent health check timestamps |
+| Azure AI Foundry V2 | `zd-ais-avis-dev-sea` | `Cognitive Services OpenAI User` | `5e0bd9bd-7b93-4f28-af87-19fc36ad61bd` | Intent classification, conversation summarisation, response generation |
 | AI Search | `zd-srch-avis-dev-sea` | `Search Index Data Reader` | `1407120a-92aa-4202-b7e9-c0e197c71c8f` | RAG retrieval for grounded recommendations |
 | Key Vault | `zd-kv-avis-dev-sea` | `Key Vault Secrets User` | `4633458b-17de-408a-b874-0445c86b69e6` | Read configuration secrets (continuity thresholds, model parameters) |
 
@@ -4003,7 +3836,7 @@ The following table is the complete RBAC role assignment matrix for all service-
 | Target Resource | Target Resource Name | Role | Role Definition ID | Justification |
 |---|---|---|---|---|
 | Cosmos DB | `zd-cosmos-avis-dev-sea` | `Cosmos DB Built-in Data Contributor` | `00000000-0000-0000-0000-000000000002` | Read weather observations, crop data; write alert records |
-| Azure OpenAI | `zd-oai-avis-dev-aue` | `Cognitive Services OpenAI User` | `5e0bd9bd-7b93-4f28-af87-19fc36ad61bd` | Risk assessment reasoning, alert text generation |
+| Azure AI Foundry V2 | `zd-ais-avis-dev-sea` | `Cognitive Services OpenAI User` | `5e0bd9bd-7b93-4f28-af87-19fc36ad61bd` | Risk assessment reasoning, alert text generation |
 | AI Search | `zd-srch-avis-dev-sea` | `Search Index Data Reader` | `1407120a-92aa-4202-b7e9-c0e197c71c8f` | RAG retrieval for climate remediation guidance |
 
 ##### Market Agent (`zd-ca-market-dev-sea`)
@@ -4011,7 +3844,7 @@ The following table is the complete RBAC role assignment matrix for all service-
 | Target Resource | Target Resource Name | Role | Role Definition ID | Justification |
 |---|---|---|---|---|
 | Cosmos DB | `zd-cosmos-avis-dev-sea` | `Cosmos DB Built-in Data Contributor` | `00000000-0000-0000-0000-000000000002` | Read buyer profiles, market prices; write matching records |
-| Azure OpenAI | `zd-oai-avis-dev-aue` | `Cognitive Services OpenAI User` | `5e0bd9bd-7b93-4f28-af87-19fc36ad61bd` | Guided matching conversation, criteria extraction, match explanation |
+| Azure AI Foundry V2 | `zd-ais-avis-dev-sea` | `Cognitive Services OpenAI User` | `5e0bd9bd-7b93-4f28-af87-19fc36ad61bd` | Guided matching conversation, criteria extraction, match explanation |
 | Key Vault | `zd-kv-avis-dev-sea` | `Key Vault Secrets User` | `4633458b-17de-408a-b874-0445c86b69e6` | Read matching algorithm parameters (weights, thresholds) |
 
 ##### Ops Dashboard (`zd-ca-dashboard-dev-sea`)
@@ -4026,7 +3859,7 @@ The following table is the complete RBAC role assignment matrix for all service-
 
 | Target Resource | Target Resource Name | Role | Role Definition ID | Justification |
 |---|---|---|---|---|
-| Key Vault | `zd-kv-avis-dev-sea` | `Key Vault Secrets User` | `4633458b-17de-408a-b874-0445c86b69e6` | Read named values (B2C client ID, tenant IDs, voice gateway identity object ID) |
+| Key Vault | `zd-kv-avis-dev-sea` | `Key Vault Secrets User` | `4633458b-17de-408a-b874-0445c86b69e6` | Read named values (B2C client ID, tenant IDs, Foundry V2 identity object ID) |
 
 ##### Container Registry — AcrPull
 
@@ -4034,13 +3867,12 @@ All Container Apps pull images from `zdcravisdevsea` using managed identity. Adm
 
 | Source Identity | Target Resource | Role | Justification |
 |---|---|---|---|
-| `zd-ca-voicegw-dev-sea` (MI) | `zdcravisdevsea` | `AcrPull` | Pull voice gateway container image |
 | `zd-ca-orchestrator-dev-sea` (MI) | `zdcravisdevsea` | `AcrPull` | Pull orchestrator container image |
 | `zd-ca-climate-dev-sea` (MI) | `zdcravisdevsea` | `AcrPull` | Pull climate agent container image |
 | `zd-ca-market-dev-sea` (MI) | `zdcravisdevsea` | `AcrPull` | Pull market agent container image |
 | `zd-ca-dashboard-dev-sea` (MI) | `zdcravisdevsea` | `AcrPull` | Pull dashboard container image |
 
-> **Implementation Note**: In Azure Container Apps, `AcrPull` role assignment enables the Container Apps Environment to pull images on behalf of the Container App. The role can alternatively be assigned to the Container Apps Environment's managed identity or configured via the `registries` configuration on the Container App. For the MVP, a user-assigned managed identity shared across all Container Apps for ACR pull (separate from the system-assigned identities used for data access) is the cleanest approach — avoiding the need for 5 separate AcrPull role assignments. This single ACR pull identity is the **one exception** to the system-assigned-only strategy, justified by the shared, identical permission requirement.
+> **Implementation Note**: In Azure Container Apps, `AcrPull` role assignment enables the Container Apps Environment to pull images on behalf of the Container App. The role can alternatively be assigned to the Container Apps Environment's managed identity or configured via the `registries` configuration on the Container App. For the MVP, a user-assigned managed identity shared across all Container Apps for ACR pull (separate from the system-assigned identities used for data access) is the cleanest approach — avoiding the need for 4 separate AcrPull role assignments. This single ACR pull identity is the **one exception** to the system-assigned-only strategy, justified by the shared, identical permission requirement.
 
 **ACR Pull Identity**:
 
@@ -4083,7 +3915,6 @@ resource containerApp 'Microsoft.App/containerApps@2025-06-01' = {
 graph LR
     subgraph Identities["Service Identities"]
         APIM_ID["APIM<br/>(system MI)"]
-        VG_ID["Voice Gateway<br/>(system MI)"]
         ORCH_ID["Orchestrator<br/>(system MI)"]
         CLIM_ID["Climate Agent<br/>(system MI)"]
         MKT_ID["Market Agent<br/>(system MI)"]
@@ -4093,34 +3924,29 @@ graph LR
 
     subgraph Targets["Target Resources"]
         COSMOS["Cosmos DB"]
-        OAI["Azure OpenAI"]
+        FOUNDRY["AI Foundry V2"]
         SRCH["AI Search"]
         KV["Key Vault"]
-        SPCH["AI Speech"]
         ACR["Container Registry"]
         LOG["Log Analytics"]
     end
 
-    VG_ID -->|"Data Reader"| COSMOS
     ORCH_ID -->|"Data Contributor"| COSMOS
     CLIM_ID -->|"Data Contributor"| COSMOS
     MKT_ID -->|"Data Contributor"| COSMOS
     DASH_ID -->|"Data Contributor"| COSMOS
 
-    ORCH_ID -->|"OpenAI User"| OAI
-    CLIM_ID -->|"OpenAI User"| OAI
-    MKT_ID -->|"OpenAI User"| OAI
+    ORCH_ID -->|"OpenAI User"| FOUNDRY
+    CLIM_ID -->|"OpenAI User"| FOUNDRY
+    MKT_ID -->|"OpenAI User"| FOUNDRY
 
     ORCH_ID -->|"Index Data Reader"| SRCH
     CLIM_ID -->|"Index Data Reader"| SRCH
 
-    VG_ID -->|"Secrets User"| KV
     ORCH_ID -->|"Secrets User"| KV
     MKT_ID -->|"Secrets User"| KV
     DASH_ID -->|"Secrets User"| KV
     APIM_ID -->|"Secrets User"| KV
-
-    VG_ID -->|"Cognitive Svc User"| SPCH
 
     ACR_ID -->|"AcrPull"| ACR
 
@@ -4129,8 +3955,8 @@ graph LR
     classDef id fill:#E3F2FD,stroke:#1565C0,stroke-width:2px,color:#0D47A1
     classDef target fill:#FFF3E0,stroke:#E65100,stroke-width:2px,color:#BF360C
 
-    class APIM_ID,VG_ID,ORCH_ID,CLIM_ID,MKT_ID,DASH_ID,ACR_ID id
-    class COSMOS,OAI,SRCH,KV,SPCH,ACR,LOG target
+    class APIM_ID,ORCH_ID,CLIM_ID,MKT_ID,DASH_ID,ACR_ID id
+    class COSMOS,FOUNDRY,SRCH,KV,ACR,LOG target
 ```
 
 ---
@@ -4143,8 +3969,8 @@ APIM serves as the central authentication gateway for all three user types and a
 
 | API Route Pattern | Auth Method | APIM Policy | Backend |
 |---|---|---|---|
-| `/api/v1/conversation/*` | Farmer (via VG managed identity + `X-Farmer-Id`) | Validate VG MI token, check `X-Farmer-Id` header | Orchestrator |
-| `/api/v1/voice/*` | Internal (VG ↔ APIM) | Validate VG MI token | Voice Gateway |
+| `/api/v1/conversation/*` | Farmer (via Voice Live Foundry V2 MI + farmerId param) | Validate Foundry V2 MI token | Orchestrator |
+| `/api/v1/voice/*` | Internal (Voice Live ↔ APIM) | Validate Foundry V2 MI token | Orchestrator |
 | `/api/v1/buyer/*` | B2C JWT | Validate B2C token, extract `sub` → `X-Buyer-Id` | Market Agent (via Orchestrator) |
 | `/api/v1/ops/*` | Entra ID JWT | Validate Entra token, check `roles` claim | Dashboard backend |
 | `/api/v1/agents/*` | Entra ID JWT (admin only) | Validate Entra token, require `avis.admin` role | Orchestrator |
@@ -4156,7 +3982,7 @@ APIM references configuration values from Key Vault using Key Vault named values
 
 | Named Value | Key Vault Secret Name | Purpose |
 |---|---|---|
-| `voice-gateway-identity-object-id` | `voice-gateway-mi-oid` | OID of Voice Gateway MI for farmer route validation |
+| `foundry-v2-identity-object-id` | `foundry-v2-mi-oid` | OID of Foundry V2 MI for farmer route validation (Voice Live tool calls) |
 | `b2c-buyer-app-client-id` | `b2c-buyer-app-client-id` | Audience claim validation for B2C tokens |
 | `b2c-tenant-id` | `b2c-tenant-id` | B2C issuer URL construction |
 | `ops-dashboard-app-client-id` | `ops-dashboard-app-client-id` | Audience claim validation for Entra tokens |
@@ -4172,11 +3998,7 @@ All secrets stored in Key Vault (`zd-kv-avis-dev-sea`) with their access pattern
 
 | Secret Name | Contents | Accessed By | Purpose |
 |---|---|---|---|
-| `speech-subscription-key` | Azure AI Speech subscription key | Voice Gateway (MI → KV Secrets User) | STT/TTS WebSocket auth (SDK limitation — see Voice Pipeline section) |
-| `speaker-verification-threshold` | `0.65` (configurable) | Voice Gateway | Voiceprint confidence threshold |
-| `continuity-auto-resume-hours` | `1` | Voice Gateway | Conversation auto-resume window |
-| `continuity-offer-resume-hours` | `24` | Voice Gateway | Conversation offer-resume window |
-| `voice-gateway-mi-oid` | Voice Gateway MI object ID | APIM (MI → KV Secrets User) | APIM farmer route validation |
+| `foundry-v2-mi-oid` | Foundry V2 MI object ID | APIM (MI → KV Secrets User) | APIM farmer route validation for Voice Live tool calls |
 | `b2c-buyer-app-client-id` | B2C app registration client ID | APIM | B2C JWT audience validation |
 | `b2c-tenant-id` | B2C tenant ID | APIM | B2C issuer construction |
 | `ops-dashboard-app-client-id` | Entra app registration client ID | APIM | Entra JWT audience validation |
@@ -4185,7 +4007,7 @@ All secrets stored in Key Vault (`zd-kv-avis-dev-sea`) with their access pattern
 | `matching-weight-defaults` | JSON with default weight presets | Market Agent | Matching algorithm parameters |
 | `demo-mode` | `true` / `false` | All Container Apps | Controls min replicas, TTS speed, etc. |
 
-> **No service keys or connection strings are stored in Key Vault** except the Speech subscription key (documented SDK limitation). All other service access uses managed identity directly. Key Vault stores only configuration parameters, identity references, and the one exceptional service key.
+> **Zero-Key Architecture**: With the adoption of Voice Live API (via Foundry V2 managed identity), there are no subscription keys, service keys, or connection strings stored in Key Vault. All Azure service access uses managed identity exclusively. Key Vault stores only configuration parameters and identity references.
 
 ---
 
@@ -4232,12 +4054,12 @@ Authentication and authorization resources span multiple deployment stages. The 
 | **Field-level encryption** | P2 | Encrypt `messages[].content` in the `conversations` container with a customer-managed key accessible only to the Orchestrator's MI — preventing even direct Cosmos DB access from reading conversation content. |
 | **B2C Custom Policies** | P3 | Replace built-in user flows with custom policies for: progressive profiling, conditional MFA, step-up authentication for consent actions. |
 | **Farmer identity federation** | P3 | Explore issuing short-lived app tokens to authenticated farmers (signed by Key Vault) instead of relying solely on the `X-Farmer-Id` header pattern, for stronger cryptographic identity propagation. |
-| **Automated secret rotation** | P3 | Implement Key Vault rotation policies for the speech subscription key; set up alerts for approaching key expiry. |
+| **Automated secret rotation** | P3 | ~~Implement Key Vault rotation policies for the speech subscription key~~ — No longer needed. Voice Live API uses managed identity via Foundry V2; no subscription keys in the architecture. |
 | **Private endpoints for identity** | P1 | Key Vault, Cosmos DB, and all AI services should use private endpoints in production to eliminate public data-plane exposure. |
 | **Conditional Access policies** | P3 | Apply Conditional Access to the `avis-ops-dashboard` app registration: require MFA, compliant device, and approved location for ops team access. |
 | **B2C identity linking automation** | P3 | Implement automated linking between B2C user `sub` and Cosmos DB `buyer-profiles.buyerId` during first sign-in via a B2C custom policy or API connector. |
 | **Row-level security** | P3 | Implement Cosmos DB middleware or stored procedures that enforce per-farmer data isolation at the database layer, not just at the application layer. |
-| **Audit logging** | P2 | Enable and centralise audit logs for all authentication events: B2C sign-ins, Entra sign-ins, speaker verification attempts (success/failure), consent state transitions. Route to Log Analytics with alerting on anomalous patterns. |
+| **Audit logging** | P2 | Enable and centralise audit logs for all authentication events: B2C sign-ins, Entra sign-ins, Voice Live personal-info verification attempts (success/failure), consent state transitions. Route to Log Analytics with alerting on anomalous patterns. |
 
 ---
 **⚠ Governance warnings:**
@@ -4259,7 +4081,7 @@ graph TB
         P1["🔒 Consent-Gated Disclosure<br/>Buyer info withheld until<br/>conditions walked + consent obtained"]
         P2["🛡️ PII Minimisation<br/>Farmer data treated as PII;<br/>minimal exposure across services"]
         P3["👁️ Dashboard Opacity<br/>No conversation content<br/>visible to ops team"]
-        P4["🎙️ Biometric Data Governance<br/>Voice data handled per<br/>Azure Speaker Verification lifecycle"]
+        P4["🎙️ Voice Data Governance<br/>No audio stored; Voice Live<br/>processes audio in-memory only"]
     end
 
     subgraph Enforcement["Enforcement Layers"]
@@ -4594,12 +4416,11 @@ All farmer personal data is treated as Personally Identifiable Information (PII)
 
 | Data Element | PII Category | Storage Location | Access Restriction |
 |---|---|---|---|
-| Farmer name | Direct identifier | `farmer-profiles.name` | Voice Gateway, Orchestrator (for greeting) |
-| Phone number | Direct identifier | `farmer-profiles.phone` | Voice Gateway (for caller ID matching — future) |
-| Date of birth | Quasi-identifier | `farmer-profiles.dateOfBirth` | Voice Gateway (fallback auth challenge) |
+| Farmer name | Direct identifier | `farmer-profiles.name` | Voice Live (greeting via system prompt), Orchestrator |
+| Phone number | Direct identifier | `farmer-profiles.phone` | Orchestrator (future caller ID matching) |
+| Date of birth | Quasi-identifier | `farmer-profiles.dateOfBirth` | Voice Live (personal-info verification challenge) |
 | Farm location (coordinates) | Quasi-identifier | `farmer-profiles.farm.location` | Climate Agent (region derivation), Market Agent (distance calc) |
-| Government ID reference | Direct identifier | `farmer-profiles.governmentId` (if added) | Voice Gateway (fallback auth only) |
-| Voice biometric data | Biometric identifier | Azure Speaker Verification service (not in Cosmos DB) | Voice Gateway only |
+| Government ID reference | Direct identifier | `farmer-profiles.governmentId` (if added) | Voice Live (fallback verification only) |
 | Conversation content | Sensitive personal data | `conversations.messages[].content` | Orchestrator only; **never** exposed to Dashboard |
 | Matching criteria weights | Behavioural data | `matching-records.criteria.farmerWeights` | Market Agent only; **never** exposed to Dashboard or buyers |
 
@@ -4607,7 +4428,7 @@ All farmer personal data is treated as Personally Identifiable Information (PII)
 
 | Measure | Implementation | Layer |
 |---|---|---|
-| **Access minimisation** | Each agent has RBAC access only to the Cosmos DB containers it needs (see Authentication section RBAC matrix). Voice Gateway reads `farmer-profiles`; Market Agent reads `buyer-profiles` — neither reads the other's data. | Infrastructure (RBAC) |
+| **Access minimisation** | Each agent has RBAC access only to the Cosmos DB containers it needs (see Authentication section RBAC matrix). Voice Live accesses `farmer-profiles` via the `verify_farmer` tool through APIM → Orchestrator; Market Agent reads `buyer-profiles` — neither reads the other's data. | Infrastructure (RBAC) |
 | **Query projection** | Dashboard queries use Cosmos DB `SELECT` projection to exclude PII fields. Dashboard API never returns `farmer-profiles.name`, `phone`, `dateOfBirth`, or `conversations.messages[].content`. | Application (query design) |
 | **Aggregation over identification** | Dashboard shows "10 active conversations" and "3 pending consent requests" — not "Nguyễn Văn Minh is in a conversation about heat stress." | Application (UI design) |
 | **Conversation content isolation** | The `conversations.messages[].content` field contains the farmer's spoken words (transcribed). This is the most sensitive runtime data. It is accessed only by the Orchestrator for conversation continuity. | Application + Infrastructure |
@@ -4777,70 +4598,59 @@ When an ops team member clicks on an active conversation to view the real-time o
 
 ---
 
-### Voice Biometric Data Handling
+### Voice Data Handling
 
-Voice biometric data requires special privacy consideration because it is an immutable biometric identifier — unlike a password, a compromised voiceprint cannot be changed. The AVIS architecture handles voice biometric data through Azure Speaker Verification's managed lifecycle, minimising the system's direct exposure to raw biometric data.
+> **⚠️ Speaker Verification Removed**: This section has been rewritten to reflect the Voice Live API architecture. Voice biometric data (voiceprints, Speaker Verification profiles) is no longer part of the system. Farmer authentication uses conversational personal-info verification. See decision record: `docs/decisions/2026-04-10-voice-live-replace-speech-service.md`.
 
-#### Biometric Data Lifecycle
+Voice Live API processes farmer audio as a fully managed Azure service. AVIS has no direct access to raw audio streams — Voice Live handles STT, conversation, TTS, and function calling within the managed service boundary. This significantly simplifies the voice data privacy model compared to the previous architecture.
+
+#### Voice Data Flow
 
 ```mermaid
 graph TD
-    subgraph Enrollment["Voice Enrollment (Data Generator / Setup)"]
-        E1["Audio samples provided<br/>(3 samples per farmer)"]
-        E2["Azure Speaker Verification<br/>processes audio → voiceprint"]
-        E3["Voiceprint stored in<br/>Speaker Verification service<br/>(Microsoft-managed)"]
-        E4["Profile ID returned<br/>(UUID reference only)"]
+    subgraph VoiceLive["Voice Live API (Managed Service)"]
+        V1["Farmer speaks<br/>(live audio stream)"]
+        V2["Voice Live processes audio<br/>(STT + noise suppression)"]
+        V3["GPT-4.1 generates response<br/>(with function calling)"]
+        V4["Voice Live synthesises speech<br/>(TTS vi-VN)"]
+        V5["Audio streamed back<br/>to farmer"]
     end
 
-    subgraph Runtime["Runtime Verification"]
-        R1["Farmer speaks<br/>(live audio stream)"]
-        R2["Voice Gateway extracts<br/>audio segment for verification"]
-        R3["Audio sent to Speaker<br/>Verification API<br/>(managed identity auth)"]
-        R4["Service returns<br/>match score (0.0-1.0)"]
-        R5["Voice Gateway compares<br/>score against threshold<br/>(from Key Vault)"]
+    subgraph FunctionCalls["Function Calling (verify_farmer)"]
+        F1["Voice Live invokes<br/>verify_farmer tool"]
+        F2["APIM → Orchestrator<br/>checks Cosmos DB<br/>personalVerification fields"]
+        F3["match/no-match result<br/>returned to Voice Live"]
     end
 
     subgraph Storage["What AVIS Stores"]
-        S1["Cosmos DB farmer-profiles:<br/>voiceProfileId (UUID only)<br/>voiceEnrolled (boolean)<br/>enrolledAt (timestamp)<br/>enrollmentSampleCount (integer)"]
-        S2["AVIS does NOT store:<br/>❌ Raw audio samples<br/>❌ Voiceprint vectors<br/>❌ Audio recordings<br/>❌ Verification audio segments"]
+        S1["Cosmos DB conversations:<br/>• authMethod: personal-info<br/>• verificationResult: success/failure<br/>• questionsAsked (count only)<br/>• NO transcribed speech content"]
+        S2["AVIS does NOT store:<br/>❌ Raw audio streams<br/>❌ Transcribed farmer speech<br/>❌ TTS audio output<br/>❌ Voice biometric data"]
     end
 
-    E1 --> E2 --> E3 --> E4
-    E4 --> S1
-    R1 --> R2 --> R3 --> R4 --> R5
-    R2 -.->|"Audio NOT persisted<br/>by AVIS"| S2
+    V1 --> V2 --> V3 --> V4 --> V5
+    V3 --> F1 --> F2 --> F3 --> V3
+    F2 -.->|"Verification result only<br/>No audio data"| S1
+    V2 -.->|"Audio processed in-memory<br/>by managed service"| S2
 
-    classDef enroll fill:#E3F2FD,stroke:#1565C0,stroke-width:2px
-    classDef runtime fill:#E8F5E9,stroke:#2E7D32,stroke-width:2px
+    classDef voicelive fill:#E3F2FD,stroke:#1565C0,stroke-width:2px
+    classDef function fill:#E8F5E9,stroke:#2E7D32,stroke-width:2px
     classDef storage fill:#FFF3E0,stroke:#E65100,stroke-width:2px
 
-    class E1,E2,E3,E4 enroll
-    class R1,R2,R3,R4,R5 runtime
+    class V1,V2,V3,V4,V5 voicelive
+    class F1,F2,F3 function
     class S1,S2 storage
 ```
 
-#### Biometric Data Governance Rules
+#### Voice Data Governance Rules
 
 | Rule | Implementation |
 |---|---|
-| **No raw audio storage** | AVIS never writes audio samples, recordings, or verification audio segments to any data store (Cosmos DB, Blob Storage, or logs). Audio data exists only in-memory during the Voice Gateway's processing pipeline and is discarded after Speaker Verification returns a result. |
-| **Reference-only storage** | The Cosmos DB `farmer-profiles.voiceAuth.voiceProfileId` field stores only the UUID reference to the Speaker Verification profile — not the voiceprint data itself. Deleting this UUID from Cosmos DB does not delete the voiceprint; the Speaker Verification profile must be explicitly deleted via the API. |
-| **Voiceprint lifecycle management** | The voiceprint's lifecycle is managed by Azure Speaker Verification. Profile creation, verification, and deletion are performed through the Speaker Verification REST API using the Voice Gateway's managed identity. The data generator handles initial enrollment; production would include a self-service re-enrollment flow. |
-| **No biometric data in logs** | OpenTelemetry instrumentation for the Voice Gateway logs verification outcomes (success/failure, confidence score, latency) but never logs audio data, waveform features, or voiceprint vectors. |
-| **Consent for enrollment** | In the MVP, voiceprints are pre-enrolled by the data generator (simulated farmers "consenting" as part of setup). Production must implement an explicit enrollment consent flow where the farmer verbally agrees to voiceprint enrollment, with the consent recorded as a timestamped audit entry in the farmer profile. |
-| **Right to deletion** | The architecture supports voiceprint deletion via the Speaker Verification API. When a farmer's profile is deactivated, the deletion workflow must include: (1) delete the Speaker Verification profile via API, (2) set `voiceAuth.voiceEnrolled: false` and `voiceAuth.voiceProfileId: null` in Cosmos DB. This is not automated in the MVP — documented as a **P3 production backlog item**. |
-
-#### Biometric Confidence and Privacy Trade-off
-
-The Speaker Verification confidence threshold (stored in Key Vault as `speaker-verification-threshold`, default `0.65`) represents a privacy-security trade-off:
-
-| Threshold | False Accept Rate | False Reject Rate | Privacy Implication |
-|---|---|---|---|
-| **High (0.8+)** | Very low — few impostors accepted | High — many legitimate farmers rejected, forced to fallback auth | Better privacy (fewer false accepts) but worse usability |
-| **Medium (0.65)** | Low — acceptable impostor risk | Moderate — some farmers use fallback | Balance of privacy and usability (MVP default) |
-| **Low (0.5)** | Moderate — more impostors accepted | Low — most farmers pass voice auth | Worse privacy; not recommended for production |
-
-The threshold is configurable via Key Vault without code changes, allowing tuning during demo preparation and production operation.
+| **No audio storage** | AVIS never stores raw audio, transcriptions, or TTS output. Voice Live processes all audio within the managed service boundary. Audio data is streamed and discarded — it never reaches AVIS application code or data stores. |
+| **No biometric data** | Voice biometric data (voiceprints, Speaker Verification profiles) is not used. Farmer authentication is conversational personal-info verification, which produces only structured match/no-match results. |
+| **Verification metadata only** | Cosmos DB stores verification outcomes (`authMethod`, `verificationResult`, `questionsAsked` count) but never the farmer's spoken answers or transcribed text. |
+| **No voice data in logs** | OpenTelemetry instrumentation logs verification outcomes (success/failure, latency, questions asked count) but never logs transcribed speech, audio features, or farmer answers to verification questions. |
+| **Managed service boundary** | Voice Live API runs as an Azure-managed service. AVIS has no access to Voice Live's internal processing state, intermediate audio buffers, or STT/TTS artifacts. The only data exchanged is via WebSocket messages (session config) and function calling (structured tool calls/responses). |
+| **Consent model simplified** | No voiceprint enrollment consent is needed. Farmers consent to voice interaction at the start of each call (verbal acknowledgement). Personal-info verification uses data already provided during cooperative registration. |
 
 ---
 
@@ -4926,7 +4736,7 @@ customEvents
 | Farmer criteria weights not disclosed | Dashboard query excludes `farmerWeights`; buyer portal API excludes `farmerWeights` | API response schema validation |
 | No PII in telemetry | OpenTelemetry config excludes content from trace attributes; custom events use IDs not names | Log Analytics query for PII patterns; telemetry schema review |
 | No PII in APIM logs | Diagnostic settings: body logging disabled for conversation routes; `logClientIp: false` | APIM diagnostic configuration audit |
-| Voice biometric data not stored | Audio processed in-memory only; Speaker Verification manages voiceprint storage | Code review of Voice Gateway; storage account inspection |
+| Voice data not stored by AVIS | Audio processed by Voice Live managed service; no raw audio, transcriptions, or voice biometrics in AVIS data stores | Voice Live API architecture review; Cosmos DB schema inspection |
 | Asymmetric disclosure | Farmer gets buyer contact info; buyer never gets farmer location/name (until farmer calls) | Matching record schema; buyer portal API response audit |
 | Consent audit trail | `stateHistory` array in matching records; OpenTelemetry custom events | Compliance audit query; Application Insights event analysis |
 
@@ -4939,11 +4749,11 @@ customEvents
 | **Real consent flow via SMS** | P2 | Replace consent simulator with Azure Communication Services SMS + B2C-authenticated consent portal. Buyer receives SMS with deep link, authenticates, reviews match details, approves/denies. |
 | **Consent timeout automation** | P2 | Implement Azure Durable Functions timer to auto-transition `consent-requested` → `consent-expired` after `responseWindowHours`. Currently no timeout in MVP (auto-grants). |
 | **Field-level encryption for conversations** | P2 | Encrypt `conversations.messages[].content` with customer-managed key in Key Vault, accessible only to Orchestrator MI. Prevents even Cosmos DB administrators from reading conversation content. |
-| **Voiceprint deletion automation** | P3 | Automated workflow: when a farmer profile is deactivated, trigger Speaker Verification profile deletion + Cosmos DB voiceAuth reset. Include confirmation and audit trail. |
-| **Enrollment consent recording** | P3 | Implement verbal consent flow for voiceprint enrollment: farmer hears explanation, verbally agrees, consent timestamp and method recorded in `voiceAuth.enrollmentConsent`. |
+| ~~**Voiceprint deletion automation**~~ | ~~P3~~ | ~~Automated workflow: when a farmer profile is deactivated, trigger Speaker Verification profile deletion + Cosmos DB voiceAuth reset.~~ **Removed** — Voice Live API does not use voiceprints. Farmer profile deactivation only requires Cosmos DB record cleanup. |
+| ~~**Enrollment consent recording**~~ | ~~P3~~ | ~~Implement verbal consent flow for voiceprint enrollment.~~ **Removed** — No voiceprint enrollment in Voice Live architecture. |
 | **Consent withdrawal** | P3 | Allow farmers to withdraw consent for a previously disclosed match. Trigger: update matching record, notify buyer that farmer contact info should no longer be used (best-effort). |
-| **Data retention policies** | P3 | Formalise data retention: conversations (90 days then archive), matching records (1 year then archive), farmer profiles (until farmer requests deletion), voiceprints (until farmer requests deletion or inactivity threshold). |
-| **Privacy impact assessment** | P3 | Conduct formal PIA for production deployment, especially regarding voice biometric data processing under applicable data protection laws (Vietnam's PDPD, GDPR for any EU-connected data). |
+| **Data retention policies** | P3 | Formalise data retention: conversations (90 days then archive), matching records (1 year then archive), farmer profiles (until farmer requests deletion). |
+| **Privacy impact assessment** | P3 | Conduct formal PIA for production deployment under applicable data protection laws (Vietnam's PDPD, GDPR for any EU-connected data). Voice Live API processes audio within Azure’s managed service boundary — PIA should confirm this satisfies data residency requirements. |
 | **Buyer consent preferences** | P4 | Enable buyers to set blanket consent preferences (auto-consent for matching requests meeting certain criteria) via the B2C buyer portal, reducing consent latency for repeat buyers. |
 | **Dashboard PII access logging** | P2 | Log every dashboard query that touches containers with PII potential (conversations, matching-records, farmer-profiles) to Key Vault audit logs, with the Entra ID of the ops team member who executed the query. |
 | **Row-level security for Cosmos DB** | P3 | Implement middleware that enforces per-farmer data isolation at the database layer (not just application layer), preventing any code path from accidentally querying across farmer boundaries. |
@@ -5099,7 +4909,7 @@ APIM is the sole externally-accessible service in the architecture. It serves as
 | **HTTPS Only** | Enforced — HTTP redirects to HTTPS | AS-001 applied to API gateway. |
 | **CORS** | Configured for ops dashboard and buyer portal origins only | Prevents cross-origin requests from unauthorized domains. |
 | **Rate Limiting** | Per-farmer: 20 req/min; Per-buyer: 60 req/min; Per-ops-user: 120 req/min | Protects backend services from abuse; rate limit keys documented in Authentication section. [INT-004] |
-| **Subscription Required** | `false` for external-facing APIs (JWT auth is the primary control) | APIM subscription keys are not used — authentication is via JWT (B2C/Entra) or managed identity (Voice Gateway). This avoids a second credential layer that adds complexity without security benefit when JWT validation is already enforced. |
+| **Subscription Required** | `false` for external-facing APIs (JWT auth is the primary control) | APIM subscription keys are not used — authentication is via JWT (B2C/Entra) or managed identity (Voice Live via function calling). This avoids a second credential layer that adds complexity without security benefit when JWT validation is already enforced. |
 | **Request Body Logging** | Disabled for `/api/v1/conversation/*` routes | Prevents farmer speech content from appearing in APIM diagnostic logs — see PII protection in Privacy section. |
 | **Diagnostic Settings** | `GatewayLogs`, `AllMetrics` → `pm-log-avis-dev-sea` with `logClientIp: false` for conversation routes | MON-003 — API observability without PII leakage. |
 
@@ -5294,33 +5104,34 @@ resource containerRegistry 'Microsoft.ContainerRegistry/registries@2025-06-01' =
 
 ---
 
-#### Azure OpenAI — `zd-oai-avis-dev-aue`
+#### Azure AI Foundry V2 — `zd-ais-avis-dev-sea`
 
-Azure OpenAI provides GPT-4o for agent reasoning, intent classification, and response generation. Deployed in Australia East as a regional availability fallback (GPT-4o availability to be verified in Singapore — see Open Items).
+Azure AI Foundry V2 (AIServices kind) provides GPT-4.1 for agent reasoning, intent classification, and response generation, plus the Voice Live API for speech-to-speech voice interaction. Deployed in Southeast Asia (Singapore) — no cross-region dependency.
 
 | Setting | Value | Justification |
 |---|---|---|
 | **Authentication** | Microsoft Entra RBAC only — `Cognitive Services OpenAI User` role for consuming services | API key access is available but **not used** — all Container Apps authenticate via managed identity. |
-| **Local Auth (API Keys)** | `disableLocalAuth: true` | Eliminates API key access entirely. Forces Entra RBAC for all inference calls. Aligns with zero-key architecture principle. |
-| **Encryption at Rest** | Service-managed keys (Azure OpenAI default) | DP-001 |
+| **Local Auth (API Keys)** | `disableLocalAuth: true` | Eliminates API key access entirely. Forces Entra RBAC for all inference calls and Voice Live API. Aligns with zero-key architecture principle. |
+| **Encryption at Rest** | Service-managed keys (Cognitive Services default) | DP-001 |
 | **Minimum TLS** | 1.2 (Azure Cognitive Services default) | DP-002 |
-| **Public Network Access** | `Enabled` (MVP) | ⚠️ **Production backlog P1**: Add private endpoint (`account` sub-resource, `privatelink.openai.azure.com`). |
+| **Public Network Access** | `Enabled` (MVP) | ⚠️ **Production backlog P1**: Add private endpoint (`account` sub-resource, `privatelink.cognitiveservices.azure.com`). |
 | **Content Filtering** | Default content filtering enabled (Microsoft-managed) | Responsible AI controls active on all inference requests. |
-| **Model Deployment** | `gpt-4o` with tokens-per-minute limit appropriate for demo (10K TPM) | Low TPM limit to control costs; sufficient for prototype demo flow. |
+| **Model Deployment** | `gpt-4.1` (50K TPM GlobalStandard), `text-embedding-3-large` (120K TPM Standard) | GPT-4.1 available in Singapore; text-embedding-3-large for 3072-dim RAG embeddings. |
+| **Voice Live API** | Enabled via AIServices kind | Fully managed speech-to-speech — no subscription key needed. |
 | **Diagnostic Settings** | `RequestResponse` (with content logging disabled for PII protection), `Audit` → `pm-log-avis-dev-sea` | Track token usage and latency without logging prompt/completion content. |
 
 **Bicep Configuration Excerpt**:
 
 ```bicep
-resource openAI 'Microsoft.CognitiveServices/accounts@2025-06-01' = {
-  name: 'zd-oai-avis-dev-aue'
-  location: 'australiaeast'
-  kind: 'OpenAI'
+resource foundryV2 'Microsoft.CognitiveServices/accounts@2025-06-01' = {
+  name: 'zd-ais-avis-dev-sea'
+  location: 'southeastasia'
+  kind: 'AIServices'
   sku: {
     name: 'S0'
   }
   properties: {
-    customSubDomainName: 'zd-oai-avis-dev-aue'
+    customSubDomainName: 'zd-ais-avis-dev-sea'
     disableLocalAuth: true
     publicNetworkAccess: 'Enabled' // MVP only — P1 backlog to disable
     networkAcls: {
@@ -5340,53 +5151,7 @@ resource openAI 'Microsoft.CognitiveServices/accounts@2025-06-01' = {
 
 > **Companion Resources (BCP-008 compliance)**: Because `disableLocalAuth: true` removes API key access, the same deployment stage (Stage 3: AI Services) must create a temporary role assignment for the deployment identity or data generator identity that needs to verify the deployment. Stage 4 creates `Cognitive Services OpenAI User` role assignments for the Orchestrator, Climate Agent, and Market Agent Container Apps after their system-assigned MI principal IDs are available.
 
----
-
-#### Azure AI Speech — `zd-spch-avis-dev-sea`
-
-AI Speech provides speech-to-text, text-to-speech, and Speaker Verification for the voice interaction pipeline.
-
-| Setting | Value | Justification |
-|---|---|---|
-| **Authentication (REST API)** | Managed identity — `Cognitive Services User` role for Voice Gateway | Speaker Verification REST API supports Entra token auth. |
-| **Authentication (WebSocket SDK)** | Subscription key from Key Vault (`speech-subscription-key`) | ⚠️ **SDK Limitation**: The Speech SDK's real-time WebSocket streaming does not yet support `ManagedIdentityCredential`. This is the single exception to the zero-key policy, documented in the Authentication section. The key is stored in Key Vault and accessed via managed identity — never hardcoded. |
-| **Local Auth (API Keys)** | `disableLocalAuth: false` | Cannot disable — the Speech SDK WebSocket streaming requires a subscription key. This is a known SDK limitation, not a security design choice. |
-| **Encryption at Rest** | Service-managed keys (Cognitive Services default) | DP-001 |
-| **Minimum TLS** | 1.2 (Cognitive Services default) | DP-002 |
-| **Public Network Access** | `Enabled` (MVP) | ⚠️ **Production backlog P1**: Add private endpoint (`account` sub-resource, `privatelink.cognitiveservices.azure.com`). |
-| **Data Logging** | Disabled (`loggingEnabled: false`) | Prevents Microsoft from logging audio data for service improvement — required for voice biometric data governance. |
-| **Diagnostic Settings** | `RequestResponse`, `Audit` → `pm-log-avis-dev-sea` | Track verification attempts and latency; audio data is NOT included in diagnostic logs. |
-
-**Bicep Configuration Excerpt**:
-
-```bicep
-resource speechService 'Microsoft.CognitiveServices/accounts@2025-06-01' = {
-  name: 'zd-spch-avis-dev-sea'
-  location: 'southeastasia'
-  kind: 'SpeechServices'
-  sku: {
-    name: 'S0'
-  }
-  properties: {
-    customSubDomainName: 'zd-spch-avis-dev-sea'
-    disableLocalAuth: false  // Required for Speech SDK WebSocket auth
-    publicNetworkAccess: 'Enabled' // MVP only — P1 backlog to disable
-    apiProperties: {
-      // Audio logging disabled for biometric data governance
-    }
-  }
-  tags: {
-    Environment: 'dev'
-    Project: 'avis-prototype'
-    Stage: 'ai-services'
-    ManagedBy: 'bicep'
-    Purpose: 'prototype'
-    Zone: 'zd'
-  }
-}
-```
-
-> **Speech Key Rotation**: The speech subscription key should be rotated regularly. For the MVP, rotation is manual (regenerate key in portal, update Key Vault secret). Production should implement Key Vault rotation policy with Azure Functions-based rotation automation — documented as **P3 production backlog item**.
+> **⚠️ Azure AI Speech Standalone Resource Removed**: The previous standalone Azure AI Speech resource (`zd-spch-avis-dev-sea`) has been removed. Voice Live API is accessed through the Foundry V2 (AIServices) resource, which natively includes Speech capabilities. This eliminates the need for a separate Speech service, subscription keys, and the local auth exception. See decision record: `docs/decisions/2026-04-10-voice-live-replace-speech-service.md`.
 
 ---
 
@@ -5565,8 +5330,7 @@ Every PaaS resource has diagnostic settings routing logs and metrics to the cent
 | Key Vault | `zd-kv-avis-dev-sea` | `AuditEvent` | `AllMetrics` | `pm-log-avis-dev-sea` |
 | APIM | `zd-apim-gateway-dev-sea` | `GatewayLogs` | `AllMetrics` | `pm-log-avis-dev-sea` |
 | Container Apps Env | `zd-cae-avis-dev-sea` | `ContainerAppConsoleLogs`, `ContainerAppSystemLogs` | — | `pm-log-avis-dev-sea` |
-| Azure OpenAI | `zd-oai-avis-dev-aue` | `RequestResponse` (content logging disabled), `Audit` | `AllMetrics` | `pm-log-avis-dev-sea` |
-| AI Speech | `zd-spch-avis-dev-sea` | `RequestResponse`, `Audit` | `AllMetrics` | `pm-log-avis-dev-sea` |
+| Azure AI Foundry V2 | `zd-ais-avis-dev-sea` | `RequestResponse` (content logging disabled), `Audit` | `AllMetrics` | `pm-log-avis-dev-sea` |
 | AI Search | `zd-srch-avis-dev-sea` | `OperationLogs` | `AllMetrics` | `pm-log-avis-dev-sea` |
 | Storage | `zdstavisdevsea` (blob service) | `StorageRead`, `StorageWrite`, `StorageDelete` | `Transaction` | `pm-log-avis-dev-sea` |
 | ACR | `zdcravisdevsea` | `ContainerRegistryRepositoryEvents`, `ContainerRegistryLoginEvents` | `AllMetrics` | `pm-log-avis-dev-sea` |
@@ -5580,8 +5344,7 @@ Every PaaS resource has diagnostic settings routing logs and metrics to the cent
 | Cosmos DB | ✅ Service-managed (AES-256, always-on) | ✅ TLS 1.2+ | Platform-managed |
 | Key Vault | ✅ HSM-backed (FIPS 140-2 Level 2) | ✅ TLS 1.2+ | Platform-managed |
 | Storage | ✅ SSE + infrastructure encryption (double encryption) | ✅ TLS 1.2+ (HTTPS-only) | Platform-managed |
-| Azure OpenAI | ✅ Service-managed | ✅ TLS 1.2+ | Platform-managed |
-| AI Speech | ✅ Service-managed | ✅ TLS 1.2+ | Platform-managed |
+| Azure AI Foundry V2 | ✅ Service-managed | ✅ TLS 1.2+ | Platform-managed |
 | AI Search | ✅ Service-managed (AES-256) | ✅ TLS 1.2+ | Platform-managed |
 | ACR | ✅ Service-managed | ✅ TLS 1.2+ | Platform-managed |
 | Container Apps | ✅ Ephemeral storage encrypted | ✅ TLS 1.2+ (environment-level termination) | Platform-managed |
@@ -5717,12 +5480,12 @@ This section defines the observability architecture for AVIS Asia — the OpenTe
 graph TB
     subgraph Sources["Telemetry Sources (zd zone)"]
         direction TB
-        VG["🎙️ Voice Gateway<br/>zd-ca-voice-dev-sea"]
         ORC["🧠 Orchestrator Agent<br/>zd-ca-orchestrator-dev-sea"]
         CLI["🌦️ Climate Agent<br/>zd-ca-climate-dev-sea"]
         MKT["📊 Market Agent<br/>zd-ca-market-dev-sea"]
         DASH["📺 Ops Dashboard<br/>zd-ca-dashboard-dev-sea"]
         APIM["🔀 API Management<br/>zd-apim-gateway-dev-sea"]
+        VL["🎙️ Voice Live API<br/>(managed service — emits<br/>diagnostic logs via Foundry V2)"]
     end
 
     subgraph OTel["OpenTelemetry Layer"]
@@ -5747,12 +5510,12 @@ graph TB
         ALERTS["Azure Monitor Alerts<br/>(Production backlog P3)"]
     end
 
-    VG --> SDK
     ORC --> SDK
     CLI --> SDK
     MKT --> SDK
     DASH --> SDK
     APIM -->|"GatewayLogs,<br/>AllMetrics"| DIAG
+    VL -.->|"Diagnostic logs via<br/>Foundry V2 resource"| DIAG
 
     SDK --> TRACES
     SDK --> METRICS
@@ -5773,7 +5536,7 @@ graph TB
     classDef platform fill:#E8F5E9,stroke:#2E7D32,stroke-width:2px,color:#1B5E20
     classDef consumer fill:#FFF3E0,stroke:#E65100,stroke-width:2px,color:#BF360C
 
-    class VG,ORC,CLI,MKT,DASH,APIM source
+    class ORC,CLI,MKT,DASH,APIM,VL source
     class SDK,TRACES,METRICS,LOGS otel
     class APPI,LAW,DIAG platform
     class OPSDASH,KQL,ALERTS consumer
@@ -5902,34 +5665,34 @@ opentelemetry-instrumentation-logging>=0.46b0
 
 ### Distributed Tracing
 
-The AVIS voice pipeline spans multiple services in a single farmer interaction: APIM → Voice Gateway → Orchestrator → Climate/Market Agent → Azure OpenAI → AI Search → back through the chain. Distributed tracing correlates all of these hops into a single end-to-end trace using W3C TraceContext propagation.
+The AVIS voice pipeline spans multiple services in a single farmer interaction: APIM → Voice Live API → Orchestrator → Climate/Market Agent → Azure AI Foundry V2 → AI Search → back through the chain. Distributed tracing correlates all of these hops into a single end-to-end trace using W3C TraceContext propagation.
 
 #### Trace Propagation Flow
 
 ```mermaid
 sequenceDiagram
     participant APIM as APIM Gateway
-    participant VG as Voice Gateway
+    participant VL as Voice Live API
     participant ORC as Orchestrator
     participant CA as Climate Agent
-    participant OAI as Azure OpenAI
+    participant AIS as Azure AI Foundry V2
     participant SRCH as AI Search
     participant CDB as Cosmos DB
 
     Note over APIM: TraceContext created<br/>traceparent: 00-{traceId}-{spanId}-01
 
-    APIM->>VG: POST /api/v1/conversation/message<br/>traceparent: 00-abc123-span01-01
-    activate VG
+    APIM->>VL: WebSocket /voice-live<br/>traceparent: 00-abc123-span01-01
+    activate VL
     
-    Note over VG: Span: voice.stt_transcription<br/>Parent: span01
+    Note over VL: Span: voice_live.session<br/>Parent: span01
 
-    VG->>ORC: POST /api/v1/orchestrate<br/>traceparent: 00-abc123-span02-01
+    VL->>ORC: send_to_orchestrator tool call<br/>traceparent: 00-abc123-span02-01
     activate ORC
     
     Note over ORC: Span: orchestrator.intent_classification<br/>Parent: span02
 
-    ORC->>OAI: POST /chat/completions<br/>traceparent: 00-abc123-span03-01
-    OAI-->>ORC: intent: "climate_risk"
+    ORC->>AIS: POST /chat/completions<br/>traceparent: 00-abc123-span03-01
+    AIS-->>ORC: intent: "climate_risk"
     
     Note over ORC: Span: orchestrator.route_to_agent<br/>Parent: span02
 
@@ -5944,8 +5707,8 @@ sequenceDiagram
     CA->>SRCH: Hybrid search: rice heat stress<br/>(auto-instrumented by azure-search SDK)
     SRCH-->>CA: RAG knowledge results
 
-    CA->>OAI: POST /chat/completions<br/>(grounded response generation)
-    OAI-->>CA: advisory text
+    CA->>AIS: POST /chat/completions<br/>(grounded response generation)
+    AIS-->>CA: advisory text
 
     CA-->>ORC: Risk assessment + advisory
     deactivate CA
@@ -5955,13 +5718,13 @@ sequenceDiagram
     ORC->>CDB: Save conversation turn<br/>(auto-instrumented)
     CDB-->>ORC: saved
 
-    ORC-->>VG: Response text
+    ORC-->>VL: Response text (tool call result)
     deactivate ORC
     
-    Note over VG: Span: voice.tts_synthesis<br/>Parent: span01
+    Note over VL: Voice Live TTS synthesis<br/>vi-VN-HoaiMyNeural
 
-    VG-->>APIM: Audio response
-    deactivate VG
+    VL-->>APIM: Audio response (WebSocket)
+    deactivate VL
 
     Note over APIM: End-to-end trace complete<br/>All spans share traceId: abc123
 ```
@@ -6049,7 +5812,7 @@ from opentelemetry import metrics
 
 # ─── Voice Pipeline Metrics ─────────────────────────────────────────
 
-voice_meter = metrics.get_meter("avis.voice-gateway", "0.1.0")
+voice_meter = metrics.get_meter("avis.voice-live", "0.1.0")
 
 voice_recognition_success_rate = voice_meter.create_counter(
     name="avis.voice.recognition_attempts",
@@ -6063,7 +5826,7 @@ voice_auth_outcome = voice_meter.create_counter(
     description="Count of voice authentication attempts by method and outcome",
     unit="attempts",
 )
-# Attributes: method="speaker_verification"|"personal_info_fallback",
+# Attributes: method="personal_info_verification",
 #             outcome="success"|"failure", farmer_id="farmer-xxx"
 
 stt_latency = voice_meter.create_histogram(
@@ -6078,11 +5841,12 @@ tts_latency = voice_meter.create_histogram(
     unit="ms",
 )
 
-speaker_verification_confidence = voice_meter.create_histogram(
-    name="avis.voice.speaker_verification_confidence",
-    description="Speaker verification confidence scores (0.0-1.0)",
-    unit="score",
+voice_live_tool_call_latency = voice_meter.create_histogram(
+    name="avis.voice.tool_call_latency",
+    description="Voice Live function calling tool round-trip latency in milliseconds",
+    unit="ms",
 )
+# Attributes: tool_name="verify_farmer"|"send_to_orchestrator"
 
 # ─── Agent Orchestration Metrics ─────────────────────────────────────
 
@@ -6184,36 +5948,27 @@ match_score_distribution = market_meter.create_histogram(
 #### Metric Recording Examples
 
 ```python
-# Voice Gateway — recording speech-to-text outcome
+# Orchestrator — recording Voice Live verify_farmer tool call outcome
 import time
-from shared.metrics import voice_recognition_success_rate, stt_latency
+from shared.metrics import voice_auth_attempts, tool_call_latency
 
-async def transcribe_audio(self, audio_stream, language: str = "vi-VN") -> str:
+async def handle_verify_farmer(self, farmer_id: str, field: str, answer: str) -> dict:
     start = time.perf_counter()
     try:
-        result = await self._speech_recognizer.recognize_once_async()
+        profile = await self._cosmos_client.read_item(farmer_id)
+        expected = profile["personalVerification"].get(field)
         elapsed_ms = (time.perf_counter() - start) * 1000
         
-        stt_latency.record(elapsed_ms, {"language": language})
+        tool_call_latency.record(elapsed_ms, {"tool": "verify_farmer"})
         
-        if result.reason == speechsdk.ResultReason.RecognizedSpeech:
-            voice_recognition_success_rate.add(
-                1, {"outcome": "success", "language": language}
-            )
-            return result.text
-        elif result.reason == speechsdk.ResultReason.NoMatch:
-            voice_recognition_success_rate.add(
-                1, {"outcome": "no_speech", "language": language}
-            )
-            return ""
-        else:
-            voice_recognition_success_rate.add(
-                1, {"outcome": "failure", "language": language}
-            )
-            return ""
+        matched = expected and expected.lower() == answer.lower()
+        voice_auth_attempts.add(
+            1, {"method": "personal-info", "outcome": "success" if matched else "failure"}
+        )
+        return {"verified": matched, "field": field}
     except Exception:
-        voice_recognition_success_rate.add(
-            1, {"outcome": "failure", "language": language}
+        voice_auth_attempts.add(
+            1, {"method": "personal-info", "outcome": "error"}
         )
         raise
 ```
@@ -6257,11 +6012,9 @@ async def generate_advisory(self, risk_assessment: dict, rag_results: list) -> d
 
 | Metric Name | Type | Agent | Purpose | Key Attributes |
 |---|---|---|---|---|
-| `avis.voice.recognition_attempts` | Counter | Voice Gateway | Track STT success rate | `outcome`, `language` |
-| `avis.voice.auth_attempts` | Counter | Voice Gateway | Track voice auth effectiveness | `method`, `outcome` |
-| `avis.voice.stt_latency` | Histogram | Voice Gateway | Monitor transcription performance | `language` |
-| `avis.voice.tts_latency` | Histogram | Voice Gateway | Monitor synthesis performance | `language` |
-| `avis.voice.speaker_verification_confidence` | Histogram | Voice Gateway | Monitor biometric quality | — |
+| `avis.voice.auth_attempts` | Counter | Orchestrator (via Voice Live tool call) | Track personal-info verification effectiveness | `method`, `outcome` |
+| `avis.voice.tool_call_latency` | Histogram | Orchestrator | Monitor Voice Live function calling round-trip | `tool` |
+| `avis.orchestrator.intent_latency` | Histogram | Orchestrator | Monitor intent classification latency | `intent` |
 | `avis.orchestration.agent_response_latency` | Histogram | Orchestrator | Monitor per-agent latency | `agent_name` |
 | `avis.orchestration.total_latency` | Histogram | Orchestrator | Monitor end-to-end orchestration time | `intent` |
 | `avis.orchestration.agent_invocations` | Counter | Orchestrator | Track agent usage and failures | `agent_name`, `outcome` |
@@ -6803,8 +6556,7 @@ The complete set of diagnostic settings (one per PaaS resource) is deployed in t
 | Cosmos DB (`zd-cosmos-avis-dev-sea`) | `diag-zd-cosmos-avis-dev-sea` | Stage 2 (Data) |
 | Storage (`zdstavisdevsea`) | `diag-zdstavisdevsea` | Stage 2 (Data) |
 | AI Search (`zd-srch-avis-dev-sea`) | `diag-zd-srch-avis-dev-sea` | Stage 2 (Data) |
-| Azure OpenAI (`zd-oai-avis-dev-aue`) | `diag-zd-oai-avis-dev-aue` | Stage 3 (AI Services) |
-| AI Speech (`zd-spch-avis-dev-sea`) | `diag-zd-spch-avis-dev-sea` | Stage 3 (AI Services) |
+| Azure AI Foundry V2 (`zd-ais-avis-dev-sea`) | `diag-zd-ais-avis-dev-sea` | Stage 3 (AI Services) |
 | ACR (`zdcravisdevsea`) | `diag-zdcravisdevsea` | Stage 4 (Compute) |
 | Container Apps Env (`zd-cae-avis-dev-sea`) | `diag-zd-cae-avis-dev-sea` | Stage 4 (Compute) |
 | APIM (`zd-apim-gateway-dev-sea`) | `diag-zd-apim-gateway-dev-sea` | Stage 4 (Compute) |
@@ -6842,12 +6594,11 @@ requests
 
 | Service Name | Status Indicator | Data Source |
 |---|---|---|
-| `avis-voice-gateway` | Green/Yellow/Red based on error rate + latency | Application Insights `requests` table |
 | `avis-orchestrator-agent` | Green/Yellow/Red | Application Insights `requests` table |
 | `avis-climate-risk-agent` | Green/Yellow/Red | Application Insights `requests` table |
 | `avis-market-intelligence-agent` | Green/Yellow/Red | Application Insights `requests` table |
 | `avis-ops-dashboard` | Green/Yellow/Red | Application Insights `requests` table |
-| Azure OpenAI | Latency + token usage | `customMetrics` (LLM token counters) |
+| Azure AI Foundry V2 | Latency + token usage | `customMetrics` (LLM token counters) + Foundry V2 diagnostic logs |
 | Cosmos DB | RU consumption + throttling | `AzureDiagnostics` (Cosmos diagnostic logs) |
 
 #### Active Agents Panel
@@ -7165,23 +6916,7 @@ customMetrics
 ```kusto
 // Agent error rates
 customMetrics
-| whereI don't have a previous response that was cut off — this appears to be the start of our conversation. I have your full system context loaded, including:
-
-- **Project**: avis-prototype
-- **Region**: australiaeast
-- **IaC Tool**: Bicep
-- **Environment**: dev
-- **Naming Strategy**: microsoft-alz
-
-To design your architecture, I need the **requirements from the discovery conversation** between you and the biz-analyst. 
-
-Could you share:
-
-1. **What problem is this prototype solving?** (e.g., "AI-powered document processing", "customer-facing API with data persistence", etc.)
-2. **The discovery output / requirements document** from the biz-analyst conversation
-3. **Any specific constraints or overrides** that were discussed
-
-Alternatively, if you'd like to use one of the available workload templates (`ai-app`, `data-pipeline`, `microservices`, `serverless-api`, `web-app`), let me know which one best fits your scenario and I'll adapt it to your naming conventions and project context.
+| where name startswith "agent_"
 
 ## Operations Dashboard
 
@@ -7366,8 +7101,7 @@ Provides at-a-glance operational status for every service in the AVIS architectu
 
 | Service | SLA Latency Threshold (P95) | Additional Metrics |
 |---|---|---|
-| Voice Gateway (`avis-voice-gateway`) | 2000 ms | STT success rate, TTS latency, active voice sessions |
-| Orchestrator (`avis-orchestrator-agent`) | 3000 ms | Total orchestration latency, intent classification distribution |
+| Orchestrator (`avis-orchestrator-agent`) | 3000 ms | Intent classification latency, Voice Live tool call latency, agent routing || Orchestrator (`avis-orchestrator-agent`) | 3000 ms | Total orchestration latency, intent classification distribution |
 | Climate Agent (`avis-climate-risk-agent`) | 2500 ms | Advisories generated, RAG grounding rate, risk assessment latency |
 | Market Agent (`avis-market-intelligence-agent`) | 2000 ms | Match attempts, consent flow completions |
 | Azure OpenAI | 1500 ms (per-call) | Tokens used (prompt + completion), calls per minute, throttle count |
@@ -7446,7 +7180,6 @@ async def get_service_health():
 
 
 SERVICE_THRESHOLDS = {
-    "avis-voice-gateway": 2000,
     "avis-orchestrator-agent": 3000,
     "avis-climate-risk-agent": 2500,
     "avis-market-intelligence-agent": 2000,
@@ -7538,10 +7271,9 @@ Displays the A2A Agent Registry — all registered agents with their agent cards
 
 | Agent | Capabilities | Protocol |
 |---|---|---|
-| `orchestrator-agent` | `["intent-classification", "agent-routing", "response-generation", "conversation-management"]` | A2A/1.0 |
+| `orchestrator-agent` | `["intent-classification", "agent-routing", "response-generation", "conversation-management", "voice-live-tool-handling"]` | A2A/1.0 |
 | `climate-risk-agent` | `["risk-assessment", "alert-generation", "rag-advisory"]` | A2A/1.0 |
 | `market-intelligence-agent` | `["buyer-matching", "consent-management", "price-analysis"]` | A2A/1.0 |
-| `voice-gateway` | `["speech-to-text", "text-to-speech", "speaker-verification"]` | A2A/1.0 |
 
 The dashboard joins the static agent card data from Cosmos DB with the live activity data from the KQL query defined in the Observability and Monitoring section's "Active Agents Panel" subsection, rendering each agent as an expandable card with both metadata and real-time status.
 
@@ -8356,7 +8088,7 @@ All Key Vault references use the Container App's system-assigned managed identit
 
 This section provides the detailed, per-resource configuration for every Azure service in the AVIS Asia architecture. Each resource entry specifies the exact ALZ-compliant name, SKU, tier, key configuration properties, governance policy compliance, and deployment stage assignment. Platform monitoring resources are placed in the `pm` (Management Platform) zone; all application resources are placed in the `zd` (Development Zone).
 
-> **Region Note**: The primary application region is `southeastasia` (Singapore). Azure OpenAI is deployed to `australiaeast` due to GPT-4o model availability constraints in Singapore. The IaC deployment metadata region is `australiaeast` per project context, but resource deployment targets `southeastasia` unless noted otherwise.
+> **Region Note**: The primary application region is `southeastasia` (Singapore). Azure AI Foundry V2 (AIServices kind) is deployed in `southeastasia` with GPT-4.1 and Voice Live API, eliminating the previous Australia East dependency. The IaC deployment metadata region is `australiaeast` per project context, but resource deployment targets `southeastasia`.
 
 ---
 
@@ -8374,17 +8106,15 @@ This section provides the detailed, per-resource configuration for every Azure s
 | 8 | Cosmos DB Account | `zd-cosmos-avis-dev-sea` | zd | southeastasia | Serverless | 2 |
 | 9 | Storage Account | `zdstavisdevsea` | zd | southeastasia | Standard LRS | 2 |
 | 10 | AI Search | `zd-srch-avis-dev-sea` | zd | southeastasia | Basic | 2 |
-| 11 | Azure OpenAI | `zd-oai-avis-dev-aue` | zd | australiaeast | S0 | 3 |
-| 12 | AI Speech | `zd-spch-avis-dev-sea` | zd | southeastasia | S0 | 3 |
+| 11 | Azure AI Foundry V2 (AIServices) | `zd-ais-avis-dev-sea` | zd | southeastasia | S0 | 3 |
 | 13 | Container Registry | `zdcravisdevsea` | zd | southeastasia | Basic | 4 |
 | 14 | Container Apps Env | `zd-cae-avis-dev-sea` | zd | southeastasia | Consumption | 4 |
-| 15 | Container App | `zd-ca-voice-dev-sea` | zd | southeastasia | Consumption | 4 |
-| 16 | Container App | `zd-ca-orchestrator-dev-sea` | zd | southeastasia | Consumption | 4 |
-| 17 | Container App | `zd-ca-climate-dev-sea` | zd | southeastasia | Consumption | 4 |
-| 18 | Container App | `zd-ca-market-dev-sea` | zd | southeastasia | Consumption | 4 |
-| 19 | Container App | `zd-ca-dashboard-dev-sea` | zd | southeastasia | Consumption | 4 |
-| 20 | API Management | `zd-apim-gateway-dev-sea` | zd | southeastasia | Developer | 4 |
-| 21 | Azure AD B2C | `avisprototypeb2c.onmicrosoft.com` | pi | — | Free | 5 |
+| 15 | Container App | `zd-ca-orchestrator-dev-sea` | zd | southeastasia | Consumption | 4 |
+| 16 | Container App | `zd-ca-climate-dev-sea` | zd | southeastasia | Consumption | 4 |
+| 17 | Container App | `zd-ca-market-dev-sea` | zd | southeastasia | Consumption | 4 |
+| 18 | Container App | `zd-ca-dashboard-dev-sea` | zd | southeastasia | Consumption | 4 |
+| 19 | API Management | `zd-apim-gateway-dev-sea` | zd | southeastasia | Developer | 4 |
+| 20 | Azure AD B2C | `avisprototypeb2c.onmicrosoft.com` | pi | — | Free | 5 |
 
 ---
 
@@ -8692,8 +8422,7 @@ resource kvDiagnostics 'Microsoft.Insights/diagnosticSettings@2021-05-01-preview
 | Secret Name | Content | Source |
 |---|---|---|
 | `cosmos-endpoint` | `https://zd-cosmos-avis-dev-sea.documents.azure.com:443/` | Stage 2 output |
-| `openai-endpoint` | `https://zd-oai-avis-dev-aue.openai.azure.com/` | Stage 3 output |
-| `speech-endpoint` | `https://southeastasia.api.cognitive.microsoft.com/` | Stage 3 output |
+| `openai-endpoint` | `https://zd-ais-avis-dev-sea.openai.azure.com/` | Stage 3 output |
 | `search-endpoint` | `https://zd-srch-avis-dev-sea.search.windows.net` | Stage 2 output |
 | `tenant-id` | Azure AD tenant ID | Deployment parameter |
 | `dashboard-app-client-id` | Dashboard app registration client ID | Stage 5 output (B2C/Entra config) |
@@ -9472,26 +9201,27 @@ resource searchDiagnostics 'Microsoft.Insights/diagnosticSettings@2021-05-01-pre
 
 ---
 
-#### 11. Azure OpenAI — `zd-oai-avis-dev-aue`
+#### 11. Azure AI Foundry V2 — `zd-ais-avis-dev-sea`
 
-The core AI inference engine for all agent reasoning, intent classification, response generation, and RAG-grounded advisory generation. Deployed in Australia East due to GPT-4o model availability constraints in Southeast Asia.
+Unified AI Services resource providing OpenAI model inference (GPT-4.1, text-embedding-3-large) and Voice Live API for speech-to-speech interaction. Replaces both the standalone Azure OpenAI (`zd-oai-avis-dev-aue`) and standalone Azure AI Speech (`zd-spch-avis-dev-sea`) resources. See [decision record](../../docs/decisions/2026-04-10-voice-live-replace-speech-service.md).
 
 | Setting | Value | Governance |
 |---|---|---|
-| **Name** | `zd-oai-avis-dev-aue` | Region suffix `aue` (Australia East) |
-| **Location** | `australiaeast` | GPT-4o availability; closest region to Singapore with model support |
+| **Name** | `zd-ais-avis-dev-sea` | AIServices kind — unified access to OpenAI + Voice Live |
+| **Location** | `southeastasia` | GPT-4.1 + Voice Live + Vietnamese STT/TTS all available in SEA |
 | **Resource Group** | `zd-rg-avis-dev-sea` | Same RG as other app resources |
-| **SKU** | `S0` | Standard tier for Azure OpenAI |
-| **Custom Domain** | Disabled | Not needed for prototype |
-| **Local Auth** | Disabled | [AUTH-001] Entra RBAC only |
+| **Kind** | `AIServices` | Unified Cognitive Services kind — replaces separate OpenAI + SpeechServices |
+| **SKU** | `S0` | Standard tier |
+| **Custom Sub-Domain** | `zd-ais-avis-dev-sea` | Required for Entra token auth |
+| **Local Auth** | Disabled | [AUTH-001] Entra RBAC only — zero-key architecture |
 | **Public Network Access** | Enabled | MVP shortcut; production: private endpoint (P1 backlog) |
 | **Content Filtering** | Default (Microsoft-managed) | Responsible AI compliance |
 
 ```bicep
-resource openAI 'Microsoft.CognitiveServices/accounts@2025-06-01' = {
-  name: 'zd-oai-avis-dev-aue'
-  location: 'australiaeast'
-  kind: 'OpenAI'
+resource foundryV2 'Microsoft.CognitiveServices/accounts@2025-06-01' = {
+  name: 'zd-ais-avis-dev-sea'
+  location: 'southeastasia'
+  kind: 'AIServices'
   sku: {
     name: 'S0'
   }
@@ -9501,7 +9231,7 @@ resource openAI 'Microsoft.CognitiveServices/accounts@2025-06-01' = {
     networkAcls: {
       defaultAction: 'Allow'
     }
-    customSubDomainName: 'zd-oai-avis-dev-aue'
+    customSubDomainName: 'zd-ais-avis-dev-sea'
   }
   identity: {
     type: 'SystemAssigned'
@@ -9521,15 +9251,15 @@ resource openAI 'Microsoft.CognitiveServices/accounts@2025-06-01' = {
 
 | Identity | Role | Scope | Justification |
 |---|---|---|---|
-| `zd-id-avis-dev-sea` | `Cognitive Services OpenAI User` | OpenAI Account | All agents call OpenAI for inference |
+| `zd-id-avis-dev-sea` | `Cognitive Services User` | Foundry V2 Account | All agents call Foundry V2 for inference + Voice Live API |
 
 ```bicep
-resource openAIUser 'Microsoft.Authorization/roleAssignments@2025-06-01' = {
-  name: guid(openAI.id, appIdentity.id, 'Cognitive Services OpenAI User')
-  scope: openAI
+resource foundryV2User 'Microsoft.Authorization/roleAssignments@2025-06-01' = {
+  name: guid(foundryV2.id, appIdentity.id, 'Cognitive Services User')
+  scope: foundryV2
   properties: {
     principalId: appIdentity.properties.principalId
-    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '5e0bd9bd-7b93-4f28-af87-19fc36ad61bd')
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'a97b65f3-24c7-4388-baec-2e87135dc908')
     principalType: 'ServicePrincipal'
   }
 }
@@ -9537,51 +9267,32 @@ resource openAIUser 'Microsoft.Authorization/roleAssignments@2025-06-01' = {
 
 ##### Model Deployments
 
-| Deployment Name | Model | Version | Capacity (TPM) | Purpose |
-|---|---|---|---|---|
-| `gpt-4o` | `gpt-4o` | `2024-08-06` | 30K TPM | Primary reasoning: intent classification, advisory generation, response synthesis |
-| `gpt-4o-mini` | `gpt-4o-mini` | `2024-07-18` | 60K TPM | Lightweight tasks: conversation summarization, entity extraction |
-| `text-embedding-ada-002` | `text-embedding-ada-002` | `2` | 120K TPM | RAG document embedding and query embedding for AI Search vector field |
+| Deployment Name | Model | Version | SKU | Capacity (TPM) | Purpose |
+|---|---|---|---|---|---|
+| `gpt-4.1` | `gpt-4.1` | `2025-04-14` | GlobalStandard | 50K TPM | Primary reasoning: intent classification, advisory generation, response synthesis, Voice Live API backbone |
+| `text-embedding-3-large` | `text-embedding-3-large` | `1` | Standard | 120K TPM | RAG document embedding (3072 dims) and query embedding for AI Search vector field |
 
 ```bicep
-resource gpt4oDeployment 'Microsoft.CognitiveServices/accounts/deployments@2025-06-01' = {
-  parent: openAI
-  name: 'gpt-4o'
+resource gpt41Deployment 'Microsoft.CognitiveServices/accounts/deployments@2025-06-01' = {
+  parent: foundryV2
+  name: 'gpt-4.1'
   sku: {
-    name: 'Standard'
-    capacity: 30
+    name: 'GlobalStandard'
+    capacity: 50
   }
   properties: {
     model: {
       format: 'OpenAI'
-      name: 'gpt-4o'
-      version: '2024-08-06'
+      name: 'gpt-4.1'
+      version: '2025-04-14'
     }
     raiPolicyName: 'Microsoft.DefaultV2'
   }
-}
-
-resource gpt4oMiniDeployment 'Microsoft.CognitiveServices/accounts/deployments@2025-06-01' = {
-  parent: openAI
-  name: 'gpt-4o-mini'
-  sku: {
-    name: 'Standard'
-    capacity: 60
-  }
-  properties: {
-    model: {
-      format: 'OpenAI'
-      name: 'gpt-4o-mini'
-      version: '2024-07-18'
-    }
-    raiPolicyName: 'Microsoft.DefaultV2'
-  }
-  dependsOn: [gpt4oDeployment]  // Sequential deployment to avoid conflicts
 }
 
 resource embeddingDeployment 'Microsoft.CognitiveServices/accounts/deployments@2025-06-01' = {
-  parent: openAI
-  name: 'text-embedding-ada-002'
+  parent: foundryV2
+  name: 'text-embedding-3-large'
   sku: {
     name: 'Standard'
     capacity: 120
@@ -9589,31 +9300,47 @@ resource embeddingDeployment 'Microsoft.CognitiveServices/accounts/deployments@2
   properties: {
     model: {
       format: 'OpenAI'
-      name: 'text-embedding-ada-002'
-      version: '2'
+      name: 'text-embedding-3-large'
+      version: '1'
     }
   }
-  dependsOn: [gpt4oMiniDeployment]
+  dependsOn: [gpt41Deployment]  // Sequential deployment to avoid conflicts
 }
 ```
 
 **Model Routing Strategy**:
 
-| Agent | Task | Model Deployment |
+| Agent / Component | Task | Model Deployment |
 |---|---|---|
-| Orchestrator | Intent classification | `gpt-4o-mini` (fast, low cost) |
-| Orchestrator | Response synthesis (multi-agent merge) | `gpt-4o` |
-| Climate Agent | Risk assessment + advisory generation | `gpt-4o` (requires strong reasoning) |
-| Market Agent | Criteria analysis + match scoring | `gpt-4o` |
-| Data Generator | Embedding for RAG index | `text-embedding-ada-002` |
-| Climate Agent | Query embedding for RAG search | `text-embedding-ada-002` |
+| Voice Live API | Speech-to-speech interaction (STT + reasoning + TTS) | `gpt-4.1` (via Voice Live WebSocket) |
+| Orchestrator | Intent classification | `gpt-4.1` (lightweight prompt, fast response) |
+| Orchestrator | Response synthesis (multi-agent merge) | `gpt-4.1` |
+| Climate Agent | Risk assessment + advisory generation | `gpt-4.1` (requires strong reasoning) |
+| Market Agent | Criteria analysis + match scoring | `gpt-4.1` |
+| Data Generator | Embedding for RAG index | `text-embedding-3-large` |
+| Climate Agent | Query embedding for RAG search | `text-embedding-3-large` |
+
+> **Model Consolidation Note**: GPT-4.1 replaces both GPT-4o (reasoning) and GPT-4o-mini (lightweight tasks). GPT-4.1 offers improved instruction-following and lower cost per token compared to GPT-4o, making the mini deployment unnecessary. text-embedding-3-large (3072 dimensions) replaces text-embedding-ada-002 (1536 dimensions) for improved retrieval quality.
+
+##### Voice Live API Configuration
+
+Voice Live is accessed via the Foundry V2 resource's `/voice-live` WebSocket endpoint. No separate Speech resource is needed — STT, TTS, noise suppression, echo cancellation, and end-of-turn detection are all built in.
+
+| Capability | Configuration | Notes |
+|---|---|---|
+| **STT Language** | `vi-VN` | Vietnamese (Vietnam) — neural STT built into Voice Live |
+| **TTS Voice** | `vi-VN-HoaiMyNeural` | Primary female neural voice for Vietnamese |
+| **TTS Voice (alt)** | `vi-VN-NamMinhNeural` | Male alternative |
+| **Model** | `gpt-4.1` deployment | Backbone LLM for Voice Live session |
+| **Function Calling** | `verify_farmer`, `send_to_orchestrator` | Tool definitions registered per session |
+| **Turn Detection** | Server VAD (built-in) | Advanced end-of-turn detection with noise suppression |
 
 **Diagnostic Setting** (Stage 3):
 
 ```bicep
-resource openAIDiagnostics 'Microsoft.Insights/diagnosticSettings@2021-05-01-preview' = {
-  name: 'diag-zd-oai-avis-dev-aue'
-  scope: openAI
+resource foundryV2Diagnostics 'Microsoft.Insights/diagnosticSettings@2021-05-01-preview' = {
+  name: 'diag-zd-ais-avis-dev-sea'
+  scope: foundryV2
   properties: {
     workspaceId: logAnalytics.id
     logs: [
@@ -9630,139 +9357,11 @@ resource openAIDiagnostics 'Microsoft.Insights/diagnosticSettings@2021-05-01-pre
 
 > **Note on RequestResponse logging**: The `RequestResponse` category logs prompt and completion content. For production with PII concerns, this should be disabled and replaced with application-level logging that strips PII (see the PII-safe telemetry filter in the Observability section). For the prototype with simulated data, it's enabled to support debugging and demo preparation.
 
-**Outputs**: `openAI.id`, `openAI.properties.endpoint`
+**Outputs**: `foundryV2.id`, `foundryV2.properties.endpoint`
 
 ---
 
-#### 12. Azure AI Speech — `zd-spch-avis-dev-sea`
-
-Provides the voice interaction pipeline: speech-to-text (STT) for Vietnamese transcription, text-to-speech (TTS) for Vietnamese synthesis, and Speaker Verification for voice biometric authentication.
-
-| Setting | Value | Governance |
-|---|---|---|
-| **Name** | `zd-spch-avis-dev-sea` | — |
-| **Location** | `southeastasia` | Vietnamese language support available in SEA region |
-| **Resource Group** | `zd-rg-avis-dev-sea` | — |
-| **Kind** | `SpeechServices` | — |
-| **SKU** | `S0` | Standard tier — required for Speaker Verification; free tier does not support it |
-| **Local Auth** | Disabled | [AUTH-001] Entra RBAC only |
-| **Public Network Access** | Enabled | MVP shortcut |
-
-```bicep
-resource speechService 'Microsoft.CognitiveServices/accounts@2025-06-01' = {
-  name: 'zd-spch-avis-dev-sea'
-  location: 'southeastasia'
-  kind: 'SpeechServices'
-  sku: {
-    name: 'S0'
-  }
-  properties: {
-    disableLocalAuth: true
-    publicNetworkAccess: 'Enabled'
-    networkAcls: {
-      defaultAction: 'Allow'
-    }
-    customSubDomainName: 'zd-spch-avis-dev-sea'
-  }
-  identity: {
-    type: 'SystemAssigned'
-  }
-  tags: {
-    Environment: 'dev'
-    Project: 'avis-prototype'
-    Stage: 'ai-services'
-    ManagedBy: 'bicep'
-    Purpose: 'prototype'
-    Zone: 'zd'
-  }
-}
-```
-
-**Companion RBAC (Same Stage — [BCP-008])**:
-
-| Identity | Role | Scope | Justification |
-|---|---|---|---|
-| `zd-id-avis-dev-sea` | `Cognitive Services Speech User` | Speech Service | Voice Gateway calls STT/TTS/Speaker Verification |
-
-```bicep
-resource speechUser 'Microsoft.Authorization/roleAssignments@2025-06-01' = {
-  name: guid(speechService.id, appIdentity.id, 'Cognitive Services Speech User')
-  scope: speechService
-  properties: {
-    principalId: appIdentity.properties.principalId
-    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'f2dc8367-1007-4938-bd23-fe263f013447')
-    principalType: 'ServicePrincipal'
-  }
-}
-```
-
-[SEARCH: Azure AI Speech Cognitive Services Speech User RBAC role ID speaker verification managed identity]
-
-##### Vietnamese Language Configuration
-
-| Capability | Language Code | Model | Notes |
-|---|---|---|---|
-| **Speech-to-Text** | `vi-VN` | Default neural STT | Vietnamese (Vietnam) locale supported |
-| **Text-to-Speech** | `vi-VN` | `vi-VN-HoaiMyNeural` (female) / `vi-VN-NamMinhNeural` (male) | Neural voices for natural-sounding Vietnamese |
-| **Speaker Verification** | Language-independent | Text-independent verification | Voiceprint enrollment uses 3+ utterances; verification uses single utterance |
-
-**Voice Gateway SDK Configuration** (application code — not Bicep):
-
-```python
-# src/voice-gateway/config.py
-"""Speech service configuration for Vietnamese voice interaction."""
-
-SPEECH_CONFIG = {
-    "stt": {
-        "language": "vi-VN",
-        "enable_dictation": False,
-        "profanity_option": "raw",  # Don't mask words in agricultural context
-        "output_format": "detailed",  # Include confidence scores
-    },
-    "tts": {
-        "voice_name": "vi-VN-HoaiMyNeural",  # Primary voice
-        "voice_name_male": "vi-VN-NamMinhNeural",  # Alternative
-        "output_format": "audio-16khz-128kbitrate-mono-mp3",
-        "speaking_rate": "0%",  # Normal rate; adjust for clarity if needed
-    },
-    "speaker_verification": {
-        "verification_type": "TextIndependent",
-        "min_enrollment_utterances": 3,
-        "confidence_threshold": 0.65,  # Accept above this; fallback below
-    },
-}
-```
-
-**Diagnostic Setting** (Stage 3):
-
-```bicep
-resource speechDiagnostics 'Microsoft.Insights/diagnosticSettings@2021-05-01-preview' = {
-  name: 'diag-zd-spch-avis-dev-sea'
-  scope: speechService
-  properties: {
-    workspaceId: logAnalytics.id
-    logs: [
-      { category: 'Audit', enabled: true }
-      { category: 'RequestResponse', enabled: false }  // Contains audio data — privacy
-    ]
-    metrics: [
-      { category: 'AllMet
-
----
-**⚠ Governance warnings:**
-- Key Vault access policies detected — use enable_rbac_authorization = true with role assignments instead.
-- Possible credential/secret in output — use managed identity instead of connection strings or keys.
-- Possible hard-coded value detected — externalize secrets to Key Vault or use managed identity.I don't have a previous response in our conversation that was cut off — this appears to be the start of our interaction.
-
-Could you help me understand what you need? Here are a few possibilities:
-
-1. **If you have requirements from a discovery conversation** — please share them and I'll design the Azure architecture.
-
-2. **If a previous architecture design was being generated and got cut off** — could you paste the portion you already received? I'll identify where it stopped and continue from that exact point.
-
-3. **If you're starting fresh** — tell me what you'd like to build and I'll begin the architecture design process.
-
-What would you like to do?
+> **Azure AI Speech — REMOVED**: The standalone Azure AI Speech resource (`zd-spch-avis-dev-sea`) has been removed. All speech capabilities (STT, TTS, voice interaction) are now provided by the Voice Live API through the Foundry V2 resource above. Speaker Verification has been replaced with personal-info verification via Voice Live function calling. See [decision record](../../docs/decisions/2026-04-10-voice-live-replace-speech-service.md).
 
 ## Data Flow
 
@@ -9772,67 +9371,72 @@ This section defines the four primary data flows through the AVIS Asia architect
 
 ### Flow 1: Voice Conversation (Farmer → Advisory Response)
 
-This is the primary interaction flow — a farmer calls in, speaks in Vietnamese, is authenticated via voice biometrics, and receives a spoken advisory response synthesized from one or more specialist agents with RAG-grounded knowledge.
+This is the primary interaction flow — a farmer calls in, speaks in Vietnamese, is authenticated via conversational personal-info verification through Voice Live, and receives a spoken advisory response synthesized from one or more specialist agents with RAG-grounded knowledge. Voice Live handles STT, TTS, turn detection, and function calling in a single WebSocket session.
 
 **Trigger**: Farmer initiates voice call (simulated via web interface for demo; production: phone/PSTN gateway)
 
-**End-to-end latency target**: < 8 seconds (STT + auth + orchestration + agent reasoning + RAG + response synthesis + TTS)
+**End-to-end latency target**: < 8 seconds (Voice Live speech-to-speech + verification + orchestration + agent reasoning + RAG + response synthesis)
 
 ```mermaid
 sequenceDiagram
     participant F as 👨‍🌾 Farmer<br/>(Voice Input)
-    participant VG as 🎙️ Voice Gateway<br/>zd-ca-voice-dev-sea
-    participant SPK as 🔐 Speaker Verification<br/>zd-spch-avis-dev-sea
-    participant STT as 🗣️ Speech-to-Text<br/>zd-spch-avis-dev-sea
+    participant VL as 🎙️ Voice Live API<br/>zd-ais-avis-dev-sea
     participant APIM as 🔀 API Management<br/>zd-apim-gateway-dev-sea
     participant ORC as 🧠 Orchestrator<br/>zd-ca-orchestrator-dev-sea
     participant CDB as 🗄️ Cosmos DB<br/>zd-cosmos-avis-dev-sea
     participant CLM as 🌦️ Climate Agent<br/>zd-ca-climate-dev-sea
     participant MKT as 📊 Market Agent<br/>zd-ca-market-dev-sea
-    participant OAI as 🤖 Azure OpenAI<br/>zd-oai-avis-dev-aue
+    participant AIS as 🤖 Azure AI Foundry V2<br/>zd-ais-avis-dev-sea
     participant SRC as 🔍 AI Search<br/>zd-srch-avis-dev-sea
-    participant TTS as 📢 Text-to-Speech<br/>zd-spch-avis-dev-sea
 
-    Note over F,TTS: === Phase 1: Voice Input & Authentication ===
+    Note over F,SRC: === Phase 1: Voice Live Session & Authentication ===
 
-    F->>VG: Audio stream (Vietnamese speech)
+    F->>VL: WebSocket connect + audio stream (Vietnamese speech)<br/>MI: zd-id-avis-dev-sea<br/>Model: gpt-4.1 deployment
     
-    VG->>STT: Audio → STT (vi-VN)<br/>MI: zd-id-avis-dev-sea<br/>Role: Cognitive Services Speech User
-    STT-->>VG: Transcribed text + confidence score
+    Note over VL: Voice Live handles:<br/>- STT (vi-VN neural)<br/>- Noise suppression + echo cancellation<br/>- Server VAD turn detection<br/>- GPT-4.1 reasoning<br/>- TTS (vi-VN-HoaiMyNeural)
+
+    Note over VL: First turn of session →<br/>Voice Live triggers verify_farmer tool
+
+    VL->>VL: Function call: verify_farmer<br/>{ step: "name" }
+    VL->>F: 🔊 TTS: "Xin chào! Bạn tên gì ạ?"<br/>(Hello! What is your name?)
+    F->>VL: Audio: farmer speaks name
     
-    Note over VG: First turn of session?<br/>Authenticate farmer
+    VL->>APIM: verify_farmer tool call<br/>{ name: "Nguyen Van A" }<br/>MI: Foundry V2 system MI
+    APIM->>ORC: Forward verification request
+    ORC->>CDB: Query farmer-profiles by name<br/>Container: farmer-profiles<br/>MI: zd-id-avis-dev-sea
+    CDB-->>ORC: Candidate matches
+    ORC-->>APIM: { status: "need_more_info", nextStep: "fatherName" }
+    APIM-->>VL: Verification response
 
-    VG->>SPK: Audio sample → Speaker Verification<br/>MI: zd-id-avis-dev-sea<br/>TextIndependent verification
-    SPK-->>VG: Verification result<br/>(confidence ≥ 0.65 = pass)
-
-    alt Speaker Verification Passes
-        VG->>CDB: Lookup farmer profile by voiceprint enrollmentId<br/>MI: zd-id-avis-dev-sea<br/>Role: Cosmos DB Built-in Data Contributor<br/>Container: farmer-profiles
-        CDB-->>VG: Farmer profile (farmerId, regionId, crops, language)
-    else Speaker Verification Fails / Below Threshold
-        VG->>F: TTS: "Please verify your identity"<br/>(name, DOB, address fallback)
-        F->>VG: Spoken personal info
-        VG->>STT: Audio → STT for fallback verification
-        STT-->>VG: Transcribed verification info
-        VG->>CDB: Match against farmer-profiles demographics
-        CDB-->>VG: Matched farmer profile or rejection
-    end
-
-    Note over F,TTS: === Phase 2: Orchestration & Intent Classification ===
-
-    VG->>APIM: POST /api/v1/conversation<br/>Headers: farmerId, conversationId, turnNumber<br/>Body: { text, language, regionId }<br/>Auth: APIM MI → Container App
+    VL->>F: 🔊 TTS: "Tên cha bạn là gì?"<br/>(What is your father's name?)
+    F->>VL: Audio: farmer speaks father's name
     
-    APIM->>ORC: Forward request<br/>MI: APIM system MI<br/>JWT validation passed
+    VL->>APIM: verify_farmer tool call<br/>{ name: "Nguyen Van A", fatherName: "Nguyen Van B" }
+    APIM->>ORC: Forward verification
+    ORC->>CDB: Progressive match on farmer-profiles<br/>personalVerification.fatherName
+    CDB-->>ORC: Verified farmer profile
+    ORC-->>APIM: { status: "verified", farmerId, regionId }
+    APIM-->>VL: Farmer verified
+
+    Note over F,SRC: === Phase 2: Conversation & Intent Classification ===
+
+    F->>VL: Audio: farmer speaks question (Vietnamese)
+    
+    VL->>VL: Function call: send_to_orchestrator<br/>{ text: transcribed question,<br/>farmerId, regionId, language: "vi-VN" }
+
+    VL->>APIM: send_to_orchestrator tool call<br/>Headers: farmerId, conversationId<br/>Body: { text, language, regionId }
+    APIM->>ORC: Forward request<br/>MI: APIM system MI
 
     ORC->>CDB: Load/create conversation session<br/>MI: zd-id-avis-dev-sea<br/>Container: conversations<br/>Partition: farmerId
     CDB-->>ORC: Conversation context (prior turns, intents)
 
-    ORC->>OAI: Intent classification<br/>Model: gpt-4o-mini (fast, low cost)<br/>MI: zd-id-avis-dev-sea<br/>Role: Cognitive Services OpenAI User
-    Note over ORC,OAI: System prompt includes:<br/>- Available agent capabilities<br/>- Farmer's crop stage & region<br/>- Conversation history summary
-    OAI-->>ORC: Classified intent + confidence<br/>e.g., { intent: "climate_risk", confidence: 0.94 }
+    ORC->>AIS: Intent classification<br/>Model: gpt-4.1<br/>MI: zd-id-avis-dev-sea<br/>Role: Cognitive Services User
+    Note over ORC,AIS: System prompt includes:<br/>- Available agent capabilities<br/>- Farmer's crop stage & region<br/>- Conversation history summary
+    AIS-->>ORC: Classified intent + confidence<br/>e.g., { intent: "climate_risk", confidence: 0.94 }
 
     Note over ORC: Emit span event:<br/>orchestration.intent_classified<br/>(intent, confidence, model, tokens)
 
-    Note over F,TTS: === Phase 3: Agent Routing & Specialist Processing ===
+    Note over F,SRC: === Phase 3: Agent Routing & Specialist Processing ===
 
     alt Intent: climate_risk
         ORC->>CLM: POST /api/v1/assess<br/>{ farmerId, regionId, cropStage, query }<br/>Internal FQDN via Container Apps Environment
@@ -9845,8 +9449,8 @@ sequenceDiagram
         
         Note over CLM: Emit span event:<br/>climate.rag_search_completed<br/>(sourcesUsed, topScore)
         
-        CLM->>OAI: Risk assessment + RAG-grounded advisory<br/>Model: gpt-4o<br/>System prompt: climate risk expert<br/>Context: weather data + RAG docs + crop stage
-        OAI-->>CLM: Risk assessment + advisory text<br/>{ severity, severityLabel, description,<br/>  remediation, ragGrounded: true }
+        CLM->>AIS: Risk assessment + RAG-grounded advisory<br/>Model: gpt-4.1<br/>System prompt: climate risk expert<br/>Context: weather data + RAG docs + crop stage
+        AIS-->>CLM: Risk assessment + advisory text<br/>{ severity, severityLabel, description,<br/>  remediation, ragGrounded: true }
         
         CLM->>CDB: Write alert record<br/>Container: alert-records<br/>Partition: regionId<br/>humanReview.required = (severity ≥ 4)
         CDB-->>CLM: Alert record persisted
@@ -9867,35 +9471,32 @@ sequenceDiagram
         MKT-->>ORC: Market response
     end
 
-    Note over F,TTS: === Phase 4: Response Synthesis & Voice Output ===
+    Note over F,SRC: === Phase 4: Response Synthesis & Voice Output ===
 
-    ORC->>OAI: Response synthesis<br/>Model: gpt-4o<br/>System prompt: merge agent responses<br/>into farmer-friendly Vietnamese advisory<br/>Context: all agent responses + conversation history
-    OAI-->>ORC: Synthesized response text (Vietnamese)
+    ORC->>AIS: Response synthesis<br/>Model: gpt-4.1<br/>System prompt: merge agent responses<br/>into farmer-friendly Vietnamese advisory<br/>Context: all agent responses + conversation history
+    AIS-->>ORC: Synthesized response text (Vietnamese)
 
     ORC->>CDB: Update conversation record<br/>Container: conversations<br/>Append turn: { turnNumber, intent,<br/>agentsInvoked, durationMs, tokensUsed }
     CDB-->>ORC: Conversation updated
 
     ORC-->>APIM: Response body<br/>{ text, language: "vi-VN",<br/>  agentsUsed, turnNumber }
-    APIM-->>VG: Forward response
+    APIM-->>VL: Forward response (tool call result)
 
-    VG->>TTS: Text → TTS (vi-VN-HoaiMyNeural)<br/>MI: zd-id-avis-dev-sea
-    TTS-->>VG: Audio stream (Vietnamese speech)
-    
-    VG->>F: 🔊 Spoken advisory response
+    VL->>F: 🔊 Spoken advisory response<br/>(Voice Live TTS: vi-VN-HoaiMyNeural)
 ```
 
 #### Flow 1 — Data Transformations
 
 | Step | Input | Transformation | Output |
 |---|---|---|---|
-| STT | Raw audio stream (PCM/MP3) | Azure Speech neural STT model (vi-VN) | Transcribed text + word-level confidence scores |
-| Speaker Verification | Audio sample (≥ 1 second) | Voiceprint comparison against enrolled profile | Verification result: accept/reject + confidence score |
-| Intent Classification | Transcribed text + conversation context | GPT-4o-mini with agent capability schema | Intent label + confidence + extracted entities |
+| Voice Live STT | Raw audio stream (WebSocket) | Voice Live built-in neural STT (vi-VN) with noise suppression | Transcribed text (internal to Voice Live session) |
+| Personal-Info Verification | Farmer spoken name + father's name | Voice Live `verify_farmer` function call → APIM → Orchestrator → Cosmos DB progressive match | Verified farmer identity (farmerId, regionId) |
+| Intent Classification | Transcribed text + conversation context | GPT-4.1 with agent capability schema | Intent label + confidence + extracted entities |
 | Weather Data Fetch | `regionId` + current date range | Cosmos DB point read on simulated-data | Temperature, rainfall, humidity observations |
 | RAG Search | Query text + filter predicates (cropStage, riskType) | AI Search hybrid retrieval (vector cosine + BM25 keyword + semantic reranker) | Top-k document chunks with relevance scores |
-| Risk Assessment | Weather data + RAG documents + crop stage | GPT-4o with climate expert system prompt | Severity rating (1–5), risk type, description, remediation advice |
-| Response Synthesis | All agent responses + conversation history | GPT-4o merging multi-agent outputs into natural Vietnamese | Farmer-friendly advisory text in Vietnamese |
-| TTS | Vietnamese text | Azure Speech neural TTS (vi-VN-HoaiMyNeural) | Audio stream (16kHz MP3) |
+| Risk Assessment | Weather data + RAG documents + crop stage | GPT-4.1 with climate expert system prompt | Severity rating (1–5), risk type, description, remediation advice |
+| Response Synthesis | All agent responses + conversation history | GPT-4.1 merging multi-agent outputs into natural Vietnamese | Farmer-friendly advisory text in Vietnamese |
+| Voice Live TTS | Vietnamese text (tool call result) | Voice Live built-in neural TTS (vi-VN-HoaiMyNeural) | Audio stream to farmer (WebSocket) |
 
 #### Flow 1 — Authentication Chain
 
@@ -9903,15 +9504,15 @@ Every service-to-service hop uses managed identity. No secrets, keys, or connect
 
 | Source | Target | Identity | RBAC Role | Scope |
 |---|---|---|---|---|
-| Voice Gateway | AI Speech (STT/TTS/SPK) | `zd-id-avis-dev-sea` | Cognitive Services Speech User | `zd-spch-avis-dev-sea` |
-| Voice Gateway | Cosmos DB | `zd-id-avis-dev-sea` | Cosmos DB Built-in Data Contributor | `avis-db` |
+| Voice Live API | Foundry V2 (GPT-4.1) | Built-in (same resource) | N/A (internal) | `zd-ais-avis-dev-sea` |
+| Voice Live → verify_farmer | APIM → Orchestrator → Cosmos DB | `zd-id-avis-dev-sea` | Cosmos DB Built-in Data Contributor | `avis-db` |
 | APIM | Orchestrator CA | APIM system MI | authentication-managed-identity policy | CA internal FQDN |
 | Orchestrator | Cosmos DB | `zd-id-avis-dev-sea` | Cosmos DB Built-in Data Contributor | `avis-db` |
-| Orchestrator | OpenAI | `zd-id-avis-dev-sea` | Cognitive Services OpenAI User | `zd-oai-avis-dev-aue` |
+| Orchestrator | Foundry V2 | `zd-id-avis-dev-sea` | Cognitive Services User | `zd-ais-avis-dev-sea` |
 | Orchestrator | Climate Agent CA | Internal FQDN (same Container Apps Environment) | No auth required (internal environment trust) | Environment-internal |
 | Climate Agent | Cosmos DB | `zd-id-avis-dev-sea` | Cosmos DB Built-in Data Contributor | `avis-db` |
 | Climate Agent | AI Search | `zd-id-avis-dev-sea` | Search Index Data Reader | `zd-srch-avis-dev-sea` |
-| Climate Agent | OpenAI | `zd-id-avis-dev-sea` | Cognitive Services OpenAI User | `zd-oai-avis-dev-aue` |
+| Climate Agent | Foundry V2 | `zd-id-avis-dev-sea` | Cognitive Services User | `zd-ais-avis-dev-sea` |
 
 > **Internal Container Apps Communication**: Container Apps within the same environment (`zd-cae-avis-dev-sea`) communicate via internal FQDNs without requiring additional authentication. The Orchestrator calls specialist agents directly via their internal URLs (e.g., `https://zd-ca-climate-dev-sea.internal.{env-fqdn}/api/v1/assess`). This is a prototype simplification — production should enforce mTLS or token-based auth between agents (P3 backlog item).
 
@@ -9919,19 +9520,19 @@ Every service-to-service hop uses managed identity. No secrets, keys, or connect
 
 | Phase | Step | Target Latency | Notes |
 |---|---|---|---|
-| Voice Input | STT transcription | 400–600 ms | Streaming mode reduces perceived latency |
-| Authentication | Speaker Verification | 300–500 ms | First turn only; cached for session |
+| Voice Input | Voice Live STT (built-in) | 200–400 ms | Streaming WebSocket — lower latency than separate STT call |
+| Authentication | Personal-info verification (verify_farmer tool call) | 300–600 ms | First turn only; progressive verification via Cosmos DB |
 | Authentication | Farmer profile lookup | 50–100 ms | Cosmos DB point read |
-| Orchestration | Intent classification (GPT-4o-mini) | 500–800 ms | Lightweight model, low token count |
+| Orchestration | Intent classification (GPT-4.1) | 400–700 ms | Lightweight prompt, fast response |
 | Agent Processing | Weather data fetch | 50–100 ms | Cosmos DB partition-scoped query |
 | Agent Processing | RAG search | 200–400 ms | AI Search with semantic reranker |
-| Agent Processing | Risk assessment (GPT-4o) | 1,500–2,500 ms | Largest latency component; complex reasoning |
-| Response | Response synthesis (GPT-4o) | 800–1,200 ms | Merge + translate to natural Vietnamese |
+| Agent Processing | Risk assessment (GPT-4.1) | 1,200–2,000 ms | Largest latency component; complex reasoning |
+| Response | Response synthesis (GPT-4.1) | 600–1,000 ms | Merge + translate to natural Vietnamese |
 | Response | Conversation persistence | 50–100 ms | Cosmos DB async write (non-blocking) |
-| Voice Output | TTS synthesis | 300–500 ms | Streaming to reduce time-to-first-byte |
-| **Total** | | **4,150–6,800 ms** | Within 8-second target |
+| Voice Output | Voice Live TTS (built-in) | 200–400 ms | Streaming WebSocket — lower time-to-first-byte |
+| **Total** | | **3,250–5,800 ms** | Well within 8-second target |
 
-> **Latency Optimization**: The Cosmos DB conversation persistence write in the response phase is non-blocking — the orchestrator fires the write asynchronously and returns the response to the Voice Gateway without waiting for the write acknowledgement. This shaves ~100ms from the critical path. If the write fails, it's retried in the background and logged as a warning via OpenTelemetry.
+> **Latency Optimization**: The Cosmos DB conversation persistence write in the response phase is non-blocking — the orchestrator fires the write asynchronously and returns the response to Voice Live without waiting for the write acknowledgement. This shaves ~100ms from the critical path. If the write fails, it's retried in the background and logged as a warning via OpenTelemetry. Voice Live's built-in streaming STT/TTS further reduces perceived latency compared to separate service calls.
 
 ---
 
@@ -9948,7 +9549,7 @@ sequenceDiagram
     participant DG as 🔧 Data Generator<br/>(CLI tool)
     participant CDB as 🗄️ Cosmos DB<br/>zd-cosmos-avis-dev-sea
     participant CLM as 🌦️ Climate Agent<br/>zd-ca-climate-dev-sea
-    participant OAI as 🤖 Azure OpenAI<br/>zd-oai-avis-dev-aue
+    participant AIS as 🤖 Azure AI Foundry V2<br/>zd-ais-avis-dev-sea
     participant SRC as 🔍 AI Search<br/>zd-srch-avis-dev-sea
     participant LOG as 📋 Console/Log<br/>(Simulated SMS)
     participant APPI as 📊 App Insights<br/>pm-appi-avis-dev-sea
@@ -9971,8 +9572,8 @@ sequenceDiagram
         CLM->>SRC: RAG search for risk-specific guidance<br/>MI: zd-id-avis-dev-sea<br/>Index: rice-knowledge<br/>Filters: riskType, cropStage, category
         SRC-->>CLM: Relevant knowledge documents
 
-        CLM->>OAI: Risk assessment + advisory generation<br/>Model: gpt-4o<br/>MI: zd-id-avis-dev-sea<br/>Input: weather data + farmer crop context<br/>+ RAG documents + risk threshold rules
-        OAI-->>CLM: Structured risk assessment<br/>{ severity: 4, severityLabel: "critical",<br/>  type: "heat-stress",<br/>  affectedCropStage: "reproductive",<br/>  description: "...", remediation: "..." }
+        CLM->>AIS: Risk assessment + advisory generation<br/>Model: gpt-4.1<br/>MI: zd-id-avis-dev-sea<br/>Input: weather data + farmer crop context<br/>+ RAG documents + risk threshold rules
+        AIS-->>CLM: Structured risk assessment<br/>{ severity: 4, severityLabel: "critical",<br/>  type: "heat-stress",<br/>  affectedCropStage: "reproductive",<br/>  description: "...", remediation: "..." }
     end
 
     Note over DG,DASH: === Phase 3: Alert Record Creation ===
@@ -10009,7 +9610,7 @@ sequenceDiagram
 | Region Filtering | Raw weather observations | Filter by risk thresholds (temp > 35°C, rainfall > 200mm/day, humidity deviation) | Affected regions list with risk indicators |
 | Farmer Impact Assessment | Affected regions + farmer profiles | Cross-reference farmer crop stages with risk type sensitivity matrix | Region × crop stage combinations requiring assessment |
 | RAG Knowledge Retrieval | Risk type + crop stage | Hybrid search with pre-filters on `riskType` and `cropStage` fields | Relevant remediation guidance documents |
-| Risk Assessment | Weather data + crop context + RAG docs | GPT-4o evaluates risk severity (1–5 scale) using structured output schema | Severity rating, risk description, remediation advice, RAG grounding flag |
+| Risk Assessment | Weather data + crop context + RAG docs | GPT-4.1 evaluates risk severity (1–5 scale) using structured output schema | Severity rating, risk description, remediation advice, RAG grounding flag |
 | Alert Record Assembly | Risk assessment + farmer IDs + delivery config | Combine into alert-records schema with consent state tracking | Complete alert record document in Cosmos DB |
 | SMS Simulation | Alert text + farmer ID | Console log formatted as SMS notification (production: Azure Communication Services) | Log entry + delivery status update in Cosmos DB |
 
@@ -10037,10 +9638,10 @@ This flow implements the privacy-by-design buyer-seller matching process. A farm
 
 ```mermaid
 sequenceDiagram
-    participant F as 👨‍🌾 Farmer<br/>(via Voice Gateway)
+    participant F as 👨‍🌾 Farmer<br/>(via Voice Live)
     participant ORC as 🧠 Orchestrator<br/>zd-ca-orchestrator-dev-sea
     participant MKT as 📊 Market Agent<br/>zd-ca-market-dev-sea
-    participant OAI as 🤖 Azure OpenAI<br/>zd-oai-avis-dev-aue
+    participant AIS as 🤖 Azure AI Foundry V2<br/>zd-ais-avis-dev-sea
     participant CDB as 🗄️ Cosmos DB<br/>zd-cosmos-avis-dev-sea
     participant LOG as 📋 Console/Log<br/>(Simulated SMS to Buyer)
 
@@ -10052,8 +9653,8 @@ sequenceDiagram
     MKT->>CDB: Load farmer profile<br/>Container: farmer-profiles<br/>Partition: regionId
     CDB-->>MKT: Farmer profile (crops, region, farm size)
 
-    MKT->>OAI: Generate criteria walkthrough prompt<br/>Model: gpt-4o<br/>System prompt: guided matching expert<br/>Context: farmer's crop type, quantity, location
-    OAI-->>MKT: First criteria question<br/>"What is most important to you:<br/>getting the best price, or selling quickly?"
+    MKT->>AIS: Generate criteria walkthrough prompt<br/>Model: gpt-4.1<br/>System prompt: guided matching expert<br/>Context: farmer's crop type, quantity, location
+    AIS-->>MKT: First criteria question<br/>"What is most important to you:<br/>getting the best price, or selling quickly?"
 
     MKT-->>ORC: { responseText, matchState: "initiated",<br/>nextCriteria: "price_vs_speed" }
     ORC-->>F: 🔊 TTS: criteria question
@@ -10064,14 +9665,14 @@ sequenceDiagram
         F->>ORC: Farmer's preference response
         ORC->>MKT: { farmerId, criteria: "price",<br/>response: "best price is important" }
         
-        MKT->>OAI: Parse farmer preference + weight<br/>Model: gpt-4o-mini (entity extraction)
-        OAI-->>MKT: { criteria: "price", weight: 0.3, preference: "maximize" }
+        MKT->>AIS: Parse farmer preference + weight<br/>Model: gpt-4.1 (entity extraction)
+        AIS-->>MKT: { criteria: "price", weight: 0.3, preference: "maximize" }
         
         MKT->>CDB: Update matching record<br/>Container: matching-records<br/>Partition: farmerId<br/>consentState: "initiated" → track criteria progress
         CDB-->>MKT: Updated
         
-        MKT->>OAI: Generate next criteria question<br/>Model: gpt-4o<br/>Context: completed criteria + remaining
-        OAI-->>MKT: Next question text
+        MKT->>AIS: Generate next criteria question<br/>Model: gpt-4.1<br/>Context: completed criteria + remaining
+        AIS-->>MKT: Next question text
         
         MKT-->>ORC: { responseText, criteriaCompleted: N,<br/>totalCriteria: 5 }
         ORC-->>F: 🔊 TTS: next criteria question
@@ -10082,8 +9683,8 @@ sequenceDiagram
     MKT->>CDB: Fetch candidate buyers<br/>Container: buyer-profiles<br/>Partition: regionId<br/>Query: active buyers in same/adjacent regions
     CDB-->>MKT: Candidate buyer profiles<br/>(business metadata — NO identity yet)
 
-    MKT->>OAI: Multi-criteria scoring<br/>Model: gpt-4o<br/>Input: farmer weights + buyer attributes<br/>Algorithm: weighted scoring with<br/>normalization across dimensions
-    OAI-->>MKT: Ranked buyer list<br/>[ { buyerId: "buyer-003", score: 0.82,<br/>  breakdown: { price: 0.9, distance: 0.7, ... } } ]
+    MKT->>AIS: Multi-criteria scoring<br/>Model: gpt-4.1<br/>Input: farmer weights + buyer attributes<br/>Algorithm: weighted scoring with<br/>normalization across dimensions
+    AIS-->>MKT: Ranked buyer list<br/>[ { buyerId: "buyer-003", score: 0.82,<br/>  breakdown: { price: 0.9, distance: 0.7, ... } } ]
 
     MKT->>CDB: Update matching record<br/>Container: matching-records<br/>consentState: "criteria-walked" → "match-identified"<br/>matchScore: 0.82, buyerId: "buyer-003"
     CDB-->>MKT: Updated with state transition
@@ -10115,8 +9716,8 @@ sequenceDiagram
     MKT->>CDB: Update matching record<br/>consentState: "consent-granted" → "info-disclosed"<br/>disclosedAt: timestamp
     CDB-->>MKT: Final state transition recorded
 
-    MKT->>OAI: Generate disclosure response<br/>Model: gpt-4o<br/>Context: buyer business info + match criteria<br/>Instruction: present in farmer-friendly Vietnamese
-    OAI-->>MKT: Disclosure text with buyer details
+    MKT->>AIS: Generate disclosure response<br/>Model: gpt-4.1<br/>Context: buyer business info + match criteria<br/>Instruction: present in farmer-friendly Vietnamese
+    AIS-->>MKT: Disclosure text with buyer details
 
     MKT-->>ORC: { responseText: "The buyer has agreed!<br/>Their name is [business], located in [area].<br/>You can reach them at [phone].",<br/>matchState: "info-disclosed",<br/>consentVerified: true }
     ORC-->>F: 🔊 TTS: buyer details disclosed
@@ -10229,11 +9830,14 @@ This flow describes how telemetry data moves from all agent services through the
 graph TB
     subgraph Agents["Agent Container Apps (zd zone)"]
         direction TB
-        VG["🎙️ Voice Gateway<br/>zd-ca-voice-dev-sea"]
         ORC["🧠 Orchestrator<br/>zd-ca-orchestrator-dev-sea"]
         CLM["🌦️ Climate Agent<br/>zd-ca-climate-dev-sea"]
         MKT["📊 Market Agent<br/>zd-ca-market-dev-sea"]
         DASH["🖥️ Dashboard<br/>zd-ca-dashboard-dev-sea"]
+    end
+
+    subgraph Managed["Managed Services (zd zone)"]
+        VL["🎙️ Voice Live API<br/>zd-ais-avis-dev-sea"]
     end
 
     subgraph OTel["OpenTelemetry SDK (in each Container App)"]
@@ -10255,8 +9859,7 @@ graph TB
     subgraph DiagSettings["Diagnostic Settings (per PaaS resource)"]
         DS_KV["Key Vault<br/>AuditEvent"]
         DS_CDB["Cosmos DB<br/>DataPlaneRequests<br/>QueryRuntimeStatistics"]
-        DS_OAI["OpenAI<br/>Audit · RequestResponse · Trace"]
-        DS_SPCH["AI Speech<br/>Audit"]
+        DS_AIS["Foundry V2 (AIServices)<br/>Audit · RequestResponse · Trace"]
         DS_SRCH["AI Search<br/>OperationLogs"]
         DS_ST["Storage<br/>StorageRead/Write/Delete"]
     end
@@ -10271,7 +9874,6 @@ graph TB
         P6["Panel 6: Orchestration Flow<br/>KQL → customEvents + requests<br/>3s refresh"]
     end
 
-    VG --> OTel
     ORC --> OTel
     CLM --> OTel
     MKT --> OTel
@@ -10286,10 +9888,11 @@ graph TB
 
     DS_KV --> LAW
     DS_CDB --> LAW
-    DS_OAI --> LAW
-    DS_SPCH --> LAW
+    DS_AIS --> LAW
     DS_SRCH --> LAW
     DS_ST --> LAW
+
+    VL -.->|"Diagnostic Settings"| LAW
 
     DASH -->|"MI: Monitoring Reader"| APPI
     DASH -->|"MI: Log Analytics Reader"| LAW
@@ -10304,15 +9907,17 @@ graph TB
     LAW -.-> P6
 
     classDef agent fill:#E3F2FD,stroke:#1565C0,stroke-width:2px,color:#0D47A1
+    classDef managed fill:#E8EAF6,stroke:#283593,stroke-width:2px,color:#1A237E
     classDef otel fill:#FFF3E0,stroke:#E65100,stroke-width:2px,color:#BF360C
     classDef platform fill:#E8F5E9,stroke:#2E7D32,stroke-width:2px,color:#1B5E20
     classDef diag fill:#F3E5F5,stroke:#6A1B9A,stroke-width:1px,color:#4A148C
     classDef dash fill:#FCE4EC,stroke:#AD1457,stroke-width:2px,color:#880E4F
 
-    class VG,ORC,CLM,MKT,DASH agent
+    class ORC,CLM,MKT,DASH agent
+    class VL managed
     class TR,MT,LG,EXP otel
     class APPI,LAW platform
-    class DS_KV,DS_CDB,DS_OAI,DS_SPCH,DS_SRCH,DS_ST diag
+    class DS_KV,DS_CDB,DS_AIS,DS_SRCH,DS_ST diag
     class P1,P2,P3,P4,P5,P6 dash
 ```
 
@@ -10336,8 +9941,7 @@ There are two distinct telemetry ingestion paths, converging in Log Analytics fo
 |---|---|---|---|
 | Key Vault (`zd-kv-avis-dev-sea`) | `AuditEvent` + `AllMetrics` | `pm-log-avis-dev-sea` | `AzureDiagnostics` (category: KeyVault) |
 | Cosmos DB (`zd-cosmos-avis-dev-sea`) | `DataPlaneRequests`, `QueryRuntimeStatistics`, `ControlPlaneRequests` + `Requests` metrics | `pm-log-avis-dev-sea` | `CDBDataPlaneRequests`, `CDBQueryRuntimeStatistics` |
-| OpenAI (`zd-oai-avis-dev-aue`) | `Audit`, `RequestResponse`, `Trace` + `AllMetrics` | `pm-log-avis-dev-sea` | `AzureDiagnostics` (category: CognitiveServices) |
-| AI Speech (`zd-spch-avis-dev-sea`) | `Audit` + `AllMetrics` | `pm-log-avis-dev-sea` | `AzureDiagnostics` (category: CognitiveServices) |
+| Foundry V2 (`zd-ais-avis-dev-sea`) | `Audit`, `RequestResponse`, `Trace` + `AllMetrics` | `pm-log-avis-dev-sea` | `AzureDiagnostics` (category: CognitiveServices) |
 | AI Search (`zd-srch-avis-dev-sea`) | `OperationLogs` + `AllMetrics` | `pm-log-avis-dev-sea` | `AzureDiagnostics` (category: Search) |
 | Storage (`zdstavisdevsea`) | `StorageRead`, `StorageWrite`, `StorageDelete` + `Transaction` metrics | `pm-log-avis-dev-sea` | `StorageBlobLogs` |
 
@@ -10356,15 +9960,15 @@ All telemetry is correlated using three identifiers propagated via W3C Trace Con
 When the Orchestrator calls a specialist agent (Climate or Market), the W3C `traceparent` header is automatically forwarded by the OpenTelemetry HTTP instrumentation. This creates a connected distributed trace across all Container Apps:
 
 ```
-Voice Gateway (parent span)
-  └─ APIM (dependency span)
+Voice Live API (parent span — managed service)
+  └─ APIM (dependency span — via tool call)
     └─ Orchestrator (child span)
-      ├─ Intent Classification (OpenAI dependency span)
+      ├─ Intent Classification (Foundry V2 dependency span)
       ├─ Climate Agent (child span via HTTP)
       │   ├─ Cosmos DB query (dependency span)
       │   ├─ AI Search query (dependency span)
-      │   └─ OpenAI call (dependency span)
-      └─ Response Synthesis (OpenAI dependency span)
+      │   └─ Foundry V2 call (dependency span)
+      └─ Response Synthesis (Foundry V2 dependency span)
 ```
 
 This trace tree is what Panel 6 (Orchestration Flow Visualization) reconstructs and renders as the interactive step-by-step flow diagram.
@@ -10409,10 +10013,9 @@ graph LR
     end
 
     subgraph Consumers["Data Consumers"]
-        VG_R["🎙️ Voice Gateway<br/>(read)"]
         CLM_R["🌦️ Climate Agent<br/>(read)"]
         MKT_R["📊 Market Agent<br/>(read)"]
-        ORC_R["🧠 Orchestrator<br/>(read)"]
+        ORC_R["🧠 Orchestrator<br/>(read — incl. verify_farmer)"]
         DASH_R["🖥️ Dashboard<br/>(read)"]
     end
 
@@ -10426,7 +10029,7 @@ graph LR
     ORC_W -->|"create/update sessions"| CV
     DASH_W -->|"review updates"| AR
 
-    VG_R -->|"auth lookup"| FP
+    ORC_R -->|"auth lookup (verify_farmer)"| FP
     CLM_R -->|"farmer context"| FP
     CLM_R -->|"weather data"| SD
     MKT_R -->|"farmer context"| FP
@@ -10443,14 +10046,14 @@ graph LR
 
     class DG,CLM_W,MKT_W,ORC_W,DASH_W producer
     class FP,BP,CV,MR,AR,AGR,SD container
-    class VG_R,CLM_R,MKT_R,ORC_R,DASH_R consumer
+    class CLM_R,MKT_R,ORC_R,DASH_R consumer
 ```
 
 #### Container Access Pattern Summary
 
 | Container | Write Identities | Read Identities | Access via |
 |---|---|---|---|
-| `farmer-profiles` | Data Generator (seed only) | Voice Gateway, Climate Agent, Market Agent | `zd-id-avis-dev-sea` (shared MI) |
+| `farmer-profiles` | Data Generator (seed only) | Orchestrator (via Voice Live `verify_farmer` tool), Climate Agent, Market Agent | `zd-id-avis-dev-sea` (shared MI) |
 | `buyer-profiles` | Data Generator (seed only) | Market Agent (consent-gated reads only) | `zd-id-avis-dev-sea` (shared MI) |
 | `conversations` | Orchestrator | Orchestrator (session context) | `zd-id-avis-dev-sea` (shared MI) |
 | `matching-records` | Market Agent | Market Agent, Dashboard (read only) | `zd-id-avis-dev-sea` (shared MI) + Dashboard system MI |
@@ -10496,14 +10099,12 @@ graph TB
         end
 
         subgraph S1_AI["AI Services"]
-            S1_OAI["zd-oai-avis-dev-aue<br/>Azure OpenAI<br/>(Australia East)"]
-            S1_SPCH["zd-spch-avis-dev-sea<br/>AI Speech"]
+            S1_AIS["zd-ais-avis-dev-sea<br/>Azure AI Foundry V2<br/>(AIServices kind)"]
         end
 
         subgraph S1_Compute["Compute Tier"]
             S1_ACR["zdcravisdevsea<br/>Container Registry"]
             S1_CAE["zd-cae-avis-dev-sea<br/>Container Apps Env"]
-            S1_CA1["zd-ca-voice-dev-sea"]
             S1_CA2["zd-ca-orchestrator-dev-sea"]
             S1_CA3["zd-ca-climate-dev-sea"]
             S1_CA4["zd-ca-market-dev-sea"]
@@ -10543,8 +10144,8 @@ graph TB
     class S2_RG,S2_DOTS,S3_RG,S3_DOTS future
     class S1_ID,S1_ACR_ID,S1_KV foundation
     class S1_CDB,S1_ST,S1_SRCH data
-    class S1_OAI,S1_SPCH ai
-    class S1_ACR,S1_CAE,S1_CA1,S1_CA2,S1_CA3,S1_CA4,S1_CA5,S1_APIM compute
+    class S1_AIS ai
+    class S1_ACR,S1_CAE,S1_CA2,S1_CA3,S1_CA4,S1_CA5,S1_APIM compute
 ```
 
 ---
@@ -10650,10 +10251,9 @@ var names = {
   storageAccount:       'zdst${projectName}${environment}${regionShort}'  // No hyphens
   searchService:        'zd-srch-${projectName}-${environment}-${regionShort}'
   openAI:               'zd-oai-${projectName}-${environment}-${openAIRegionShort}'
-  speechService:        'zd-spch-${projectName}-${environment}-${regionShort}'
+  aiServices:           'zd-ais-${projectName}-${environment}-${regionShort}'
   containerRegistry:    'zdcr${projectName}${environment}${regionShort}'  // No hyphens
   containerAppsEnv:     'zd-cae-${projectName}-${environment}-${regionShort}'
-  containerAppVoice:    'zd-ca-voice-${environment}-${regionShort}'
   containerAppOrch:     'zd-ca-orchestrator-${environment}-${regionShort}'
   containerAppClimate:  'zd-ca-climate-${environment}-${regionShort}'
   containerAppMarket:   'zd-ca-market-${environment}-${regionShort}'
@@ -10670,13 +10270,11 @@ var names = {
 | `environment` | `dev` | `dev` | `dev` |
 | `stampId` | `sea001` | `ea002` | `sa003` |
 | `regionShort` | `sea` | `ea` | `ci` |
-| `openAILocation` | `australiaeast` | `japaneast` | `centralindia` |
-| `openAIRegionShort` | `aue` | `jpe` | `ci` |
 | `enableCosmosFreeTier` | `true` | `false` | `false` |
 | `logAnalyticsWorkspaceId` | Shared `pm-log-avis-dev-sea` ID | Same shared workspace | Same shared workspace |
 | `appInsightsConnectionString` | Shared `pm-appi-avis-dev-sea` | Same shared instance | Same shared instance |
 
-> **OpenAI Regional Placement**: Each stamp's `openAILocation` parameter accounts for model availability. GPT-4o is available in Australia East, Japan East, and select other regions — but not all Azure regions. The stamp pattern decouples the OpenAI deployment region from the stamp's primary region. The cross-region latency (Singapore → Australia East ≈ 60-80ms network RTT) is acceptable for prototype; production stamps would use the closest available OpenAI region.
+> **AI Services Regional Placement**: Azure AI Foundry V2 (AIServices kind) is deployed in the same region as the stamp (`southeastasia` for MVP). GPT-4.1 and Voice Live API are available in Southeast Asia, eliminating the previous cross-region dependency on Australia East for OpenAI. Future stamps should verify model availability in their target region before deployment.
 
 > **Cosmos DB Free Tier Constraint**: Azure allows only one Cosmos DB free tier account per subscription. The MVP stamp sets `enableCosmosFreeTier: true`; additional stamps must set it to `false` and will use serverless billing at standard rates.
 
@@ -10742,8 +10340,8 @@ graph TD
     FND -->|"appIdentityId<br/>acrPullIdentityId<br/>keyVaultUri"| CMP
     DAT -->|"cosmosEndpoint<br/>storageEndpoint<br/>searchEndpoint"| CMP
     DAT -->|"cosmosEndpoint<br/>searchEndpoint<br/>storageEndpoint"| CFG
-    AI -->|"openAIEndpoint<br/>speechEndpoint"| CMP
-    AI -->|"openAIEndpoint<br/>speechEndpoint"| CFG
+    AI -->|"aiServicesEndpoint"| CMP
+    AI -->|"aiServicesEndpoint"| CFG
     CMP -->|"apimGatewayUrl<br/>containerAppFqdns"| CFG
 
     classDef platform fill:#E8F5E9,stroke:#2E7D32,stroke-width:2px
@@ -10854,8 +10452,7 @@ module compute 'modules/stamp/compute.bicep' = {
     cosmosEndpoint: data.outputs.cosmosEndpoint
     storageEndpoint: data.outputs.storageBlobEndpoint
     searchEndpoint: data.outputs.searchEndpoint
-    openAIEndpoint: aiServices.outputs.openAIEndpoint
-    speechEndpoint: aiServices.outputs.speechEndpoint
+    openAIEndpoint: aiServices.outputs.aiServicesEndpoint
     appInsightsConnectionString: appInsightsConnectionString
     logAnalyticsWorkspaceId: logAnalyticsWorkspaceId
     imageTag: imageTag
@@ -10874,8 +10471,7 @@ module configuration 'modules/stamp/configuration.bicep' = {
     cosmosEndpoint: data.outputs.cosmosEndpoint
     searchEndpoint: data.outputs.searchEndpoint
     storageEndpoint: data.outputs.storageBlobEndpoint
-    openAIEndpoint: aiServices.outputs.openAIEndpoint
-    speechEndpoint: aiServices.outputs.speechEndpoint
+    openAIEndpoint: aiServices.outputs.aiServicesEndpoint
     apimName: compute.outputs.apimName
     containerAppFqdns: compute.outputs.containerAppFqdns
   }
@@ -11199,7 +10795,7 @@ on:
       service:
         description: 'Specific service to deploy (or all)'
         type: choice
-        options: [all, voice-gateway, orchestrator, climate-agent, market-agent, ops-dashboard, data-generator]
+        options: [all, orchestrator, climate-agent, market-agent, ops-dashboard, data-generator]
         default: all
 
 permissions:
@@ -11217,7 +10813,6 @@ jobs:
   detect-changes:
     runs-on: ubuntu-latest
     outputs:
-      voice: ${{ steps.filter.outputs.voice }}
       orchestrator: ${{ steps.filter.outputs.orchestrator }}
       climate: ${{ steps.filter.outputs.climate }}
       market: ${{ steps.filter.outputs.market }}
@@ -11229,8 +10824,6 @@ jobs:
         id: filter
         with:
           filters: |
-            voice:
-              - 'src/voice-gateway/**'
             orchestrator:
               - 'src/orchestrator-agent/**'
             climate:
@@ -11248,10 +10841,6 @@ jobs:
     strategy:
       matrix:
         include:
-          - service: voice-gateway
-            container_app: zd-ca-voice-dev-sea
-            dockerfile: Dockerfile.voice-gateway
-            changed: ${{ needs.detect-changes.outputs.voice == 'true' || needs.detect-changes.outputs.shared == 'true' || github.event.inputs.service == 'all' || github.event.inputs.service == 'voice-gateway' }}
           - service: orchestrator
             container_app: zd-ca-orchestrator-dev-sea
             dockerfile: Dockerfile.orchestrator
@@ -11324,7 +10913,6 @@ The following table summarizes which workflow runs for each type of code change:
 | `infra/main.bicep` | — | ✅ | — | Full stamp infrastructure |
 | `infra/modules/stamp/**` | — | ✅ | — | Stamp resources (foundation, data, AI, compute) |
 | `infra/parameters/sea-001.*` | — | ✅ | — | MVP stamp parameter change |
-| `src/voice-gateway/**` | — | — | ✅ | Voice Gateway container only |
 | `src/orchestrator-agent/**` | — | — | ✅ | Orchestrator container only |
 | `src/climate-agent/**` | — | — | ✅ | Climate Agent container only |
 | `src/market-agent/**` | — | — | ✅ | Market Agent container only |
@@ -11466,7 +11054,7 @@ graph TD
     subgraph Stamp["Phase 2: Stamp sea-001 (run per stamp)"]
         S1["Stage 1: Foundation<br/>zd-rg-avis-dev-sea<br/>Managed Identities · Key Vault"]
         S2["Stage 2: Data<br/>Cosmos DB · AI Search<br/>Storage · RBAC"]
-        S3["Stage 3: AI Services<br/>OpenAI · AI Speech<br/>RBAC"]
+        S3["Stage 3: AI Services<br/>Azure AI Foundry V2<br/>(AIServices kind) · RBAC"]
         S4["Stage 4: Compute<br/>ACR · Container Apps Env<br/>Container Apps · APIM · RBAC"]
         S5["Stage 5: Configuration<br/>APIM API Definitions<br/>Key Vault Secrets · Data Seeding"]
     end
@@ -11476,9 +11064,9 @@ graph TD
     S1 -->|"appIdentityPrincipalId"| S3
     S1 -->|"appIdentityId/ClientId<br/>acrPullIdentityId/PrincipalId<br/>keyVaultUri"| S4
     S2 -->|"cosmosEndpoint<br/>storageBlobEndpoint<br/>searchEndpoint"| S4
-    S3 -->|"openAIEndpoint<br/>speechEndpoint"| S4
+    S3 -->|"aiServicesEndpoint"| S4
     S2 -->|"cosmosEndpoint<br/>searchEndpoint<br/>storageBlobEndpoint"| S5
-    S3 -->|"openAIEndpoint<br/>speechEndpoint"| S5
+    S3 -->|"aiServicesEndpoint"| S5
     S4 -->|"apimName<br/>containerAppFqdns<br/>acrLoginServer"| S5
 
     classDef platform fill:#E8F5E9,stroke:#2E7D32,stroke-width:2px,color:#1B5E20
@@ -12211,20 +11799,18 @@ output storageAccountName string = storageAccount.name
 **Bicep File**: `infra/main.bicep` → `infra/modules/stamp/ai-services.bicep`  
 **Scope**: Resource group `zd-rg-avis-dev-sea`  
 **Zone**: `zd` (Development Zone)  
-**Purpose**: Deploy Azure OpenAI (in Australia East due to GPT-4o model availability) and Azure AI Speech (in Southeast Asia for low-latency voice interaction). This stage also creates the OpenAI model deployments (GPT-4o for reasoning, GPT-4o-mini for intent classification) and configures RBAC for the application identity.
+**Purpose**: Deploy Azure AI Foundry V2 (AIServices kind) in Southeast Asia, providing GPT-4.1 for reasoning, text-embedding-3-large for RAG, and Voice Live API for speech-to-speech interaction. This stage creates model deployments and configures RBAC for the application identity.
 
-> **Cross-Region Deployment**: Azure OpenAI is deployed in `australiaeast` (not `southeastasia`) because GPT-4o model availability varies by region. The Speech service is deployed in `southeastasia` to minimize voice interaction latency. Both services are in the same resource group for simplified management; the `location` parameter on each resource overrides the RG location.
+> **Single Region Deployment**: Azure AI Foundry V2 (AIServices kind) is deployed in `southeastasia` — the same region as all other stamp resources. GPT-4.1 and Voice Live API are both available in Southeast Asia, eliminating the previous cross-region dependency on Australia East for OpenAI. This reduces network latency for all AI operations.
 
 #### Inputs
 
 | Parameter | Source | Value |
 |---|---|---|
-| `location` | Static | `southeastasia` (for Speech) |
-| `openAILocation` | Static | `australiaeast` (for OpenAI) |
+| `location` | Static | `southeastasia` |
 | `environment` | Static | `dev` |
 | `projectName` | Static | `avis` |
 | `regionShort` | Static | `sea` |
-| `openAIRegionShort` | Static | `aue` |
 | `appIdentityPrincipalId` | Stage 1 output | Service principal ID of `zd-id-avis-dev-sea` |
 | `logAnalyticsWorkspaceId` | Stage 0 output | `pm-log-avis-dev-sea` resource ID |
 
@@ -12232,20 +11818,18 @@ output storageAccountName string = storageAccount.name
 
 | Resource Name | Resource Type | API Version | SKU/Tier | Location | Purpose |
 |---|---|---|---|---|---|
-| `zd-oai-avis-dev-aue` | `Microsoft.CognitiveServices/accounts` | `2025-06-01` | `S0` | `australiaeast` | Azure OpenAI — hosts GPT-4o and GPT-4o-mini model deployments for agent reasoning and intent classification |
-| `gpt-4o` | `Microsoft.CognitiveServices/accounts/deployments` | `2025-06-01` | Standard, 30K TPM | `australiaeast` | Primary reasoning model — risk assessment, response synthesis, advisory generation |
-| `gpt-4o-mini` | `Microsoft.CognitiveServices/accounts/deployments` | `2025-06-01` | Standard, 60K TPM | `australiaeast` | Lightweight model — intent classification, entity extraction, criteria parsing |
-| `text-embedding-3-small` | `Microsoft.CognitiveServices/accounts/deployments` | `2025-06-01` | Standard, 120K TPM | `australiaeast` | Embedding model for RAG vector search in AI Search |
-| `zd-spch-avis-dev-sea` | `Microsoft.CognitiveServices/accounts` | `2025-06-01` | `S0` | `southeastasia` | Azure AI Speech — STT (vi-VN), TTS (vi-VN-HoaiMyNeural), Speaker Verification |
-| Diagnostic settings × 2 | `Microsoft.Insights/diagnosticSettings` | `2025-06-01` | — | — | Route OpenAI and Speech diagnostic logs to Log Analytics |
+| `zd-ais-avis-dev-sea` | `Microsoft.CognitiveServices/accounts` | `2025-06-01` | `S0` | `southeastasia` | Azure AI Foundry V2 (AIServices kind) — hosts GPT-4.1, text-embedding-3-large, and Voice Live API |
+| `gpt-41` | `Microsoft.CognitiveServices/accounts/deployments` | `2025-06-01` | GlobalStandard, 50K TPM | `southeastasia` | Primary reasoning model — intent classification, risk assessment, response synthesis, advisory generation |
+| `text-embedding-3-large` | `Microsoft.CognitiveServices/accounts/deployments` | `2025-06-01` | Standard, 120K TPM | `southeastasia` | Embedding model for RAG vector search in AI Search (3072 dimensions) |
+| Diagnostic settings × 1 | `Microsoft.Insights/diagnosticSettings` | `2025-06-01` | — | — | Route Foundry V2 diagnostic logs to Log Analytics |
 
-#### Azure OpenAI Configuration
+#### Azure AI Foundry V2 Configuration
 
 | Setting | Value | Notes |
 |---|---|---|
-| `kind` | `OpenAI` | Azure OpenAI service |
-| `sku.name` | `S0` | Standard tier (required for GPT-4o) |
-| `properties.customSubDomainName` | `zd-oai-avis-dev-aue` | Required for Entra auth (token-based access) |
+| `kind` | `AIServices` | Multi-service resource — hosts OpenAI models, Speech (Voice Live API), and future AI capabilities |
+| `sku.name` | `S0` | Standard tier |
+| `properties.customSubDomainName` | `zd-ais-avis-dev-sea` | Required for Entra auth and Voice Live API WebSocket endpoint |
 | `properties.disableLocalAuth` | `true` | [AUTH-001] Entra RBAC only — companion RBAC below |
 | `properties.publicNetworkAccess` | `Enabled` | POC relaxation — P1 backlog: private endpoint |
 | `properties.networkAcls.defaultAction` | `Allow` | POC relaxation |
@@ -12254,30 +11838,18 @@ output storageAccountName string = storageAccount.name
 
 | Deployment Name | Model | Version | SKU | Capacity (TPM) | Purpose |
 |---|---|---|---|---|---|
-| `gpt-4o` | `gpt-4o` | `2024-11-20` | `Standard` | 30,000 | Complex reasoning: climate risk assessment, response synthesis, buyer matching scoring |
-| `gpt-4o-mini` | `gpt-4o-mini` | `2024-07-18` | `Standard` | 60,000 | Lightweight tasks: intent classification, entity extraction, criteria weight parsing |
-| `text-embedding-3-small` | `text-embedding-3-small` | `1` | `Standard` | 120,000 | Generate embeddings for RAG document indexing and query vectorization |
+| `gpt-41` | `gpt-4.1` | `2025-04-14` | `GlobalStandard` | 50,000 | All reasoning: intent classification, risk assessment, response synthesis, advisory generation, Voice Live function calling |
+| `text-embedding-3-large` | `text-embedding-3-large` | `1` | `Standard` | 120,000 | Generate 3072-dimension embeddings for RAG document indexing and query vectorization |
 
-> **TPM Allocation**: The prototype allocates modest TPM (tokens per minute) sufficient for demo workloads. GPT-4o at 30K TPM handles ~2-3 concurrent complex requests. GPT-4o-mini at 60K TPM handles intent classification with sub-second latency. The embedding model at 120K TPM is used during document indexing (Stage 5) and runtime queries. Production would require 10-50x these allocations based on concurrent farmer sessions.
-
-#### Azure AI Speech Configuration
-
-| Setting | Value | Notes |
-|---|---|---|
-| `kind` | `SpeechServices` | Azure AI Speech (includes STT, TTS, Speaker Recognition) |
-| `sku.name` | `S0` | Standard tier (required for Speaker Verification and neural voices) |
-| `properties.customSubDomainName` | `zd-spch-avis-dev-sea` | Required for Entra auth |
-| `properties.disableLocalAuth` | `true` | Entra RBAC only — companion RBAC below |
-| `properties.publicNetworkAccess` | `Enabled` | POC relaxation |
+> **TPM Allocation**: The prototype allocates modest TPM sufficient for demo workloads. GPT-4.1 at 50K TPM (GlobalStandard) handles ~5-8 concurrent complex requests including Voice Live sessions. The embedding model at 120K TPM is used during document indexing (Stage 5) and runtime queries. Production would require 10-50x these allocations based on concurrent farmer sessions.
 
 #### RBAC Assignments
 
 | Identity | Role | Scope | Purpose | Role Definition ID |
 |---|---|---|---|---|
-| `zd-id-avis-dev-sea` | Cognitive Services OpenAI User | `zd-oai-avis-dev-aue` | Call GPT-4o, GPT-4o-mini, and embedding models | `5e0bd9bd-7b93-4f28-af87-19fc36ad61bd` |
-| `zd-id-avis-dev-sea` | Cognitive Services Speech User | `zd-spch-avis-dev-sea` | STT, TTS, and Speaker Verification | `f2dc8367-1007-4938-bd23-fe263f013447` |
+| `zd-id-avis-dev-sea` | Cognitive Services User | `zd-ais-avis-dev-sea` | Call GPT-4.1, text-embedding-3-large, and Voice Live API | `a97b65f3-24c7-4388-baec-2e87135dc908` |
 
-> **Cognitive Services Speech User**: This built-in role grants access to Speech-to-Text, Text-to-Speech, and Speaker Recognition APIs. It is the minimum-privilege role for the voice interaction pipeline. The `Cognitive Services User` role is broader and includes access to all Cognitive Services — we intentionally use the scoped Speech-specific role.
+> **Cognitive Services User**: This built-in role grants access to all capabilities within the AIServices resource — including OpenAI model inference, Voice Live API WebSocket connections, and text-to-speech/speech-to-text. For the AIServices kind, this is the recommended minimum-privilege role (the scoped `OpenAI User` and `Speech User` roles do not cover the full AIServices surface).
 
 #### Tags
 
@@ -12296,21 +11868,17 @@ output storageAccountName string = storageAccount.name
 
 | Output Name | Type | Description | Consumed By |
 |---|---|---|---|
-| `openAIEndpoint` | `string` | OpenAI endpoint (`https://zd-oai-avis-dev-aue.openai.azure.com/`) | Stages 4, 5 (Container App env vars, model endpoint config) |
-| `openAIAccountName` | `string` | OpenAI account name | Stage 5 (API definition reference) |
-| `speechEndpoint` | `string` | Speech service endpoint (`https://zd-spch-avis-dev-sea.cognitiveservices.azure.com/`) | Stages 4, 5 (Container App env vars) |
-| `speechRegion` | `string` | Speech service region (`southeastasia`) | Stage 4 (Container App env var for Speech SDK region parameter) |
+| `aiServicesEndpoint` | `string` | Foundry V2 endpoint (`https://zd-ais-avis-dev-sea.openai.azure.com/`) | Stages 4, 5 (Container App env vars, model endpoint config, Voice Live WebSocket) |
+| `aiServicesAccountName` | `string` | AIServices account name | Stage 5 (API definition reference) |
 
 #### Bicep Module: `modules/stamp/ai-services.bicep` (key sections)
 
 ```bicep
 // infra/modules/stamp/ai-services.bicep
-param location string         // southeastasia — for Speech
-param openAILocation string   // australiaeast — for OpenAI
+param location string         // southeastasia
 param environment string
 param projectName string
 param regionShort string
-param openAIRegionShort string
 param appIdentityPrincipalId string
 param logAnalyticsWorkspaceId string
 
@@ -12323,17 +11891,17 @@ var tags = {
   Zone: 'zd'
 }
 
-// === Azure OpenAI ===
-resource openAI 'Microsoft.CognitiveServices/accounts@2025-06-01' = {
-  name: 'zd-oai-${projectName}-${environment}-${openAIRegionShort}'
-  location: openAILocation
+// === Azure AI Foundry V2 (AIServices kind) ===
+resource aiServices 'Microsoft.CognitiveServices/accounts@2025-06-01' = {
+  name: 'zd-ais-${projectName}-${environment}-${regionShort}'
+  location: location
   tags: tags
-  kind: 'OpenAI'
+  kind: 'AIServices'
   sku: {
     name: 'S0'
   }
   properties: {
-    customSubDomainName: 'zd-oai-${projectName}-${environment}-${openAIRegionShort}'
+    customSubDomainName: 'zd-ais-${projectName}-${environment}-${regionShort}'
     disableLocalAuth: true  // Entra RBAC only — companion RBAC below
     publicNetworkAccess: 'Enabled'
     networkAcls: {
@@ -12342,47 +11910,28 @@ resource openAI 'Microsoft.CognitiveServices/accounts@2025-06-01' = {
   }
 }
 
-// === GPT-4o Model Deployment ===
-resource gpt4oDeployment 'Microsoft.CognitiveServices/accounts/deployments@2025-06-01' = {
-  parent: openAI
-  name: 'gpt-4o'
+// === GPT-4.1 Model Deployment ===
+resource gpt41Deployment 'Microsoft.CognitiveServices/accounts/deployments@2025-06-01' = {
+  parent: aiServices
+  name: 'gpt-41'
   sku: {
-    name: 'Standard'
-    capacity: 30
+    name: 'GlobalStandard'
+    capacity: 50
   }
   properties: {
     model: {
       format: 'OpenAI'
-      name: 'gpt-4o'
-      version: '2024-11-20'
+      name: 'gpt-4.1'
+      version: '2025-04-14'
     }
     raiPolicyName: 'Microsoft.DefaultV2'
   }
-}
-
-// === GPT-4o-mini Model Deployment ===
-resource gpt4oMiniDeployment 'Microsoft.CognitiveServices/accounts/deployments@2025-06-01' = {
-  parent: openAI
-  name: 'gpt-4o-mini'
-  sku: {
-    name: 'Standard'
-    capacity: 60
-  }
-  properties: {
-    model: {
-      format: 'OpenAI'
-      name: 'gpt-4o-mini'
-      version: '2024-07-18'
-    }
-    raiPolicyName: 'Microsoft.DefaultV2'
-  }
-  dependsOn: [gpt4oDeployment]  // Serial deployment to avoid quota conflicts
 }
 
 // === Text Embedding Deployment ===
 resource embeddingDeployment 'Microsoft.CognitiveServices/accounts/deployments@2025-06-01' = {
-  parent: openAI
-  name: 'text-embedding-3-small'
+  parent: aiServices
+  name: 'text-embedding-3-large'
   sku: {
     name: 'Standard'
     capacity: 120
@@ -12390,58 +11939,28 @@ resource embeddingDeployment 'Microsoft.CognitiveServices/accounts/deployments@2
   properties: {
     model: {
       format: 'OpenAI'
-      name: 'text-embedding-3-small'
+      name: 'text-embedding-3-large'
       version: '1'
     }
   }
-  dependsOn: [gpt4oMiniDeployment]  // Serial deployment
+  dependsOn: [gpt41Deployment]  // Serial deployment to avoid quota conflicts
 }
 
-// === Azure AI Speech ===
-resource speechService 'Microsoft.CognitiveServices/accounts@2025-06-01' = {
-  name: 'zd-spch-${projectName}-${environment}-${regionShort}'
-  location: location  // southeastasia — low latency for voice
-  tags: tags
-  kind: 'SpeechServices'
-  sku: {
-    name: 'S0'
-  }
+// === RBAC: Cognitive Services User (companion for disableLocalAuth) ===
+resource cogServicesUserRole 'Microsoft.Authorization/roleAssignments@2025-06-01' = {
+  name: guid(aiServices.id, appIdentityPrincipalId, 'a97b65f3-24c7-4388-baec-2e87135dc908')
+  scope: aiServices
   properties: {
-    customSubDomainName: 'zd-spch-${projectName}-${environment}-${regionShort}'
-    disableLocalAuth: true  // Entra RBAC only — companion RBAC below
-    publicNetworkAccess: 'Enabled'
-    networkAcls: {
-      defaultAction: 'Allow'
-    }
-  }
-}
-
-// === RBAC: OpenAI User (companion for disableLocalAuth) ===
-resource openAIUserRole 'Microsoft.Authorization/roleAssignments@2025-06-01' = {
-  name: guid(openAI.id, appIdentityPrincipalId, '5e0bd9bd-7b93-4f28-af87-19fc36ad61bd')
-  scope: openAI
-  properties: {
-    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '5e0bd9bd-7b93-4f28-af87-19fc36ad61bd')
-    principalId: appIdentityPrincipalId
-    principalType: 'ServicePrincipal'
-  }
-}
-
-// === RBAC: Speech User (companion for disableLocalAuth) ===
-resource speechUserRole 'Microsoft.Authorization/roleAssignments@2025-06-01' = {
-  name: guid(speechService.id, appIdentityPrincipalId, 'f2dc8367-1007-4938-bd23-fe263f013447')
-  scope: speechService
-  properties: {
-    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'f2dc8367-1007-4938-bd23-fe263f013447')
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'a97b65f3-24c7-4388-baec-2e87135dc908')
     principalId: appIdentityPrincipalId
     principalType: 'ServicePrincipal'
   }
 }
 
 // === Diagnostic Settings ===
-resource openAIDiag 'Microsoft.Insights/diagnosticSettings@2025-06-01' = {
-  name: 'diag-oai-${projectName}'
-  scope: openAI
+resource aiServicesDiag 'Microsoft.Insights/diagnosticSettings@2025-06-01' = {
+  name: 'diag-ais-${projectName}'
+  scope: aiServices
   properties: {
     workspaceId: logAnalyticsWorkspaceId
     logs: [
@@ -12453,25 +11972,9 @@ resource openAIDiag 'Microsoft.Insights/diagnosticSettings@2025-06-01' = {
   }
 }
 
-resource speechDiag 'Microsoft.Insights/diagnosticSettings@2025-06-01' = {
-  name: 'diag-spch-${projectName}'
-  scope: speechService
-  properties: {
-    workspaceId: logAnalyticsWorkspaceId
-    logs: [
-      { categoryGroup: 'audit', enabled: true }
-    ]
-    metrics: [
-      { category: 'AllMetrics', enabled: true }
-    ]
-  }
-}
-
 // === Outputs ===
-output openAIEndpoint string = openAI.properties.endpoint
-output openAIAccountName string = openAI.name
-output speechEndpoint string = speechService.properties.endpoint
-output speechRegion string = location
+output aiServicesEndpoint string = aiServices.properties.endpoint
+output aiServicesAccountName string = aiServices.name
 ```
 
 ---
@@ -12481,7 +11984,7 @@ output speechRegion string = location
 **Bicep File**: `infra/main.bicep` → `infra/modules/stamp/compute.bicep`  
 **Scope**: Resource group `zd-rg-avis-dev-sea`  
 **Zone**: `zd` (Development Zone)  
-**Purpose**: Deploy the compute layer — Azure Container Registry (for image storage), Container Apps Environment (shared runtime), all five Container Apps (voice gateway, orchestrator, climate agent, market agent, ops dashboard), and API Management (external gateway). This is the largest and most complex stage, with the most RBAC assignments and cross-service references.
+**Purpose**: Deploy the compute layer — Azure Container Registry (for image storage), Container Apps Environment (shared runtime), all four Container Apps (orchestrator, climate agent, market agent, ops dashboard), and API Management (external gateway). This is the largest and most complex stage, with the most RBAC assignments and cross-service references.
 
 #### Inputs
 
@@ -12499,8 +12002,7 @@ output speechRegion string = location
 | `cosmosEndpoint` | Stage 2 output | `https://zd-cosmos-avis-dev-sea.documents.azure.com:443/` |
 | `storageBlobEndpoint` | Stage 2 output | `https://zdstavisdevsea.blob.core.windows.net/` |
 | `searchEndpoint` | Stage 2 output | `https://zd-srch-avis-dev-sea.search.windows.net` |
-| `openAIEndpoint` | Stage 3 output | `https://zd-oai-avis-dev-aue.openai.azure.com/` |
-| `speechEndpoint` | Stage 3 output | `https://zd-spch-avis-dev-sea.cognitiveservices.azure.com/` |
+| `aiServicesEndpoint` | Stage 3 output | `https://zd-ais-avis-dev-sea.openai.azure.com/` |
 | `appInsightsConnectionString` | Stage 0 output | Application Insights connection string |
 | `logAnalyticsWorkspaceId` | Stage 0 output | `pm-log-avis-dev-sea` resource ID |
 | `imageTag` | CI/CD | `latest` (initial) or git SHA |
@@ -12511,8 +12013,7 @@ output speechRegion string = location
 |---|---|---|---|---|
 | `zdcravisdevsea` | `Microsoft.ContainerRegistry/registries` | `2025-06-01` | `Basic` | Container image storage — agent Docker images pushed by CI/CD |
 | `zd-cae-avis-dev-sea` | `Microsoft.App/managedEnvironments` | `2025-06-01` | Consumption | Shared Container Apps runtime — all agents run in this environment |
-| `zd-ca-voice-dev-sea` | `Microsoft.App/containerApps` | `2025-06-01` | Consumption (0.25 vCPU, 0.5 Gi) | Voice Gateway — STT/TTS orchestration, Speaker Verification |
-| `zd-ca-orchestrator-dev-sea` | `Microsoft.App/containerApps` | `2025-06-01` | Consumption (0.5 vCPU, 1 Gi) | Orchestrator Agent — intent routing, agent coordination, response synthesis |
+| `zd-ca-orchestrator-dev-sea` | `Microsoft.App/containerApps` | `2025-06-01` | Consumption (0.5 vCPU, 1 Gi) | Orchestrator Agent — intent routing, agent coordination, response synthesis, Voice Live tool handling |
 | `zd-ca-climate-dev-sea` | `Microsoft.App/containerApps` | `2025-06-01` | Consumption (0.5 vCPU, 1 Gi) | Climate Risk Agent — weather assessment, RAG search, alert generation |
 | `zd-ca-market-dev-sea` | `Microsoft.App/containerApps` | `2025-06-01` | Consumption (0.5 vCPU, 1 Gi) | Market Intelligence Agent — buyer-seller matching, consent flow |
 | `zd-ca-dashboard-dev-sea` | `Microsoft.App/containerApps` | `2025-06-01` | Consumption (0.25 vCPU, 0.5 Gi) | Ops Dashboard — web portal for monitoring, alerts, orchestration visualization |
@@ -12537,17 +12038,7 @@ output speechRegion string = location
 
 ---
 **⚠ Governance warnings:**
-- Possible credential/secret in output — use managed identity instead of connection strings or keys.I don't have a previous response that was cut off — this appears to be the start of our conversation. I haven't generated any architecture design yet.
-
-Could you share the requirements from the discovery conversation with the biz-analyst? I need to know what you're building so I can design the appropriate Azure architecture for the `avis-prototype` project.
-
-For example:
-- What problem is the prototype solving?
-- What type of application is it? (API, web app, data pipeline, AI app, etc.)
-- What services or integrations are needed?
-- Any specific technology preferences (language, framework)?
-
-Once I have the requirements, I'll produce a complete architecture design with Mermaid diagrams, service configurations, naming per your ALZ conventions, deployment stages, and production backlog items.
+- Possible credential/secret in output — use managed identity instead of connection strings or keys.
 
 ## CI/CD Pipeline
 
@@ -12562,7 +12053,7 @@ graph TD
     subgraph Triggers["Path-Based Triggers"]
         T1["infra/platform.bicep<br/>infra/modules/platform/**"]
         T2["infra/main.bicep<br/>infra/modules/stamp/**<br/>infra/parameters/**"]
-        T3["src/voice-gateway/**<br/>src/orchestrator-agent/**<br/>src/climate-agent/**<br/>src/market-agent/**<br/>src/ops-dashboard/**<br/>src/shared/**"]
+        T3["src/orchestrator-agent/**<br/>src/climate-agent/**<br/>src/market-agent/**<br/>src/ops-dashboard/**<br/>src/shared/**"]
         T4["src/data-generator/**<br/>Manual trigger only"]
     end
 
@@ -13025,7 +12516,7 @@ on:
       service:
         description: 'Specific service to deploy (or all)'
         type: choice
-        options: [all, voice-gateway, orchestrator, climate-agent, market-agent, ops-dashboard]
+        options: [all, orchestrator, climate-agent, market-agent, ops-dashboard]
         default: all
       image_tag:
         description: 'Image tag override (default: git SHA)'
@@ -13037,14 +12528,12 @@ on:
 
 ```mermaid
 graph TD
-    DC["detect-changes<br/>dorny/paths-filter"] --> BP1["build: voice-gateway<br/>(if changed)"]
-    DC --> BP2["build: orchestrator<br/>(if changed)"]
+    DC["detect-changes<br/>dorny/paths-filter"] --> BP2["build: orchestrator<br/>(if changed)"]
     DC --> BP3["build: climate-agent<br/>(if changed)"]
     DC --> BP4["build: market-agent<br/>(if changed)"]
     DC --> BP5["build: ops-dashboard<br/>(if changed)"]
 
-    BP1 --> SM["smoke-test<br/>(health check endpoints)"]
-    BP2 --> SM
+    BP2 --> SM["smoke-test<br/>(health check endpoints)"]
     BP3 --> SM
     BP4 --> SM
     BP5 --> SM
@@ -13054,7 +12543,7 @@ graph TD
     classDef test fill:#E8F5E9,stroke:#2E7D32,stroke-width:2px
 
     class DC detect
-    class BP1,BP2,BP3,BP4,BP5 build
+    class BP2,BP3,BP4,BP5 build
     class SM test
 ```
 
@@ -13064,19 +12553,17 @@ The shared library (`src/shared/`) contains common models, authentication utilit
 
 | Changed Path | Services Rebuilt | Rationale |
 |---|---|---|
-| `src/voice-gateway/**` | voice-gateway only | Isolated voice interaction code |
 | `src/orchestrator-agent/**` | orchestrator only | Isolated routing/coordination logic |
 | `src/climate-agent/**` | climate-agent only | Isolated climate assessment logic |
 | `src/market-agent/**` | market-agent only | Isolated buyer-seller matching logic |
 | `src/ops-dashboard/**` | ops-dashboard only | Isolated dashboard UI/API |
-| `src/shared/**` | **All five services** | Common auth, models, telemetry shared by all agents |
+| `src/shared/**` | **All four services** | Common auth, models, telemetry shared by all agents |
 | `Dockerfile.*` | Matching service | Dockerfile change for a specific service |
 
 #### Service-to-Container App Mapping
 
 | Service | Dockerfile | Container App | ACR Image Repository | Resource Allocation |
 |---|---|---|---|---|
-| `voice-gateway` | `Dockerfile.voice-gateway` | `zd-ca-voice-dev-sea` | `zdcravisdevsea.azurecr.io/voice-gateway` | 0.25 vCPU, 0.5 Gi |
 | `orchestrator` | `Dockerfile.orchestrator` | `zd-ca-orchestrator-dev-sea` | `zdcravisdevsea.azurecr.io/orchestrator` | 0.5 vCPU, 1 Gi |
 | `climate-agent` | `Dockerfile.climate-agent` | `zd-ca-climate-dev-sea` | `zdcravisdevsea.azurecr.io/climate-agent` | 0.5 vCPU, 1 Gi |
 | `market-agent` | `Dockerfile.market-agent` | `zd-ca-market-dev-sea` | `zdcravisdevsea.azurecr.io/market-agent` | 0.5 vCPU, 1 Gi |
@@ -13110,7 +12597,7 @@ on:
       service:
         description: 'Specific service to deploy (or all)'
         type: choice
-        options: [all, voice-gateway, orchestrator, climate-agent, market-agent, ops-dashboard]
+        options: [all, orchestrator, climate-agent, market-agent, ops-dashboard]
         default: all
       image_tag:
         description: 'Image tag override (default: git SHA)'
@@ -13135,7 +12622,6 @@ jobs:
   detect-changes:
     runs-on: ubuntu-latest
     outputs:
-      voice: ${{ steps.changes.outputs.voice }}
       orchestrator: ${{ steps.changes.outputs.orchestrator }}
       climate: ${{ steps.changes.outputs.climate }}
       market: ${{ steps.changes.outputs.market }}
@@ -13150,9 +12636,6 @@ jobs:
         id: changes
         with:
           filters: |
-            voice:
-              - 'src/voice-gateway/**'
-              - 'Dockerfile.voice-gateway'
             orchestrator:
               - 'src/orchestrator-agent/**'
               - 'Dockerfile.orchestrator'
@@ -13173,14 +12656,13 @@ jobs:
         run: |
           MANUAL="${{ github.event.inputs.service }}"
           SHARED="${{ steps.changes.outputs.shared }}"
-          VOICE="${{ steps.changes.outputs.voice }}"
           ORCH="${{ steps.changes.outputs.orchestrator }}"
           CLIMATE="${{ steps.changes.outputs.climate }}"
           MARKET="${{ steps.changes.outputs.market }}"
           DASH="${{ steps.changes.outputs.dashboard }}"
 
           if [ "$MANUAL" = "all" ] || [ "$SHARED" = "true" ] || \
-             [ "$VOICE" = "true" ] || [ "$ORCH" = "true" ] || \
+             [ "$ORCH" = "true" ] || \
              [ "$CLIMATE" = "true" ] || [ "$MARKET" = "true" ] || \
              [ "$DASH" = "true" ] || [ -n "$MANUAL" ]; then
             echo "any_changed=true" >> "$GITHUB_OUTPUT"
@@ -13192,7 +12674,6 @@ jobs:
           echo "| Service | Changed | Will Build |" >> "$GITHUB_STEP_SUMMARY"
           echo "|---------|---------|------------|" >> "$GITHUB_STEP_SUMMARY"
           echo "| shared | $SHARED | (triggers all) |" >> "$GITHUB_STEP_SUMMARY"
-          echo "| voice-gateway | $VOICE | $([ "$VOICE" = "true" ] || [ "$SHARED" = "true" ] || [ "$MANUAL" = "all" ] || [ "$MANUAL" = "voice-gateway" ] && echo "✅" || echo "⏭️") |" >> "$GITHUB_STEP_SUMMARY"
           echo "| orchestrator | $ORCH | $([ "$ORCH" = "true" ] || [ "$SHARED" = "true" ] || [ "$MANUAL" = "all" ] || [ "$MANUAL" = "orchestrator" ] && echo "✅" || echo "⏭️") |" >> "$GITHUB_STEP_SUMMARY"
           echo "| climate-agent | $CLIMATE | $([ "$CLIMATE" = "true" ] || [ "$SHARED" = "true" ] || [ "$MANUAL" = "all" ] || [ "$MANUAL" = "climate-agent" ] && echo "✅" || echo "⏭️") |" >> "$GITHUB_STEP_SUMMARY"
           echo "| market-agent | $MARKET | $([ "$MARKET" = "true" ] || [ "$SHARED" = "true" ] || [ "$MANUAL" = "all" ] || [ "$MANUAL" = "market-agent" ] && echo "✅" || echo "⏭️") |" >> "$GITHUB_STEP_SUMMARY"
@@ -13208,10 +12689,6 @@ jobs:
     strategy:
       matrix:
         include:
-          - service: voice-gateway
-            container_app: zd-ca-voice-dev-sea
-            dockerfile: Dockerfile.voice-gateway
-            context: .
           - service: orchestrator
             container_app: zd-ca-orchestrator-dev-sea
             dockerfile: Dockerfile.orchestrator
@@ -13240,7 +12717,6 @@ jobs:
 
           # Map matrix service name to detect-changes output name
           case "$SERVICE" in
-            voice-gateway)  CHANGED="${{ needs.detect-changes.outputs.voice }}" ;;
             orchestrator)   CHANGED="${{ needs.detect-changes.outputs.orchestrator }}" ;;
             climate-agent)  CHANGED="${{ needs.detect-changes.outputs.climate }}" ;;
             market-agent)   CHANGED="${{ needs.detect-changes.outputs.market }}" ;;
@@ -13356,8 +12832,8 @@ jobs:
           echo "| Service | Container App | Status |" >> "$GITHUB_STEP_SUMMARY"
           echo "|---------|---------------|--------|" >> "$GITHUB_STEP_SUMMARY"
 
-          APPS=("zd-ca-voice-dev-sea" "zd-ca-orchestrator-dev-sea" "zd-ca-climate-dev-sea" "zd-ca-market-dev-sea" "zd-ca-dashboard-dev-sea")
-          NAMES=("voice-gateway" "orchestrator" "climate-agent" "market-agent" "ops-dashboard")
+          APPS=("zd-ca-orchestrator-dev-sea" "zd-ca-climate-dev-sea" "zd-ca-market-dev-sea" "zd-ca-dashboard-dev-sea")
+          NAMES=("orchestrator" "climate-agent" "market-agent" "ops-dashboard")
 
           for i in "${!APPS[@]}"; do
             STATUS=$(az containerapp show \
@@ -13517,8 +12993,8 @@ jobs:
           python main.py index \
             --search-endpoint "${{ steps.endpoints.outputs.SEARCH_ENDPOINT }}" \
             --storage-endpoint "${{ steps.endpoints.outputs.STORAGE_ENDPOINT }}" \
-            --openai-endpoint "https://zd-oai-avis-dev-aue.openai.azure.com/" \
-            --embedding-model "text-embedding-3-small" \
+            --ai-services-endpoint "${{ steps.endpoints.outputs.AI_SERVICES_ENDPOINT }}" \
+            --embedding-model "text-embedding-3-large" \
             --index-name "avis-knowledge-base" \
             --documents-container "rag-documents"
         env:
@@ -13550,7 +13026,6 @@ jobs:
 | `infra/modules/stamp/**` | — | ✅ | — | — |
 | `infra/parameters/**` | — | ✅ | — | — |
 | `infra/modules/naming.bicep` | ✅ | ✅ | — | — |
-| `src/voice-gateway/**` | — | — | ✅ (voice only) | — |
 | `src/orchestrator-agent/**` | — | — | ✅ (orchestrator only) | — |
 | `src/climate-agent/**` | — | — | ✅ (climate only) | — |
 | `src/market-agent/**` | — | — | ✅ (market only) | — |
@@ -13601,7 +13076,7 @@ sequenceDiagram
 For **subsequent changes**, each workflow runs independently based on which paths changed. A typical development cycle looks like:
 
 1. Modify `src/climate-agent/service.py` → only `app-deploy.yml` runs, only `climate-agent` builds
-2. Modify `src/shared/auth.py` → `app-deploy.yml` runs, **all five services** rebuild
+2. Modify `src/shared/auth.py` → `app-deploy.yml` runs, **all four services** rebuild
 3. Modify `infra/modules/stamp/compute.bicep` → `stamp-infra.yml` runs, full stamp re-deploys (idempotent)
 4. No path match → no workflow triggers
 
@@ -13698,7 +13173,7 @@ avis-prototype/
 │   │   └── stamp/
 │   │       ├── foundation.bicep        # Stage 1: Identities + Key Vault
 │   │       ├── data.bicep              # Stage 2: Cosmos DB + AI Search + Storage
-│   │       ├── ai-services.bicep       # Stage 3: OpenAI + Speech
+│   │       ├── ai-services.bicep       # Stage 3: Azure AI Foundry V2 (AIServices)
 │   │       ├── compute.bicep           # Stage 4: ACR + Container Apps + APIM
 │   │       └── configuration.bicep     # Stage 5: APIM APIs + KV secrets + seeding
 │   └── parameters/
@@ -13776,21 +13251,6 @@ avis-prototype/
 │   │       ├── test_matcher.py
 │   │       └── test_consent_manager.py
 │   │
-│   ├── voice-gateway/                  # Voice Gateway service
-│   │   ├── pyproject.toml
-│   │   ├── voice/
-│   │   │   ├── __init__.py
-│   │   │   ├── app.py                  # FastAPI application with WebSocket support
-│   │   │   ├── stt_handler.py          # Speech-to-text streaming handler
-│   │   │   ├── tts_handler.py          # Text-to-speech synthesis handler
-│   │   │   ├── speaker_auth.py         # Speaker Verification enrollment & verification
-│   │   │   ├── fallback_auth.py        # Personal info verification fallback
-│   │   │   ├── session_manager.py      # Voice session lifecycle management
-│   │   │   └── config.py               # Speech service configuration (vi-VN locale)
-│   │   └── tests/
-│   │       ├── test_stt_handler.py
-│   │       └── test_speaker_auth.py
-│   │
 │   ├── ops-dashboard/                  # Operations Dashboard (TypeScript/React)
 │   │   ├── package.json
 │   │   ├── tsconfig.json
@@ -13839,7 +13299,6 @@ avis-prototype/
 │       │   ├── weather.py              # Simulated weather data generator
 │       │   ├── market_prices.py        # Simulated market price generator
 │       │   ├── crop_observations.py    # Simulated crop observation generator
-│       │   ├── voiceprints.py          # Simulated voiceprint enrollment records
 │       │   ├── rag_indexer.py          # AI Search index creation and population
 │       │   ├── seed_loader.py          # Cosmos DB bulk upsert logic
 │       │   └── standards/
@@ -13856,7 +13315,6 @@ avis-prototype/
 │               ├── irri_water_management.md
 │               └── fao_climate_adaptation.md
 │
-├── Dockerfile.voice-gateway
 ├── Dockerfile.orchestrator
 ├── Dockerfile.climate-agent
 ├── Dockerfile.market-agent
@@ -13876,7 +13334,6 @@ avis-prototype/
 | Orchestrator Agent | Python 3.12 | FastAPI + Microsoft Agent Framework | Container Apps | Agent Framework is Python-native; FastAPI provides async HTTP/WebSocket endpoints |
 | Climate Risk Agent | Python 3.12 | FastAPI + Microsoft Agent Framework | Container Apps | Consistent with orchestrator; shared model library |
 | Market Intelligence Agent | Python 3.12 | FastAPI + Microsoft Agent Framework | Container Apps | Consistent with orchestrator; complex matching logic benefits from Python ecosystem |
-| Voice Gateway | Python 3.12 | FastAPI + Azure AI Speech SDK | Container Apps | Speech SDK has first-class Python support; WebSocket streaming requires async |
 | Ops Dashboard (BFF) | TypeScript 5.x | Express.js + MSAL Node | Container Apps | BFF pattern keeps Cosmos/Insights credentials server-side; TypeScript matches React frontend |
 | Ops Dashboard (UI) | TypeScript 5.x | React 18 + Vite | Bundled with BFF | Modern SPA framework; Vite for fast builds; component model suits dashboard widgets |
 | Data Generator | Python 3.12 | Click CLI + Azure SDK | CI/CD runner / local | CLI tool for seed data creation; not deployed as a service |
@@ -14182,12 +13639,9 @@ class Settings(BaseSettings):
     # === Azure Endpoints (set by Container Apps env vars from Bicep outputs) ===
     cosmos_endpoint: str = ""
     cosmos_database_name: str = "avis-db"
-    openai_endpoint: str = ""
-    openai_deployment_reasoning: str = "gpt-4o"
-    openai_deployment_lightweight: str = "gpt-4o-mini"
-    openai_deployment_embedding: str = "text-embedding-3-small"
-    speech_endpoint: str = ""
-    speech_region: str = "southeastasia"
+    ai_services_endpoint: str = ""
+    ai_services_deployment_reasoning: str = "gpt-4.1"
+    ai_services_deployment_embedding: str = "text-embedding-3-large"
     search_endpoint: str = ""
     search_index_name: str = "avis-knowledge-base"
     storage_blob_endpoint: str = ""
@@ -14197,7 +13651,6 @@ class Settings(BaseSettings):
     orchestrator_url: str = ""
     climate_agent_url: str = ""
     market_agent_url: str = ""
-    voice_gateway_url: str = ""
 
     # === Telemetry ===
     applicationinsights_connection_string: str = ""
@@ -14292,11 +13745,11 @@ class CropInfo(BaseModel):
     growth_stage: str = Field(..., description="Current phenological stage")
 
 
-class VoiceprintReference(BaseModel):
-    """Reference to enrolled voiceprint for Speaker Verification."""
-    profile_id: str = Field(..., description="Speaker Verification profile ID")
-    enrollment_status: str = Field(default="enrolled", description="enrolled|pending|failed")
-    enrolled_at: Optional[datetime] = None
+class PersonalVerification(BaseModel):
+    """Personal verification data for conversational farmer authentication."""
+    fathers_name: str = Field(..., description="Father's name for identity verification")
+    cooperative_id: str = Field(..., description="Agricultural cooperative membership ID")
+    verified_at: Optional[datetime] = None
 
 
 class FarmerProfile(BaseModel):
@@ -14310,7 +13763,7 @@ class FarmerProfile(BaseModel):
     government_id_last4: str = Field(..., max_length=4, description="Last 4 digits for fallback auth")
     farm_location: GeoLocation
     crops: list[CropInfo]
-    voiceprint: Optional[VoiceprintReference] = None
+    personal_verification: Optional[PersonalVerification] = None
     preferred_language: str = Field(default="vi-VN")
     created_at: datetime
     updated_at: datetime
@@ -14355,7 +13808,7 @@ class ConversationSession(BaseModel):
     farmerId: str = Field(..., description="Partition key — farmer identifier")
     regionId: str
     status: str = Field(default="active", description="active|paused|completed")
-    auth_method: str = Field(..., description="voiceprint|personal_info|unauthenticated")
+    auth_method: str = Field(..., description="personal_info|unauthenticated")
     turns: list[ConversationTurn] = Field(default_factory=list)
     active_agents: list[str] = Field(default_factory=list, description="Currently engaged agent IDs")
     context: dict = Field(default_factory=dict, description="Accumulated context from agent responses")
@@ -14571,17 +14024,7 @@ dependencies = [
 ]
 ```
 
-```toml
-# src/voice-gateway/pyproject.toml — additional dependencies
-dependencies = [
-    "avis-shared @ file:///${PROJECT_ROOT}/src/shared",
-    "fastapi>=0.115,<1",
-    "uvicorn[standard]>=0.34,<1",
-    "httpx>=0.28,<1",
-    "azure-cognitiveservices-speech>=1.42,<2",  # Speech SDK (STT, TTS, Speaker Verification)
-    "websockets>=14.1,<15",                      # WebSocket support for streaming audio
-]
-```
+> **Voice Gateway Removed**: The voice-gateway service has been replaced by the Voice Live API, a fully managed speech-to-speech service. Voice interaction code (STT, TTS, session management) is no longer in the application codebase — it is handled by the Voice Live API WebSocket connection with function calling to the Orchestrator.
 
 #### Agent Service Endpoint Contracts
 
@@ -14595,8 +14038,6 @@ Each agent exposes a consistent HTTP API that the orchestrator invokes. All inte
 | **Climate Agent** | `/api/v1/alerts` | `GET` | List recent alerts for a region |
 | **Market Agent** | `/api/v1/match` | `POST` | Accept matching criteria, return ranked buyer matches |
 | **Market Agent** | `/api/v1/consent/{record_id}` | `POST` | Trigger consent flow for a specific match |
-| **Voice Gateway** | `/api/v1/voice/session` | `WebSocket` | Bi-directional audio streaming (STT ↔ TTS) |
-| **Voice Gateway** | `/api/v1/voice/verify` | `POST` | Speaker Verification enrollment or verification |
 | **All services** | `/healthz` | `GET` | Liveness probe |
 | **All services** | `/readyz` | `GET` | Readiness probe |
 
@@ -14604,14 +14045,14 @@ Each agent exposes a consistent HTTP API that the orchestrator invokes. All inte
 
 ### Orchestrator Agent (`src/orchestrator-agent`)
 
-The orchestrator is the central coordination point for all farmer interactions. It receives processed text from the voice gateway (or direct API calls via APIM), classifies intent using GPT-4o-mini, routes to the appropriate specialist agent(s), aggregates responses, and maintains conversation state in Cosmos DB.
+The orchestrator is the central coordination point for all farmer interactions. It receives processed text from the Voice Live API (via function calling) or direct API calls via APIM, classifies intent using GPT-4.1, routes to the appropriate specialist agent(s), aggregates responses, and maintains conversation state in Cosmos DB.
 
 #### Key Modules
 
 | Module | Responsibility |
 |---|---|
 | `agent.py` | Microsoft Agent Framework agent definition with tools for climate assessment, market matching, and conversation management |
-| `router.py` | Intent classification using GPT-4o-mini — determines which agent(s) to engage (climate, market, or both) |
+| `router.py` | Intent classification using GPT-4.1 — determines which agent(s) to engage (climate, market, or both) |
 | `registry.py` | Reads agent cards from Cosmos DB `agent-registry` container; provides agent discovery for the A2A pattern |
 | `conversation_manager.py` | Creates, retrieves, and updates conversation sessions in Cosmos DB; handles callback continuity when farmers call back |
 | `prompts/system.py` | System prompt establishing the orchestrator's persona as a knowledgeable, patient agricultural advisor speaking Vietnamese |
@@ -14621,15 +14062,15 @@ The orchestrator is the central coordination point for all farmer interactions. 
 
 ```mermaid
 sequenceDiagram
-    participant VG as Voice Gateway
+    participant VL as Voice Live API
     participant OR as Orchestrator
     participant CL as Climate Agent
     participant MK as Market Agent
     participant CD as Cosmos DB
 
-    VG->>OR: POST /api/v1/converse<br/>{session_id, text, farmer_id}
+    VL->>OR: POST /api/v1/converse<br/>{session_id, text, farmer_id}
     OR->>CD: Get/create conversation session
-    OR->>OR: Classify intent (GPT-4o-mini)
+    OR->>OR: Classify intent (GPT-4.1)
 
     alt Climate inquiry
         OR->>CL: POST /api/v1/assess<br/>{farmer_context, region}
@@ -14646,9 +14087,9 @@ sequenceDiagram
         MK-->>OR: Buyer matches
     end
 
-    OR->>OR: Synthesize response (GPT-4o)
+    OR->>OR: Synthesize response (GPT-4.1)
     OR->>CD: Save conversation turn
-    OR-->>VG: {response_text, agents_engaged, trace_id}
+    OR-->>VL: {response_text, agents_engaged, trace_id}
 ```
 
 ---
@@ -14664,8 +14105,8 @@ The climate agent processes simulated weather and environmental data, assesses r
 | `agent.py` | Microsoft Agent Framework agent with tools for risk assessment, RAG query, and alert creation |
 | `risk_assessor.py` | Scores climate risk severity (low/moderate/high/critical) based on weather parameters, crop growth stage, and historical patterns |
 | `alert_generator.py` | Creates alert records in Cosmos DB `alert-records` container; simulates SMS notification; flags high-impact alerts for ops review |
-| `rag_client.py` | Queries Azure AI Search `avis-knowledge-base` index using vector similarity search with GPT-4o-mini for query expansion; returns grounded remediation context from FAO/IRRI documents |
-| `prompts/assessment.py` | Structured prompt for GPT-4o that combines weather data, crop context, and RAG-retrieved knowledge to produce actionable climate risk assessments |
+| `rag_client.py` | Queries Azure AI Search `avis-knowledge-base` index using vector similarity search with GPT-4.1 for query expansion; returns grounded remediation context from FAO/IRRI documents |
+| `prompts/assessment.py` | Structured prompt for GPT-4.1 that combines weather data, crop context, and RAG-retrieved knowledge to produce actionable climate risk assessments |
 
 #### RAG Integration Pattern
 
@@ -14674,7 +14115,7 @@ The climate agent processes simulated weather and environmental data, assesses r
 """RAG knowledge base client using Azure AI Search.
 
 Authenticates via DefaultAzureCredential (managed identity) — no API keys.
-Uses vector search with text-embedding-3-small for semantic retrieval.
+Uses vector search with text-embedding-3-large for semantic retrieval.
 """
 
 from azure.identity import DefaultAzureCredential
@@ -14742,7 +14183,7 @@ The market agent implements the buyer-seller matching flow with privacy-by-desig
 | `agent.py` | Microsoft Agent Framework agent with tools for criteria collection, buyer matching, and consent management |
 | `matcher.py` | Multi-criteria decision analysis (weighted scoring) — scores buyers against farmer-specified criteria weights (price, speed, distance, relationship, cost) |
 | `consent_manager.py` | Consent state machine (see `ConsentState` enum in models); transitions: `not_requested` → `conditions_walked` → `consent_requested` → `consent_granted` → `disclosed`. Records all state transitions with timestamps in Cosmos DB |
-| `criteria_walker.py` | Conversational flow logic that guides the farmer through specifying their priorities using natural language (GPT-4o extracts structured criteria weights from the farmer's expressed preferences) |
+| `criteria_walker.py` | Conversational flow logic that guides the farmer through specifying their priorities using natural language (GPT-4.1 extracts structured criteria weights from the farmer's expressed preferences) |
 
 #### Consent Flow State Machine
 
@@ -14762,65 +14203,9 @@ stateDiagram-v2
 
 ---
 
-### Voice Gateway (`src/voice-gateway`)
+### Voice Gateway — Removed (Replaced by Voice Live API)
 
-The voice gateway manages the real-time voice interaction pipeline. It is the only service that directly interfaces with Azure AI Speech (STT/TTS) and Speaker Verification. Audio streams bidirectionally over WebSockets, with the gateway orchestrating the STT → orchestrator → TTS loop.
-
-#### Key Modules
-
-| Module | Responsibility |
-|---|---|
-| `app.py` | FastAPI application with WebSocket endpoint for bidirectional audio streaming |
-| `stt_handler.py` | Azure AI Speech SDK `SpeechRecognizer` configured for continuous recognition in `vi-VN`; streams audio chunks from the WebSocket and emits recognized text events |
-| `tts_handler.py` | Azure AI Speech SDK `SpeechSynthesizer` with `vi-VN-HoaiMyNeural` neural voice; synthesizes agent response text to audio and streams back over WebSocket |
-| `speaker_auth.py` | Azure Speaker Verification — enrollment (3 audio samples) and verification (single sample); returns confidence score and decision |
-| `fallback_auth.py` | Fallback authentication when voiceprint verification fails — asks farmer for name, DOB, address, phone, and last 4 of government ID; validates against Cosmos DB farmer profile |
-| `session_manager.py` | Manages voice session lifecycle (create, pause, resume, end); handles farmer callback by correlating phone number to existing session |
-| `config.py` | Speech service configuration — locale (`vi-VN`), voice name (`vi-VN-HoaiMyNeural`), recognition mode (continuous), endpoint and region from environment |
-
-#### Voice Pipeline Architecture
-
-```python
-# src/voice-gateway/voice/stt_handler.py (key pattern)
-"""Speech-to-text handler using Azure AI Speech SDK.
-
-Authenticates via DefaultAzureCredential — no subscription keys.
-Configures continuous recognition for Vietnamese (vi-VN).
-"""
-
-import azure.cognitiveservices.speech as speechsdk
-from azure.identity import DefaultAzureCredential
-
-from avis_shared.config import get_settings
-
-
-def create_speech_config() -> speechsdk.SpeechConfig:
-    """Create Speech SDK config with Entra ID token authentication.
-
-    Uses DefaultAzureCredential to obtain a token for the Speech service,
-    then configures the SDK with the authorization token instead of a
-    subscription key.
-    """
-    settings = get_settings()
-    credential = DefaultAzureCredential()
-
-    # Obtain a token for the Speech service scope
-    token = credential.get_token("https://cognitiveservices.azure.com/.default")
-
-    speech_config = speechsdk.SpeechConfig(
-        auth_token=token.token,
-        region=settings.speech_region,
-    )
-    speech_config.speech_recognition_language = "vi-VN"
-    speech_config.speech_synthesis_voice_name = "vi-VN-HoaiMyNeural"
-
-    # Enable detailed output for confidence scores
-    speech_config.output_format = speechsdk.OutputFormat.Detailed
-
-    return speech_config
-```
-
-> **Token Refresh**: The Speech SDK does not natively support `DefaultAzureCredential` for continuous sessions. The voice gateway implements a token refresh mechanism that obtains a new token before the current one expires (typically every 10 minutes) and updates the recognizer's `authorization_token` property mid-session. This is handled in `session_manager.py`.
+> **Architecture Change**: The voice-gateway service (`src/voice-gateway/`) has been removed from the codebase. All voice interaction capabilities — STT, TTS, session management, and farmer authentication — are now provided by the **Voice Live API**, a fully managed speech-to-speech service within Azure AI Foundry V2. The Voice Live API connects via WebSocket and uses function calling (`verify_farmer`, `send_to_orchestrator`) to invoke the Orchestrator Agent's HTTP API. See [Voice Interaction Pipeline](#voice-interaction-pipeline) and [Decision Record: Voice Live Replace Speech Service](../decisions/2026-04-10-voice-live-replace-speech-service.md) for details.
 
 ---
 
@@ -14917,8 +14302,8 @@ python -m generator.main seed \
 python -m generator.main index \
   --search-endpoint https://zd-srch-avis-dev-sea.search.windows.net \
   --storage-endpoint https://zdstavisdevsea.blob.core.windows.net/ \
-  --openai-endpoint https://zd-oai-avis-dev-aue.openai.azure.com/ \
-  --embedding-model text-embedding-3-small \
+  --ai-services-endpoint https://zd-ais-avis-dev-sea.openai.azure.com/ \
+  --embedding-model text-embedding-3-large \
   --index-name avis-knowledge-base \
   --documents-container rag-documents
 
@@ -14934,13 +14319,12 @@ python -m generator.main verify \
 | Module | Responsibility |
 |---|---|
 | `main.py` | Click CLI entry point with `seed`, `index`, and `verify` commands |
-| `farmers.py` | Generates 10 realistic Vietnamese farmer profiles with Mekong Delta locations (GeoJSON), rice crop info (AGROVOC-tagged), and simulated voiceprint enrollment references |
+| `farmers.py` | Generates 10 realistic Vietnamese farmer profiles with Mekong Delta locations (GeoJSON), rice crop info (AGROVOC-tagged), and personal verification data (name, father's name, cooperative ID) |
 | `buyers.py` | Generates buyer profiles — rice mills, exporters, local traders, cooperatives — with varying business characteristics for diverse matching scenarios |
 | `weather.py` | Generates 30 days of simulated weather observations (temperature, rainfall, humidity, wind, flood risk) for Mekong Delta regions, including at least one high-severity weather event to trigger alert demonstrations |
 | `market_prices.py` | Generates daily rice market prices by variety and grade with realistic variance, including price spikes to demonstrate market intelligence |
 | `crop_observations.py` | Generates per-farmer crop observation records aligned with their planting dates and growth stages |
-| `voiceprints.py` | Generates simulated voiceprint enrollment records (references Speaker Verification profile IDs that would be created during enrollment) |
-| `rag_indexer.py` | Creates the AI Search index schema (with vector field for `text-embedding-3-small`, semantic configuration), chunks RAG documents from `data/rag_documents/`, generates embeddings via Azure OpenAI, and populates the index |
+| `rag_indexer.py` | Creates the AI Search index schema (with vector field for `text-embedding-3-large` at 3072 dimensions, semantic configuration), chunks RAG documents from `data/rag_documents/`, generates embeddings via Azure AI Foundry V2, and populates the index |
 | `seed_loader.py` | Bulk upserts generated data into Cosmos DB containers using async batch operations |
 | `standards/agrovoc.py` | AGROVOC taxonomy codes for rice-related terms (crop type, variety, pest, disease) |
 | `standards/geojson.py` | GeoJSON schema helpers for farm boundary polygons and point locations |
@@ -15036,15 +14420,7 @@ ENTRYPOINT ["uvicorn", "orchestrator.app:app", "--host", "0.0.0.0", "--port", "8
 
 ```dockerfile
 # Dockerfile.dashboard
-# Multi-stage build for the ops dashboard (Express.js BFF + React SI don't have a previous response that was cut off — this appears to be the start of our conversation. I've received the full system context for the **avis-prototype** project, but I haven't yet received any requirements or a specific design request from you.
-
-Could you share one of the following so I can begin designing?
-
-1. **Requirements output from the biz-analyst discovery conversation** — this is my primary input
-2. **A description of what the prototype should do** — I'll design the architecture from scratch
-3. **A specific workload template to use** (e.g., `ai-app`, `web-app`, `serverless-api`, `data-pipeline`, `microservices`) — I'll adapt it to the `avis-prototype` project with the ALZ naming conventions and Bicep IaC
-
-What would you like to build?
+# Multi-stage build for the ops dashboard (Express.js BFF + React SPA)
 
 ## Cost Estimate
 
@@ -15058,8 +14434,7 @@ This section provides a monthly cost estimate for the AVIS Asia prototype at dev
 
 | Service | Resource Name | SKU / Tier | Configuration | Est. Monthly Cost |
 |---|---|---|---|---|
-| **Container Apps Environment** | `zd-cae-avis-dev-sea` | Consumption (Workload Profile) | 5 Container Apps, single replica each | — (pricing per app below) |
-| **Container App — Voice Gateway** | `zd-ca-voice-dev-sea` | Consumption | 0.25 vCPU, 0.5 Gi, ~40 hrs active/month | ~$2.50 |
+| **Container Apps Environment** | `zd-cae-avis-dev-sea` | Consumption (Workload Profile) | 4 Container Apps, single replica each | — (pricing per app below) |
 | **Container App — Orchestrator** | `zd-ca-orchestrator-dev-sea` | Consumption | 0.5 vCPU, 1 Gi, ~40 hrs active/month | ~$5.00 |
 | **Container App — Climate Agent** | `zd-ca-climate-dev-sea` | Consumption | 0.5 vCPU, 1 Gi, ~30 hrs active/month | ~$4.00 |
 | **Container App — Market Agent** | `zd-ca-market-dev-sea` | Consumption | 0.5 vCPU, 1 Gi, ~30 hrs active/month | ~$4.00 |
@@ -15067,9 +14442,9 @@ This section provides a monthly cost estimate for the AVIS Asia prototype at dev
 | **API Management** | `zd-apim-gateway-dev-sea` | **Developer** | Single unit, no SLA, no WAF | ~$52.00 |
 | **Container Registry** | `zdcravisdevsea` | Basic | 10 GiB storage, ~50 image pushes/month | ~$5.00 |
 
-**Compute subtotal: ~$75.00/month**
+**Compute subtotal: ~$72.50/month**
 
-> **Note on Container Apps Consumption pricing**: The first 180,000 vCPU-seconds and 360,000 GiB-seconds per subscription per month are free. For a prototype with 5 apps running ~40 hrs/month each at low resources, usage falls largely within or just above the free grant. The estimate above assumes costs after the free tier is consumed. If Container Apps scale to zero when idle (which they do in Consumption plan), actual costs will be lower.
+> **Note on Container Apps Consumption pricing**: The first 180,000 vCPU-seconds and 360,000 GiB-seconds per subscription per month are free. For a prototype with 4 apps running ~40 hrs/month each at low resources, usage falls largely within or just above the free grant. The estimate above assumes costs after the free tier is consumed. If Container Apps scale to zero when idle (which they do in Consumption plan), actual costs will be lower.
 
 > **Note on APIM Developer tier**: At ~$52/month, APIM is the single largest fixed cost in the prototype. The Developer tier is required for gateway functionality (routing, policies, AI gateway capabilities) but has no SLA and is restricted to non-production use. For a shorter evaluation period, consider deploying APIM only when needed for demo rehearsals.
 
@@ -15077,17 +14452,14 @@ This section provides a monthly cost estimate for the AVIS Asia prototype at dev
 
 | Service | Resource Name | SKU / Tier | Configuration | Est. Monthly Cost |
 |---|---|---|---|---|
-| **Azure OpenAI — GPT-4o** | `zd-oai-avis-dev-aue` | Standard (pay-per-token) | ~100K input tokens + ~50K output tokens/month (dev + demos) | ~$1.25 |
-| **Azure OpenAI — GPT-4o-mini** | `zd-oai-avis-dev-aue` | Standard (pay-per-token) | ~200K input tokens + ~100K output tokens/month (intent routing, RAG queries) | ~$0.10 |
-| **Azure OpenAI — text-embedding-3-small** | `zd-oai-avis-dev-aue` | Standard (pay-per-token) | ~500K tokens/month (RAG indexing + query embeddings) | ~$0.01 |
-| **Azure AI Speech — STT** | `zd-speech-avis-dev-sea` | Free tier (S0) | ~5 hrs speech recognition/month (vi-VN) | ~$5.00¹ |
-| **Azure AI Speech — TTS** | `zd-speech-avis-dev-sea` | Free tier (S0) | ~2 hrs neural voice synthesis/month (vi-VN-HoaiMyNeural) | ~$3.20¹ |
-| **Azure AI Speech — Speaker Verification** | `zd-speech-avis-dev-sea` | Standard | ~100 verification transactions + 10 enrollments/month | ~$0.50 |
+| **Azure AI Foundry V2 — GPT-4.1** | `zd-ais-avis-dev-sea` | GlobalStandard (pay-per-token) | ~300K input tokens + ~150K output tokens/month (reasoning, routing, RAG queries — single model replaces GPT-4o + GPT-4o-mini) | ~$2.10 |
+| **Azure AI Foundry V2 — text-embedding-3-large** | `zd-ais-avis-dev-sea` | Standard (pay-per-token) | ~500K tokens/month (RAG indexing + query embeddings, 3072 dimensions) | ~$0.07 |
+| **Azure AI Foundry V2 — Voice Live API** | `zd-ais-avis-dev-sea` | Included in AIServices | STT + TTS + GPT-4.1 backbone via WebSocket; ~5 hrs voice/month (vi-VN); billed per audio minute | ~$6.00 |
 | **Azure AI Search** | `zd-srch-avis-dev-sea` | **Basic** | 1 partition, 1 replica, ~50 documents indexed | ~$75.49 |
 
-**AI Services subtotal: ~$85.55/month**
+**AI Services subtotal: ~$83.66/month**
 
-> ¹ Azure AI Speech S0 tier includes 5 hours free STT and 0.5M characters free TTS per month. Estimates assume usage slightly above free grants. Actual costs during light development may be lower.
+> **Note on Voice Live API pricing**: Voice Live API bundles STT, TTS, and LLM inference into a single per-audio-minute charge, replacing the separate Azure AI Speech STT/TTS/Speaker Verification costs. For a prototype with ~5 hours of voice interaction per month, this is more cost-effective than standalone speech services. No separate Azure AI Speech resource is needed.
 
 > **Note on AI Search Basic tier**: At ~$75.49/month, AI Search Basic is the second-largest fixed cost. The Free tier (F0) is limited to 3 indexes and 50 MB — sufficient for the curated RAG knowledge base of ~10-20 FAO/IRRI documents. **Recommendation**: Start with **Free (F0) tier** at $0/month if the index size fits within 50 MB and 3 index limit. Upgrade to Basic only if vector search performance or index capacity requires it. This would save ~$75/month.
 
@@ -15130,13 +14502,13 @@ This section provides a monthly cost estimate for the AVIS Asia prototype at dev
 
 | Category | Estimated Monthly Cost | Notes |
 |---|---|---|
-| **Compute** | ~$75.00 | APIM Developer is dominant fixed cost |
-| **AI Services** | ~$85.55 | AI Search Basic is dominant; consider Free tier |
+| **Compute** | ~$72.50 | APIM Developer is dominant fixed cost |
+| **AI Services** | ~$83.66 | AI Search Basic is dominant; consider Free tier |
 | **Data** | ~$1.50 | Cosmos DB Serverless + minimal storage |
 | **Security** | ~$0.15 | Key Vault operations only |
 | **Monitoring** | ~$5.66 | May be $0 with free Log Analytics grant |
-| **Total (Conservative)** | **~$167.86/month** | |
-| **Total (Optimized)³** | **~$87.37/month** | AI Search Free, Log Analytics free grant |
+| **Total (Conservative)** | **~$163.47/month** | |
+| **Total (Optimized)³** | **~$82.32/month** | AI Search Free, Log Analytics free grant |
 
 > ³ **Optimized estimate** uses AI Search Free tier ($0 vs $75.49) and assumes Log Analytics free 5 GB grant covers ingestion ($0 vs $5.66). This is the realistic prototype cost for a solo developer with light usage.
 
@@ -15150,7 +14522,7 @@ This section provides a monthly cost estimate for the AVIS Asia prototype at dev
 | Defer APIM deployment until demo rehearsals | ~$52/month (prorated) | Must deploy APIM at least 1-2 weeks before submission for testing |
 | Container Apps scale-to-zero | ~$5-10/month | Cold start latency (~5-10s) on first request; acceptable for dev |
 | Utilize Log Analytics free grant (5 GB) | ~$6/month | Only if no other workspaces consume the grant |
-| Azure OpenAI — minimize prompt length | ~$0.50/month | Optimize system prompts; use GPT-4o-mini for routing instead of GPT-4o |
+| Azure AI Foundry V2 — minimize prompt length | ~$0.50/month | Optimize system prompts; use GPT-4.1 instruction-following to reduce context size |
 
 ---
 
@@ -15160,8 +14532,8 @@ For budget planning, the daily run rate during active development (~8 hrs/day):
 
 | Scenario | Daily Cost | Monthly (22 working days) |
 |---|---|---|
-| Active development (conservative) | ~$5.60 | ~$168 |
-| Active development (optimized) | ~$2.90 | ~$87 |
+| Active development (conservative) | ~$5.45 | ~$163 |
+| Active development (optimized) | ~$2.74 | ~$82 |
 | Idle (weekends, evenings) | ~$1.75 | Fixed costs only (APIM + AI Search) |
 
 ---
@@ -15335,9 +14707,9 @@ These items close the security gaps that are acceptable in a prototype but repre
 | **P1-03** | **Private endpoint for Key Vault** | Create private endpoint for `zd-kv-avis-dev-sea` using sub-resource `vault` with private DNS zone `privatelink.vaultcore.azure.net`. Disable public network access. | Key Vault `publicNetworkAccess: Disabled`; private endpoint resolves via private DNS; Container Apps and APIM can retrieve secrets via private IP; Key Vault firewall rules removed. | 1 day | P1-01 |
 | **P1-04** | **Private endpoint for Azure AI Search** | Create private endpoint for `zd-srch-avis-dev-sea` using sub-resource `searchService` with private DNS zone `privatelink.search.windows.net`. Disable public network access. | AI Search `publicNetworkAccess: Disabled`; private endpoint resolves correctly; RAG queries from Container Apps route through private IP. | 1 day | P1-01 |
 | **P1-05** | **Private endpoint for Storage Account** | Create private endpoint for `zdstavisdevsea` using sub-resource `blob` with private DNS zone `privatelink.blob.core.windows.net`. Disable public blob access. | Storage account public access disabled; blob operations from Container Apps and data generator route through private endpoint; service firewall rules removed. | 1 day | P1-01 |
-| **P1-06** | **Private endpoint for Azure OpenAI** | Create private endpoint for `zd-oai-avis-dev-aue` using sub-resource `account` with private DNS zone `privatelink.openai.azure.com`. Disable public network access. Note: OpenAI resource is in Australia East — requires VNet peering or private endpoint in that region. | OpenAI `publicNetworkAccess: Disabled`; Container Apps in Southeast Asia can reach OpenAI in Australia East via private endpoint (cross-region VNet peering or private endpoint projection); LLM inference latency within acceptable bounds. | 2-3 days | P1-01 |
-| **P1-07** | **Private endpoint for Azure AI Speech** | Create private endpoint for `zd-speech-avis-dev-sea` using sub-resource `account` with private DNS zone `privatelink.cognitiveservices.azure.com`. Disable public network access. | Speech service public access disabled; STT, TTS, and Speaker Verification calls from voice gateway Container App route through private IP; WebSocket connections for real-time speech still function over private endpoint. | 1-2 days | P1-01 |
-| **P1-08** | **Private DNS zone consolidation** | Create all required private DNS zones in the Connectivity Platform (`pc` zone) and link them to the workload VNet. Ensure DNS resolution works from VNet-integrated Container Apps for all private endpoints. | 6 private DNS zones created (`privatelink.documents.azure.com`, `privatelink.vaultcore.azure.net`, `privatelink.search.windows.net`, `privatelink.blob.core.windows.net`, `privatelink.openai.azure.com`, `privatelink.cognitiveservices.azure.com`); all linked to workload VNet; `nslookup` from Container App console resolves private IPs for all services. | 1 day | P1-01 through P1-07 (can be done in parallel) |
+| **P1-06** | **Private endpoint for Azure AI Foundry V2** | Create private endpoint for `zd-ais-avis-dev-sea` using sub-resource `account` with private DNS zone `privatelink.cognitiveservices.azure.com`. Disable public network access. Note: Foundry V2 resource is in Southeast Asia — same region as Container Apps, no cross-region peering required. | AIServices `publicNetworkAccess: Disabled`; Container Apps in Southeast Asia reach Foundry V2 (LLM, embeddings, Voice Live API) via private endpoint in the same region; inference latency unaffected. | 1 day | P1-01 |
+| **P1-07** | **~~Private endpoint for Azure AI Speech~~** | ~~No longer applicable~~ — Azure AI Speech is no longer a standalone resource. Voice capabilities are provided by Voice Live API through the Azure AI Foundry V2 (AIServices) resource covered by P1-06. | N/A — closed by architectural change. | 0 days | N/A |
+| **P1-08** | **Private DNS zone consolidation** | Create all required private DNS zones in the Connectivity Platform (`pc` zone) and link them to the workload VNet. Ensure DNS resolution works from VNet-integrated Container Apps for all private endpoints. | 5 private DNS zones created (`privatelink.documents.azure.com`, `privatelink.vaultcore.azure.net`, `privatelink.search.windows.net`, `privatelink.blob.core.windows.net`, `privatelink.cognitiveservices.azure.com`); all linked to workload VNet; `nslookup` from Container App console resolves private IPs for all services. | 1 day | P1-01 through P1-06 (can be done in parallel) |
 | **P1-09** | **Remove "Allow Azure services" firewall bypass** | Remove the `Allow Azure services` bypass on Cosmos DB, Key Vault, and Storage. With private endpoints in place, this bypass is no longer needed and represents an overly broad access path. | No service firewall rules reference `0.0.0.0` or the Azure services bypass; all access routes through private endpoints or VNet service endpoints; connectivity validated end-to-end. | 0.5 days | P1-02, P1-03, P1-05 |
 | **P1-10** | **WAF deployment with Azure Front Door** | Deploy Azure Front Door Standard/Premium profile with WAF policies (OWASP 3.2 rule set, custom rules for API abuse patterns such as rate limiting per IP, geographic restrictions). Route external traffic through Front Door to APIM. | Front Door profile deployed with custom domain; WAF policy in Prevention mode with OWASP 3.2 managed rule set; custom rate-limit rule (100 requests/minute per IP); APIM only accepts traffic from Front Door (origin validation via `X-Azure-FDID` header); end-to-end HTTPS with TLS 1.2+. | 3-5 days | P1-01 |
 | **P1-11** | **DDoS protection on public endpoints** | Enable Azure DDoS IP Protection on the public IP addresses associated with Front Door and APIM. Evaluate DDoS Standard plan vs. per-IP protection based on cost. | DDoS protection active on all public-facing IPs; DDoS telemetry flowing to Log Analytics; mitigation alerts configured in action group; cost justified between DDoS Standard (~$2,944/month) and DDoS IP Protection (~$199/month per IP). | 1 day | P1-10 |
@@ -15351,8 +14723,8 @@ These items ensure the system can sustain production traffic, recover from failu
 
 | ID | Item | Description | Acceptance Criteria | Estimated Effort | Dependencies |
 |---|---|---|---|---|---|
-| **P2-01** | **Container Apps auto-scaling rules** | Configure KEDA-based auto-scaling on all 5 Container Apps: HTTP concurrency rule (10 concurrent requests/replica), CPU threshold (70%), memory threshold (80%). Set `minReplicas: 2` for production availability. | Each Container App has scaling rules defined; `minReplicas: 2, maxReplicas: 10` (adjustable per service); scaling triggers tested under simulated load; cold start eliminated by minimum replica count. | 2-3 days | None |
-| **P2-02** | **Voice gateway concurrency and session management** | Implement WebSocket connection pool management in voice gateway Container App. Support multiple concurrent voice sessions with session state isolation. Configure dedicated scaling rule based on active WebSocket connections. | Voice gateway handles ≥10 concurrent sessions without degradation; session state isolated per caller; scaling rule based on WebSocket connection count; graceful session migration on replica scale-in. | 3-5 days | P2-01 |
+| **P2-01** | **Container Apps auto-scaling rules** | Configure KEDA-based auto-scaling on all 4 Container Apps: HTTP concurrency rule (10 concurrent requests/replica), CPU threshold (70%), memory threshold (80%). Set `minReplicas: 2` for production availability. | Each Container App has scaling rules defined; `minReplicas: 2, maxReplicas: 10` (adjustable per service); scaling triggers tested under simulated load; cold start eliminated by minimum replica count. | 2-3 days | None |
+| **P2-02** | **~~Voice gateway concurrency and session management~~** | ~~No longer applicable~~ — Voice Gateway Container App has been removed. Voice interaction is handled by Azure Voice Live API (fully managed WebSocket service). No custom session management or WebSocket pool needed. | N/A — closed by architectural change to Voice Live API. | 0 days | N/A |
 | **P2-03** | **Cosmos DB autoscale provisioned throughput** | Migrate from Serverless to Autoscale provisioned throughput. Set per-container autoscale max RU/s based on load testing results. Configure multi-region write if active-active deployment is selected. | All 6 Cosmos DB containers configured with autoscale throughput; max RU/s validated against load test results (P3-05); `429` throttling rate <0.1% under expected production load; cost aligns with reserved capacity pricing. | 2-3 days | P3-05 (load testing informs RU sizing) |
 | **P2-04** | **Cosmos DB multi-region replication** | Enable multi-region replication on `zd-cosmos-avis-dev-sea` with automatic failover. Add a secondary region (e.g., Japan East or Australia East). Evaluate single-write vs. multi-write based on latency and cost. | Cosmos DB account has ≥2 regions; automatic failover enabled; failover tested (manual trigger); read latency from secondary region verified; consistency level validated (Session consistency recommended). | 1-2 days | P2-03 |
 | **P2-05** | **Geo-redundant storage** | Upgrade `zdstavisdevsea` from LRS to GRS or RA-GRS for cross-region redundancy. Enable blob soft delete (14-day retention) and versioning. | Storage replication type set to `GRS` or `RA-GRS`; soft delete enabled with 14-day retention; blob versioning enabled; restore procedure documented and tested. | 0.5 days | None |
@@ -15397,7 +14769,7 @@ These items establish the organizational controls, compliance posture, and long-
 | **P4-01** | **Azure Policy assignments** | Create and assign Azure Policy initiatives for: required resource tags (Environment, Purpose, Project, Stage, ManagedBy), allowed SKUs per service type, allowed regions (Southeast Asia, Australia East, Japan East), mandatory diagnostic settings on all PaaS resources, mandatory TLS 1.2+, deny public blob access. | Policy initiative assigned at subscription/management group scope; non-compliant resources flagged in compliance dashboard; new deployments blocked if non-compliant (Deny effect for critical policies); existing resources remediated or exempted with documented justification. | 3-5 days | None |
 | **P4-02** | **Cost governance — budgets and alerts** | Create Azure budgets for: overall subscription, per-resource-group, and per-stamp. Configure alerts at 50%, 75%, 90%, and 100% thresholds. Enable cost anomaly detection. | Budgets created for subscription and each resource group; alert notifications sent to finance and ops distribution lists; cost anomaly alerts configured; monthly cost review process documented. | 1-2 days | None |
 | **P4-03** | **Reserved capacity commitments** | Evaluate and purchase reserved capacity for: Cosmos DB (1-year reserved RUs based on 3-month usage baseline), Azure OpenAI Provisioned Throughput Units (PTUs) if token consumption justifies commitment, Log Analytics Commitment Tier (if ingestion exceeds 100 GB/day). | Cost comparison documented (on-demand vs. reserved for each service); purchase recommendations approved by finance; reservations purchased for services exceeding break-even threshold; savings tracked monthly. | 2-3 days | P4-02, 3 months of production usage data |
-| **P4-04** | **Compliance documentation** | Document compliance posture for applicable regulations: data residency requirements for farmer PII in target countries (Vietnam, Thailand, Indonesia), voice biometric data handling under local privacy laws, GDPR-equivalent requirements in ASEAN markets, data retention and deletion policies. | Compliance matrix documenting: applicable regulations per target country, current compliance status per regulation, gaps requiring remediation, data residency confirmation for all PII-containing services (Cosmos DB region, Storage region, Speaker Verification region). | 3-5 days | None |
+| **P4-04** | **Compliance documentation** | Document compliance posture for applicable regulations: data residency requirements for farmer PII in target countries (Vietnam, Thailand, Indonesia), personal verification data handling under local privacy laws, GDPR-equivalent requirements in ASEAN markets, data retention and deletion policies. | Compliance matrix documenting: applicable regulations per target country, current compliance status per regulation, gaps requiring remediation, data residency confirmation for all PII-containing services (Cosmos DB region, Storage region, AI Foundry V2 region). | 3-5 days | None |
 | **P4-05** | **Architecture Decision Records (ADRs)** | Formalize key architecture decisions as ADRs stored in the repository: agent framework selection, orchestration pattern (orchestrator-mediated vs. direct agent-to-agent), data store selection (Cosmos DB vs. alternatives), voice pipeline architecture, consent flow design, stamp deployment pattern, RAG architecture. | ≥10 ADRs written covering major architectural decisions; each ADR includes: context, decision, consequences, alternatives considered; ADRs linked from ARCHITECTURE.md; ADR template established for future decisions. | 2-3 days | None |
 | **P4-06** | **Comprehensive RAG knowledge base** | Expand curated RAG corpus from ~10-20 documents to comprehensive agricultural knowledge base. Implement: automated document ingestion pipeline, document versioning, re-indexing pipeline triggered on new documents, domain expert review workflow, quality scoring for indexed documents. | ≥100 documents indexed; ingestion pipeline automated (drop document in Storage → Event Grid → Function → AI Search indexing); document quality scored by domain expert before indexing; stale documents flagged for review; re-indexing completes within 30 minutes. | 5-8 days | None |
 | **P4-07** | **Dynamic A2A agent registry** | Evolve static agent registry (data-generator-seeded Cosmos DB records) into a dynamic registration system. Implement: agent registration API (register, deregister, update capabilities), health-based availability tracking (agents marked unhealthy after failed health checks), version management for agent capabilities, graceful deprecation workflow. | Agents self-register on startup and deregister on shutdown; health check polling every 30 seconds; unhealthy agents removed from routing within 2 minutes; agent capability versioning supports multiple versions simultaneously; ops dashboard reflects real-time registry state. | 5-8 days | P2-11 |
@@ -15427,8 +14799,7 @@ graph TD
     P1_01 --> P1_03["P1-03: PE Key Vault"]
     P1_01 --> P1_04["P1-04: PE AI Search"]
     P1_01 --> P1_05["P1-05: PE Storage"]
-    P1_01 --> P1_06["P1-06: PE OpenAI"]
-    P1_01 --> P1_07["P1-07: PE Speech"]
+    P1_01 --> P1_06["P1-06: PE AI Foundry V2"]
     P1_02 --> P1_09["P1-09: Remove Azure Service Bypass"]
     P1_03 --> P1_09
     P1_05 --> P1_09
@@ -15494,48 +14865,36 @@ This section catalogues unresolved technical questions that require validation b
 
 These are questions that **do not yet have confirmed answers**. Each must be resolved during the first week of development to avoid downstream rework.
 
-#### OI-01: Azure OpenAI GPT-4o Availability in Southeast Asia (Singapore)
+#### OI-01: ~~Azure OpenAI GPT-4o Availability in Southeast Asia~~ — RESOLVED
 
 | Attribute | Detail |
 |---|---|
-| **Question** | Is the `gpt-4o` model available for deployment in the `southeastasia` (Singapore) region via Azure OpenAI? |
-| **Why it matters** | The architecture places all application resources in Southeast Asia for latency optimization. If GPT-4o is unavailable in Singapore, the OpenAI resource must be deployed in a different region, adding cross-region latency to every LLM inference call (STT → orchestrator → **LLM** → TTS). For a real-time voice pipeline, every additional 50-100ms of round-trip latency is perceptible. |
-| **Verification method** | Run `az cognitiveservices account list-skus --location southeastasia --kind OpenAI` and check model availability via [Azure OpenAI model availability matrix](https://learn.microsoft.com/en-us/azure/ai-services/openai/concepts/models#model-summary-table-and-region-availability). Alternatively, attempt a deployment via Azure Portal or Bicep and observe whether the model deployment succeeds. |
-| **Fallback strategy** | Deploy the Azure OpenAI resource in **Australia East** (`australiaeast`) — the architecture already accounts for this with the resource name `zd-oai-avis-dev-aue`. Australia East is the nearest region with confirmed GPT-4o availability. Expected additional latency: ~40-80ms round-trip (Singapore ↔ Sydney). If Australia East also lacks availability, **Japan East** (`japaneast`) is the tertiary option (~60-100ms from Singapore). |
-| **Impact if unresolved** | Voice pipeline latency increases by 80-200ms per LLM call. For the demo, this is noticeable but acceptable (total voice round-trip target is <3 seconds). For production, this motivates P1-06 (private endpoint with VNet peering) to optimize the cross-region path. |
-| **Current assumption in architecture** | OpenAI resource deployed in Australia East (`zd-oai-avis-dev-aue`). If Singapore availability is confirmed, the resource can be relocated to `southeastasia` to reduce latency. |
+| **Status** | **Resolved** — architecture updated to use Azure AI Foundry V2 (AIServices kind) with GPT-4.1 in Southeast Asia. |
+| **Resolution** | The architecture now deploys a single Azure AI Foundry V2 resource (`zd-ais-avis-dev-sea`) in Southeast Asia. GPT-4.1 is available as a `GlobalStandard` deployment, which routes to the nearest available compute — no cross-region dependency on Australia East. The standalone Azure OpenAI resource (`zd-oai-avis-dev-aue` in Australia East) has been eliminated. All LLM inference, embeddings, and voice (Voice Live API) are served from the same Foundry V2 resource in Southeast Asia. |
+| **Latency impact** | Eliminated — no cross-region latency for LLM calls. All AI services are co-located with Container Apps in Southeast Asia. |
 
-#### OI-02: Azure AI Speech — Vietnamese STT Quality
+#### OI-02: Voice Live API — Vietnamese STT/TTS Quality
 
 | Attribute | Detail |
 |---|---|
-| **Question** | What is the word error rate (WER) and practical quality of Azure AI Speech's speech-to-text for Vietnamese (`vi-VN`) in realistic conditions (moderate background noise, regional dialect variation, agricultural vocabulary)? |
-| **Why it matters** | The entire farmer interaction depends on accurate Vietnamese STT. If WER exceeds ~25% for typical farmer speech patterns, the orchestrator will receive garbled input and produce irrelevant responses, making the demo ineffective. |
-| **Verification method** | (1) Check the [Azure Speech supported languages list](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/language-support?tabs=stt) for `vi-VN` availability and neural model quality tier. (2) Record 10-15 sample Vietnamese sentences covering agricultural vocabulary (rice varieties, weather conditions, market terms, village names) spoken by a native Vietnamese speaker. (3) Run these through the Speech SDK's `SpeechRecognizer` and measure WER against ground truth transcriptions. (4) Test with both clean audio and simulated background noise (village/field ambient). |
-| **Fallback strategy** | **Tier 1 fallback**: Use Azure AI Speech custom speech model — train a custom Vietnamese model with a small corpus of agricultural domain audio (~1-2 hours) to improve domain-specific accuracy. **Tier 2 fallback**: Switch demo language to English with Vietnamese shown as a "supported language" in the architecture diagram but not demonstrated live. This preserves the multilingual architecture claim while ensuring demo reliability. **Tier 3 fallback**: Use a hybrid approach — Vietnamese voice input processed through a more capable third-party STT (e.g., Google Cloud Speech, Whisper API) with results passed to the Azure-hosted pipeline. This weakens the "Microsoft-first" positioning but could be documented as a production consideration. |
-| **Impact if unresolved** | Demo credibility depends on the voice pipeline working convincingly. Poor STT quality would force a pivot to text-based interaction for the demo, significantly reducing the "voice-first, inclusive access" value proposition — a core differentiator for AMA judging. |
-| **Resolution deadline** | End of Week 1. Test early; if quality is insufficient, the English fallback requires no code changes (language code parameter swap), but the demo script and presentation narrative need revision. |
+| **Question** | What is the quality of Voice Live API's speech-to-text and text-to-speech for Vietnamese (`vi-VN`) in realistic conditions (moderate background noise, regional dialect variation, agricultural vocabulary)? Does the integrated STT+TTS pipeline in Voice Live provide adequate quality for a conversational AI demo? |
+| **Why it matters** | The entire farmer interaction depends on accurate Vietnamese STT and natural-sounding TTS. Voice Live API handles STT and TTS internally — there is no separate Speech SDK to configure or tune. Quality depends on the models bundled with Voice Live. |
+| **Verification method** | (1) Establish a Voice Live API WebSocket session with `vi-VN` locale. (2) Send 10-15 audio samples of Vietnamese agricultural vocabulary (rice varieties, weather conditions, market terms, village names) spoken by a native speaker. (3) Evaluate transcription accuracy from the `input_audio_transcription` events. (4) Evaluate TTS output naturalness from the response audio. Target: STT WER ≤25%, TTS naturalness ≥3.5/5 rated by native speaker. |
+| **Fallback strategy** | **Tier 1**: Voice Live supports `input_audio_transcription` configuration — experiment with different transcription model settings. **Tier 2**: Switch demo language to English with Vietnamese shown as a "supported language" in the architecture. **Tier 3**: Use text-based interaction for the demo, preserving the voice architecture in documentation as the production target. |
+| **Resolution deadline** | End of Week 1. |
 
-#### OI-03: Azure AI Speech — Vietnamese TTS Naturalness
-
-| Attribute | Detail |
-|---|---|
-| **Question** | How natural does Azure AI Speech's text-to-speech sound for Vietnamese (`vi-VN`)? Specifically: are there neural voice models available, do they handle agricultural terminology correctly, and is the prosody natural enough for a conversational AI interaction? |
-| **Why it matters** | Robotic or mispronounced TTS undermines the "conversational AI" experience. The farmer-facing interaction must feel like talking to a knowledgeable advisor, not a machine reading a script. |
-| **Verification method** | (1) Check available Vietnamese neural voices via [Speech Studio voice gallery](https://speech.microsoft.com/portal/voicegallery). (2) Synthesize 10-15 responses typical of the AVIS system (climate alerts, market price summaries, remediation advice) using both `vi-VN-HoaiMyNeural` and `vi-VN-NamMinhNeural` voices. (3) Have a native Vietnamese speaker rate naturalness on a 1-5 scale. Target: ≥3.5/5 average. |
-| **Fallback strategy** | Same tiered fallback as OI-02. Additionally, SSML markup can improve pronunciation of domain-specific terms (`<phoneme>` tags for rice variety names, village names, etc.). |
-| **Resolution deadline** | End of Week 1, tested alongside OI-02. |
-
-#### OI-04: Azure Speaker Verification — Vietnamese Voice Biometric Support
+#### OI-03: ~~Azure AI Speech — Vietnamese TTS Naturalness~~ — MERGED INTO OI-02
 
 | Attribute | Detail |
 |---|---|
-| **Question** | Does Azure Speaker Verification (text-independent verification) support Vietnamese speakers with acceptable accuracy? Specifically: (1) Is the enrollment API language-agnostic or does it require English passphrase enrollment? (2) What are the false acceptance rate (FAR) and false rejection rate (FRR) for Vietnamese speakers? (3) Does it work with the audio quality typical of a WebSocket voice stream (16kHz, mono, PCM)? |
-| **Why it matters** | Voice biometric authentication is a key architectural differentiator (one of three auth flows). If Speaker Verification doesn't work reliably for Vietnamese, the demo must rely entirely on the fallback personal information verification, which is less impressive architecturally. |
-| **Verification method** | (1) Review [Speaker Recognition documentation](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/speaker-recognition-overview) for language support and text-independent verification requirements. (2) Enroll 3-5 test speakers (Vietnamese native speakers) using the Speaker Verification enrollment API. (3) Test verification with both matching and non-matching speakers. (4) Measure FAR and FRR. Target: FAR < 3%, FRR < 10% for prototype acceptability. |
-| **Fallback strategy** | The architecture already includes fallback to personal information verification (name, DOB, address, phone, government ID fragment). If Speaker Verification proves unreliable for Vietnamese: (1) Demo shows the enrollment flow and verification attempt, (2) Intentionally trigger fallback to personal info verification, (3) Present this as "defense-in-depth authentication with graceful degradation" — which is architecturally sound and arguably more impressive than biometrics alone. |
-| **Impact if unresolved** | Low — the fallback is already designed and coded. The main loss is demo impressiveness. Speaker Verification is language-agnostic for text-independent mode (it verifies speaker characteristics, not spoken content), so Vietnamese should theoretically work, but real-world testing is required. |
-| **Resolution deadline** | End of Week 1. Enrollment and verification testing can be done with the Speech SDK in a standalone test script before the full voice pipeline is assembled. |
+| **Status** | **Merged** — Voice Live API handles STT and TTS as a unified pipeline. Separate TTS quality testing is no longer needed as a standalone item. See OI-02 for combined voice quality validation. |
+
+#### OI-04: ~~Azure Speaker Verification — Vietnamese Voice Biometric Support~~ — RESOLVED (Removed)
+
+| Attribute | Detail |
+|---|---|
+| **Status** | **Resolved** — Speaker Verification has been removed from the architecture. Farmer authentication now uses conversational personal-info verification (name → father's name → cooperative ID) via Voice Live API's `verify_farmer` tool calling, validated against Cosmos DB `farmer-profiles` container `personalVerification` field. |
+| **Rationale** | Voice Live API does not support Speaker Verification integration. The personal-info verification approach is more inclusive (no enrollment required), simpler to implement, and avoids voice biometric data privacy concerns. See decision record: `docs/decisions/2026-04-10-voice-live-replace-speech-service.md`. |
 
 #### OI-05: Azure AD B2C Free Tier Sufficiency
 
@@ -15553,8 +14912,8 @@ These are questions that **do not yet have confirmed answers**. Each must be res
 |---|---|
 | **Question** | Which multi-criteria decision analysis (MCDA) algorithm should the Market Intelligence Agent use for buyer-seller matching? Candidates: (1) **Weighted Scoring** — simple weighted sum of normalized criteria scores, (2) **TOPSIS** (Technique for Order of Preference by Similarity to Ideal Solution) — measures distance from ideal and anti-ideal solutions, (3) **Pareto-optimal matching** — identifies Pareto frontier of non-dominated buyer options. |
 | **Why it matters** | The matching algorithm is the core intelligence of the Market Intelligence Agent. It determines how farmer-specified preferences (price vs. speed vs. distance vs. relationship vs. transport cost) translate into ranked buyer recommendations. The wrong algorithm could produce unintuitive results during the demo. |
-| **Verification method** | Implement all three algorithms as standalone Python functions against the seeded test data (10 farmers, multiple buyers) and compare: (1) Result quality — do the top-3 recommendations intuitively match the input preferences? (2) Explainability — can the agent articulate *why* a buyer was recommended? (3) Implementation complexity — can it be completed within 2-3 days? (4) LLM integration — can GPT-4o drive the criteria walkthrough and interpret the results naturally? |
-| **Recommendation (pending validation)** | **Weighted Scoring** for the MVP, with architecture supporting algorithm swap. Rationale: (1) Simplest to implement (~50 lines of Python), (2) Most explainable ("Buyer A scored 87/100 because they offer the highest price and are closest to your village"), (3) GPT-4o can naturally elicit weights during conversation ("What's more important to you — getting the best price, or selling quickly?"), (4) TOPSIS and Pareto can be added later as alternative strategies without changing the agent interface. |
+| **Verification method** | Implement all three algorithms as standalone Python functions against the seeded test data (10 farmers, multiple buyers) and compare: (1) Result quality — do the top-3 recommendations intuitively match the input preferences? (2) Explainability — can the agent articulate *why* a buyer was recommended? (3) Implementation complexity — can it be completed within 2-3 days? (4) LLM integration — can GPT-4.1 drive the criteria walkthrough and interpret the results naturally? |
+| **Recommendation (pending validation)** | **Weighted Scoring** for the MVP, with architecture supporting algorithm swap. Rationale: (1) Simplest to implement (~50 lines of Python), (2) Most explainable ("Buyer A scored 87/100 because they offer the highest price and are closest to your village"), (3) GPT-4.1 can naturally elicit weights during conversation ("What's more important to you — getting the best price, or selling quickly?"), (4) TOPSIS and Pareto can be added later as alternative strategies without changing the agent interface. |
 | **Resolution deadline** | Mid-Week 2. The Market Intelligence Agent design must be finalized before coding begins. The data generator needs to produce test data that exercises the chosen algorithm's edge cases. |
 
 #### OI-07: Specific FAO/IRRI Documents for RAG Knowledge Base
@@ -15562,7 +14921,7 @@ These are questions that **do not yet have confirmed answers**. Each must be res
 | Attribute | Detail |
 |---|---|
 | **Question** | Which specific documents should be curated for the RAG knowledge base to provide grounded agricultural recommendations? Need: document titles, sources, formats, and licensing/usage rights. |
-| **Why it matters** | The RAG knowledge base grounds the Climate and Orchestrator agents' recommendations in authoritative agricultural science. Without well-chosen documents, the agents rely solely on GPT-4o's training data, which may include outdated or regionally inappropriate guidance. |
+| **Why it matters** | The RAG knowledge base grounds the Climate and Orchestrator agents' recommendations in authoritative agricultural science. Without well-chosen documents, the agents rely solely on GPT-4.1's training data, which may include outdated or regionally inappropriate guidance. |
 | **Verification method** | Research and compile a candidate list from: (1) FAO Rice Knowledge Bank, (2) IRRI Rice Production Manuals (specifically for Southeast Asian contexts), (3) Vietnam Ministry of Agriculture guidelines for Mekong Delta rice cultivation, (4) FAO Climate-Smart Agriculture sourcebooks. Validate that documents are publicly available and permissively licensed (most FAO/IRRI publications are CC BY-NC-SA or freely available for non-commercial use). |
 | **Target corpus** | 10-20 documents for MVP: ~5 on rice cultivation practices, ~3 on climate risk management for rice, ~3 on post-harvest and market access, ~2 on pest/disease management, ~2 on water management in Mekong Delta context. Total: ~200-500 pages of content. |
 | **Resolution deadline** | End of Week 1. Documents must be identified and downloaded before AI Search indexing can begin in deployment Stage 2. |
@@ -15586,7 +14945,7 @@ Each risk is assessed on a 3-level scale: **Low** / **Medium** / **High** for bo
 
 | Attribute | Detail |
 |---|---|
-| **Likelihood** | **High** — The scope includes 5 Container Apps, 3 authentication flows, a real-time voice pipeline, RAG integration, data generator, CI/CD pipeline, ops dashboard, and full Bicep infrastructure across ~15 Azure services. This is aggressive for a single developer in 4 weeks. |
+| **Likelihood** | **High** — The scope includes 4 Container Apps, a managed voice pipeline (Voice Live API), RAG integration, data generator, CI/CD pipeline, ops dashboard, and full Bicep infrastructure across ~12 Azure services. This is aggressive for a single developer in 4 weeks. |
 | **Impact** | **High** — Incomplete features directly reduce the AMA rubric score. A half-working demo is worse than a polished demo with fewer features. |
 | **Mitigations** | **(1) Strict feature prioritization** — The architecture explicitly marks the Agronomic Advisory Agent as optional. If time runs short, cut in this order: Agronomic Agent → A2A Registry dynamic features → B2C buyer portal → Ops dashboard real-time orchestration visualization. **(2) Infrastructure-first development** — Deploy all Bicep infrastructure in Week 1 so application development in Weeks 2-3 has a stable platform. **(3) Parallel workstreams** — Data generator and infrastructure can be developed simultaneously since they have no code dependencies. **(4) Demo script drives development** — Write the demo script in Week 1; only build features that appear in the demo. **(5) Time-boxed research** — All open items (OI-01 through OI-08) must be resolved by end of Week 1. If a verification fails, immediately switch to the fallback rather than debugging. |
 | **Contingency** | If by end of Week 2 the voice pipeline is not functional, pivot to a text-based chat interface with voice shown as an "architecture capability" demonstrated via pre-recorded video. This preserves all agent logic and only changes the input/output modality. |
@@ -15595,34 +14954,30 @@ Each risk is assessed on a 3-level scale: **Low** / **Medium** / **High** for bo
 
 | Attribute | Detail |
 |---|---|
-| **Likelihood** | **Medium** — Azure AI Speech supports Vietnamese (`vi-VN`) with neural models, but quality for agricultural domain vocabulary and regional dialects is unverified. |
+| **Likelihood** | **Medium** — Voice Live API supports Vietnamese (`vi-VN`) with neural models, but quality for agricultural domain vocabulary and regional dialects is unverified. Voice Live handles STT and TTS internally — there is no separate Speech SDK to configure or tune. |
 | **Impact** | **High** — The voice-first interaction is the primary differentiator. If it doesn't work convincingly, the demo loses its most compelling feature. |
-| **Mitigations** | **(1) Test in Week 1** (OI-02, OI-03) with agricultural vocabulary samples. **(2) SSML optimization** — Use SSML `<phoneme>` tags for domain-specific terms that STT/TTS handles poorly. **(3) Prompt engineering** — Instruct GPT-4o to use simple, clear Vietnamese phrasing in responses (avoid complex sentence structures that TTS renders poorly). **(4) English fallback** — Architecture supports language switching via a single parameter. The demo can use English while showing Vietnamese support in architecture diagrams. **(5) Pre-recorded segments** — For the demo, pre-record the farmer's voice input using clear, rehearsed Vietnamese to minimize STT errors during live presentation. |
+| **Mitigations** | **(1) Test in Week 1** (OI-02) with agricultural vocabulary samples via Voice Live WebSocket session. **(2) Prompt engineering** — Instruct GPT-4.1 (Voice Live's backbone model) to use simple, clear Vietnamese phrasing in responses (avoid complex sentence structures that TTS renders poorly). **(3) English fallback** — Architecture supports language switching via Voice Live locale parameter. The demo can use English while showing Vietnamese support in architecture diagrams. **(4) Pre-recorded segments** — For the demo, pre-record the farmer's voice input using clear, rehearsed Vietnamese to minimize STT errors during live presentation. |
 | **Contingency** | English demo with Vietnamese shown as configuration option. Prepare 60-second pre-recorded video of the Vietnamese voice interaction working under controlled conditions, played during the presentation. |
 
-#### R-03: Speaker Verification Reliability
+#### R-03: ~~Speaker Verification Reliability~~ — RESOLVED (Removed)
 
 | Attribute | Detail |
 |---|---|
-| **Likelihood** | **Medium** — Azure Speaker Verification (text-independent) is language-agnostic in theory, but accuracy depends on audio quality, enrollment sample quality, and speaker variation. Simulated enrollment profiles may not produce reliable verification scores. |
-| **Impact** | **Low-Medium** — The architecture includes a well-designed fallback (personal information verification). A failed voice biometric check actually demonstrates the defense-in-depth auth design, which is architecturally positive. |
-| **Mitigations** | **(1) Real enrollment** — Even for the prototype, enroll at least 2-3 real voice samples per test farmer using the Speaker Verification API, rather than using placeholder profile IDs. **(2) Threshold tuning** — Start with a conservative verification threshold (e.g., score > 0.6) and adjust based on testing. **(3) Graceful fallback** — The fallback to personal information verification is already designed into the voice pipeline. If biometric verification fails, the agent naturally transitions: "I wasn't able to verify your voice. Let me ask you a few questions to confirm your identity." **(4) Demo choreography** — In the live demo, demonstrate both paths: one successful voice verification, one intentional fallback (e.g., "a different family member is calling from the farmer's phone"). |
-| **Contingency** | If Speaker Verification is fundamentally unusable (e.g., service is unavailable in Southeast Asia), remove it from the live demo and present it as an "architecture capability" with the enrollment code shown but not executed live. The personal info verification becomes the primary auth method. |
+| **Status** | **Resolved** — Speaker Verification has been removed from the architecture. Farmer authentication now uses conversational personal-info verification via Voice Live API's `verify_farmer` tool calling. This eliminates the voice biometric reliability risk entirely. |
+| **Rationale** | Azure is retiring Speaker Verification. The personal-info verification approach (name → father's name → cooperative ID) is simpler, more inclusive (no enrollment required), and avoids voice biometric data privacy concerns. |
 
-#### R-04: LLM Regional Availability and Latency
+#### R-04: ~~LLM Regional Availability and Latency~~ — RESOLVED
 
 | Attribute | Detail |
 |---|---|
-| **Likelihood** | **Medium-High** — GPT-4o availability in Southeast Asia (Singapore) is not confirmed. The architecture already assumes Australia East as the primary deployment region for OpenAI. |
-| **Impact** | **Medium** — Cross-region latency (Singapore ↔ Australia East) adds ~40-80ms per LLM call. In a voice pipeline where there may be 2-3 LLM calls per interaction (orchestrator reasoning, specialist agent reasoning, response generation), this accumulates to 120-240ms of additional latency. Perceptible but within acceptable demo bounds (<3s total round-trip target). |
-| **Mitigations** | **(1) Verify early** (OI-01) and deploy to Singapore if available — this eliminates the latency concern entirely. **(2) Optimize prompt chains** — Reduce the number of LLM calls per voice interaction from 3 to 2 by combining orchestrator routing and response generation into a single prompt. **(3) Streaming responses** — Use Azure OpenAI streaming API so TTS can begin synthesizing the response before the full LLM response is complete, reducing perceived latency. **(4) AI Foundry model router** — If GPT-4o in Australia East has high latency, the model router can fallback to GPT-4o-mini (which may be available in Singapore) for lower-stakes interactions (greetings, clarifying questions) while reserving GPT-4o for analytical responses. |
-| **Contingency** | If latency exceeds 5 seconds total round-trip (voice-to-voice), add a "thinking" TTS message ("Let me check that for you...") while the LLM processes. This is a common UX pattern in voice assistants and avoids awkward silence. |
+| **Status** | **Resolved** — Azure AI Foundry V2 (AIServices kind) is deployed in Southeast Asia with GPT-4.1 available as a `GlobalStandard` deployment. No cross-region dependency on Australia East. Voice Live API is also available in Southeast Asia. All AI services are co-located with Container Apps. |
+| **Resolution** | The previous risk of cross-region latency (Singapore ↔ Australia East) is eliminated. GPT-4.1 `GlobalStandard` routes to the nearest available compute. Voice Live API's integrated LLM backbone runs within the same service boundary as STT/TTS, minimizing latency hops. |
 
 #### R-05: Live Demo Reliability — Multiple Failure Points in Voice Pipeline
 
 | Attribute | Detail |
 |---|---|
-| **Likelihood** | **Medium-High** — The voice pipeline has 6 sequential stages (audio capture → WebSocket → STT → orchestrator → LLM → TTS → audio playback), each of which can fail independently. Network latency, service throttling, cold starts, and audio device issues are all possible during a live presentation. |
+| **Likelihood** | **Medium-High** — The voice pipeline via Voice Live API involves a WebSocket connection, STT, LLM reasoning, function calling, and TTS — each of which can fail independently. Network latency, service throttling, and audio device issues are all possible during a live presentation. |
 | **Impact** | **High** — A failed live demo significantly reduces the presentation score on the AMA rubric. Technical difficulties during a live voice interaction are highly visible and difficult to recover from gracefully. |
 | **Mitigations** | **(1) Pre-warm all services** — Before the demo, send a warm-up request through the entire pipeline to eliminate cold starts on Container Apps (which scale to zero in the prototype). **(2) Pre-recorded backup video** — Record a full demo video (5-7 minutes) showing the voice pipeline working end-to-end, including: farmer voice interaction, climate alert, buyer-seller matching with consent flow, ops dashboard. If the live demo fails, seamlessly switch to the video: "Let me show you a recording from our testing session." **(3) Demo script with safe paths** — Script the exact farmer questions and responses. Test these specific interactions dozens of times. Avoid improvised questions during the live demo. **(4) Network preparation** — Use a mobile hotspot as backup internet. Test from the presentation venue beforehand if possible. Pre-download any resources that don't require live API calls. **(5) Graceful degradation plan** — If STT fails: type the input and show the agent reasoning. If TTS fails: show the text response and explain TTS would voice it. If LLM fails: show cached responses from a previous successful run. Each degradation is less impressive but still demonstrates the architecture. **(6) Separate demo stages** — Structure the demo as independent segments (voice interaction → climate alert → matching → ops dashboard) so a failure in one segment doesn't prevent demonstrating others. |
 | **Contingency** | Have three demo modes ready: (A) Full live voice interaction, (B) Live text interaction with voice explained, (C) Pre-recorded video walkthrough. Decide which mode to use based on a pre-presentation system check 30 minutes before the presentation. |
@@ -15631,10 +14986,10 @@ Each risk is assessed on a 3-level scale: **Low** / **Medium** / **High** for bo
 
 | Attribute | Detail |
 |---|---|
-| **Likelihood** | **Medium** — Azure OpenAI (per-token), AI Speech (per-transaction), and Speaker Verification (per-enrollment/verification) costs are usage-dependent. Without production load modeling, estimates are inherently imprecise. |
-| **Impact** | **Low** — For the prototype, costs are minimal (estimated AUD $150-450/month). For production, this uncertainty could lead to budget surprises, but the AMA evaluation likely values the presence of a cost analysis over its precision. |
+| **Likelihood** | **Medium** — Azure AI Foundry V2 (per-token for LLM, per-audio-minute for Voice Live API) costs are usage-dependent. Without production load modeling, estimates are inherently imprecise. |
+| **Impact** | **Low** — For the prototype, costs are minimal (estimated AUD $150-300/month). For production, this uncertainty could lead to budget surprises, but the AMA evaluation likely values the presence of a cost analysis over its precision. |
 | **Mitigations** | **(1) Prototype cost monitoring** — Enable Azure Cost Management tags and daily cost alerts during prototype development. Use actual prototype costs to extrapolate production estimates. **(2) Usage assumptions documented** — All production cost estimates explicitly state assumptions (e.g., "1,000 farmers × 2 voice interactions/day × 30 days = 60,000 STT transactions/month"). **(3) Cost boundaries** — Provide cost estimates as ranges (low/expected/high) rather than point estimates. **(4) Azure Pricing Calculator validation** — Cross-reference estimates with the Azure Pricing Calculator for each service. |
-| **Contingency** | If actual prototype costs significantly exceed estimates, identify the cost driver and evaluate: (1) switching to a cheaper model (GPT-4o-mini vs GPT-4o), (2) implementing response caching for common questions, (3) reducing AI Search tier, (4) batching STT/TTS requests. |
+| **Contingency** | If actual prototype costs significantly exceed estimates, identify the cost driver and evaluate: (1) implementing response caching for common questions, (2) reducing AI Search tier, (3) optimizing prompt lengths to reduce token consumption. |
 
 #### R-07: Single Developer Knowledge Risk
 
@@ -15776,15 +15131,15 @@ This section maps AVIS Asia's architecture features, implementation patterns, an
 
 | Criterion | AVIS Feature | Architecture Reference | Demo Evidence |
 |---|---|---|---|
-| **Multi-agent AI** | Three specialist agents (Climate Risk, Market Intelligence, Orchestrator) each with distinct system prompts, tool definitions, and domain expertise. Each agent uses GPT-4o for reasoning with domain-specific prompt engineering. The orchestrator performs intent classification and multi-agent coordination — a single farmer query may invoke multiple agents sequentially. | Agent Architecture section | Live demo: farmer asks about weather risk AND market options in a single conversation — show the orchestrator routing to Climate Agent then Market Agent and combining responses |
+| **Multi-agent AI** | Three specialist agents (Climate Risk, Market Intelligence, Orchestrator) each with distinct system prompts, tool definitions, and domain expertise. Each agent uses GPT-4.1 for reasoning with domain-specific prompt engineering. The orchestrator performs intent classification and multi-agent coordination — a single farmer query may invoke multiple agents sequentially. | Agent Architecture section | Live demo: farmer asks about weather risk AND market options in a single conversation — show the orchestrator routing to Climate Agent then Market Agent and combining responses |
 | **RAG implementation** | Azure AI Search indexes curated FAO/IRRI rice farming documents with vector embeddings. Climate and Orchestrator agents perform hybrid retrieval (vector similarity + keyword) to ground recommendations in authoritative agricultural science. Retrieved passages are injected into LLM context with source attribution. | Data Architecture (RAG Knowledge Base); Service Configuration (AI Search) | Show the AI Search index with indexed documents; during the live demo, show a recommendation that cites a specific FAO/IRRI source ("According to IRRI guidelines for Mekong Delta rice cultivation...") |
-| **Model router** | Azure AI Foundry model router enables flexible model selection. GPT-4o for complex reasoning (risk assessment, multi-criteria matching). GPT-4o-mini available as a cost-optimized alternative for simpler interactions (greetings, clarifying questions). Model routing configurable per agent without code changes. | Azure Services (AI Foundry, OpenAI); Agent Architecture | Show the AI Foundry configuration with multiple model deployments; explain the routing strategy; during live demo, note the model used for different interaction types |
-| **Voice AI pipeline** | Real-time voice conversation: Azure AI Speech STT (Vietnamese) → agent reasoning → Azure AI Speech TTS (Vietnamese). WebSocket-based streaming for low-latency interaction. Speech SDK integration with continuous recognition mode. SSML-enhanced TTS output for natural prosody. | Voice Interaction Pipeline section; Data Flow (voice conversation flow) | **Primary demo feature**: live voice interaction in Vietnamese showing the complete STT → reasoning → TTS pipeline with natural conversational flow |
-| **Voice biometrics** | Azure Speaker Verification (text-independent) for farmer authentication. Pre-enrolled voiceprints stored as Speaker Profile IDs. Verification score evaluated against configurable threshold. Seamless fallback to personal information verification. | Authentication and Authorization (voice biometric flow); Voice Interaction Pipeline | Live demo: show voice authentication succeeding (or deliberately show the fallback — both demonstrate the architecture) |
+| **Model router** | Azure AI Foundry V2 enables flexible model management. GPT-4.1 serves all reasoning tasks (risk assessment, multi-criteria matching, intent routing) as a single consolidated model, eliminating the need for separate routing between GPT-4o and GPT-4o-mini. Model deployments configurable per agent without code changes. | Azure Services (AI Foundry V2); Agent Architecture | Show the AI Foundry configuration with model deployments; explain the consolidation strategy; during live demo, note GPT-4.1 powering all interactions |
+| **Voice AI pipeline** | Real-time voice conversation via Voice Live API: fully managed speech-to-speech through a single WebSocket connection. Vietnamese (vi-VN) STT → GPT-4.1 reasoning → Vietnamese TTS, with built-in noise suppression, echo cancellation, and server VAD. Function calling enables tool use (verify_farmer, send_to_orchestrator) during the voice session. | Voice Interaction Pipeline section; Data Flow (voice conversation flow) | **Primary demo feature**: live voice interaction in Vietnamese showing the complete Voice Live pipeline with natural conversational flow |
+| **Personal-info verification** | Conversational farmer authentication via Voice Live function calling. The `verify_farmer` tool asks name → father's name → cooperative ID, validated against Cosmos DB `farmer-profiles` `personalVerification` field. No voice biometric enrollment or data storage required. Inclusive by design — works for any farmer regardless of prior enrollment. | Authentication and Authorization (personal-info verification flow); Voice Interaction Pipeline | Live demo: show the authentication flow with natural conversational verification |
 | **AI Foundry integration** | Azure AI Foundry for model hosting, deployment management, evaluation, and observability. Model deployments managed through AI Foundry rather than direct Azure OpenAI API. Enables model evaluation tracking, prompt flow management, and centralized AI observability. | Azure Services (AI Foundry); Observability and Monitoring | Show the AI Foundry portal with model deployments, evaluation metrics, and usage tracking; reference AI Foundry as the AI operations control plane |
 | **Prompt engineering** | Domain-specific system prompts for each agent: Climate Agent trained on risk assessment frameworks, Market Agent trained on multi-criteria decision analysis, Orchestrator trained on agricultural conversation patterns. Vietnamese language handling instructions embedded in prompts. Grounding instructions to use RAG context over parametric knowledge. | Agent Architecture (per-agent configuration) | Show system prompts (sanitized if needed) during the presentation; explain how domain expertise is encoded in prompt engineering |
 
-**Presentation emphasis**: The voice pipeline is the showstopper — if it works live in Vietnamese, this category scores maximum points. Show the RAG grounding by having the agent cite specific agricultural sources. Demonstrate the model router concept by explaining how different models serve different interaction types. AI Foundry integration elevates the solution from "uses Azure OpenAI" to "manages AI operations through the Azure AI platform."
+**Presentation emphasis**: The voice pipeline is the showstopper — if it works live in Vietnamese, this category scores maximum points. Show the RAG grounding by having the agent cite specific agricultural sources. Demonstrate the model consolidation by explaining how GPT-4.1 efficiently handles all interaction types. AI Foundry V2 integration elevates the solution from "uses Azure OpenAI" to "manages AI operations through the Azure AI platform."
 
 ---
 
