@@ -44,7 +44,6 @@ jobs:
           filters: |
             apps:
               - "src/**"
-              - "Dockerfile.*"
             infra:
               - "infra/**"
 
@@ -86,40 +85,7 @@ jobs:
             echo "has_apps=true" >> "$GITHUB_OUTPUT"
           fi
 
-  # -------------------------------------------------------------------
-  # Discover Bicep modules — build a dynamic JSON matrix
-  # -------------------------------------------------------------------
-  discover-infra:
-    name: Discover Bicep modules
-    needs: changes
-    if: needs.changes.outputs.infra == 'true'
-    runs-on: ubuntu-latest
-    outputs:
-      matrix: ${{ steps.scan.outputs.matrix }}
-      has_stages: ${{ steps.scan.outputs.has_stages }}
-    steps:
-      - uses: actions/checkout@v4
-      - id: scan
-        run: |
-          if [ ! -d "infra/modules/stamp" ]; then
-            echo "matrix={\"stage\":[]}" >> "$GITHUB_OUTPUT"
-            echo "has_stages=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
 
-          STAGES=$(find infra/modules/stamp -mindepth 1 -maxdepth 1 -type d \
-            -exec test -f '{}/main.bicep' \; -print | sort | \
-            while read -r dir; do
-              printf '"%s"' "$(basename "$dir")"
-            done | jq -sc .)
-
-          if [ "$STAGES" = "[]" ] || [ -z "$STAGES" ]; then
-            echo "matrix={\"stage\":[]}" >> "$GITHUB_OUTPUT"
-            echo "has_stages=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "matrix={\"stage\":${STAGES}}" >> "$GITHUB_OUTPUT"
-            echo "has_stages=true" >> "$GITHUB_OUTPUT"
-          fi
 
   # -------------------------------------------------------------------
   # Lint — ruff across all Python code
@@ -180,26 +146,17 @@ jobs:
           fi
 
   # -------------------------------------------------------------------
-  # Bicep validate — dynamic matrix of stages with main.bicep
+  # Bicep validate — build the stamp orchestrator entry point
   # -------------------------------------------------------------------
   bicep-validate:
-    name: "Validate Bicep — ${{ matrix.stage }}"
-    needs: discover-infra
-    if: needs.discover-infra.outputs.has_stages == 'true'
+    name: Validate Bicep
+    needs: changes
+    if: needs.changes.outputs.infra == 'true'
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix: ${{ fromJson(needs.discover-infra.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v4
-      - name: Validate ${{ matrix.stage }}
-        run: |
-          BICEP_FILE="infra/modules/stamp/${{ matrix.stage }}/main.bicep"
-          if [ -f "$BICEP_FILE" ]; then
-            az bicep build --file "$BICEP_FILE"
-          else
-            echo "::warning::${BICEP_FILE} not found — skipping"
-          fi
+      - name: Validate stamp orchestrator
+        run: az bicep build --file infra/main.bicep
 
   # -------------------------------------------------------------------
   # Docker build — verify each Dockerfile builds (dynamic matrix)

@@ -93,7 +93,7 @@ resource keyVault 'Microsoft.KeyVault/vaults@2025-05-01' existing = {
 // ---------------------------------------------------------------------------
 
 @description('Azure AI Foundry V2 account with GPT-4o and text-embedding models')
-module foundry 'modules/foundry.bicep' = {
+module foundry 'foundry.bicep' = {
   name: 'foundry-${uniqueString(deployment().name)}'
   params: {
     foundryAccountName: foundryAccountName
@@ -104,7 +104,7 @@ module foundry 'modules/foundry.bicep' = {
 }
 
 @description('Azure AI Speech resource with Vietnamese STT/TTS support')
-module speech 'modules/speech.bicep' = {
+module speech 'speech.bicep' = {
   name: 'speech-${uniqueString(deployment().name)}'
   params: {
     accountName: speechAccountName
@@ -115,7 +115,7 @@ module speech 'modules/speech.bicep' = {
 }
 
 @description('Key Vault secret for AI Speech subscription key')
-module speechSecret 'modules/speech-secret.bicep' = {
+module speechSecret 'speech-secret.bicep' = {
   name: 'speech-secret-${uniqueString(deployment().name)}'
   scope: resourceGroup(appResourceGroupName)
   params: {
@@ -129,7 +129,7 @@ module speechSecret 'modules/speech-secret.bicep' = {
 // Only create if principal IDs are provided (Container Apps created in later stages)
 
 @description('RBAC: Orchestrator CA MI → Cognitive Services OpenAI User on Azure AI Foundry')
-module rbacOrchestratorFoundry 'modules/rbac-foundry.bicep' = if (!empty(orchestratorPrincipalId)) {
+module rbacOrchestratorFoundry 'rbac-foundry.bicep' = if (!empty(orchestratorPrincipalId)) {
   name: 'rbac-orchestrator-foundry-${uniqueString(deployment().name)}'
   params: {
     foundryAccountName: foundry.outputs.accountName
@@ -140,7 +140,7 @@ module rbacOrchestratorFoundry 'modules/rbac-foundry.bicep' = if (!empty(orchest
 }
 
 @description('RBAC: Climate Agent CA MI → Cognitive Services OpenAI User on Azure AI Foundry')
-module rbacClimateFoundry 'modules/rbac-foundry.bicep' = if (!empty(climatePrincipalId)) {
+module rbacClimateFoundry 'rbac-foundry.bicep' = if (!empty(climatePrincipalId)) {
   name: 'rbac-climate-foundry-${uniqueString(deployment().name)}'
   params: {
     foundryAccountName: foundry.outputs.accountName
@@ -151,7 +151,7 @@ module rbacClimateFoundry 'modules/rbac-foundry.bicep' = if (!empty(climatePrinc
 }
 
 @description('RBAC: Market Agent CA MI → Cognitive Services OpenAI User on Azure AI Foundry')
-module rbacMarketFoundry 'modules/rbac-foundry.bicep' = if (!empty(marketPrincipalId)) {
+module rbacMarketFoundry 'rbac-foundry.bicep' = if (!empty(marketPrincipalId)) {
   name: 'rbac-market-foundry-${uniqueString(deployment().name)}'
   params: {
     foundryAccountName: foundry.outputs.accountName
@@ -162,7 +162,7 @@ module rbacMarketFoundry 'modules/rbac-foundry.bicep' = if (!empty(marketPrincip
 }
 
 @description('RBAC: APIM MI → Cognitive Services OpenAI User on Azure AI Foundry')
-module rbacApimFoundry 'modules/rbac-foundry.bicep' = if (!empty(apimPrincipalId)) {
+module rbacApimFoundry 'rbac-foundry.bicep' = if (!empty(apimPrincipalId)) {
   name: 'rbac-apim-foundry-${uniqueString(deployment().name)}'
   params: {
     foundryAccountName: foundry.outputs.accountName
@@ -173,7 +173,7 @@ module rbacApimFoundry 'modules/rbac-foundry.bicep' = if (!empty(apimPrincipalId
 }
 
 @description('RBAC: AI Search MI → Cognitive Services OpenAI User on Azure AI Foundry (for embedding generation)')
-module rbacSearchFoundry 'modules/rbac-foundry.bicep' = if (!empty(searchPrincipalId)) {
+module rbacSearchFoundry 'rbac-foundry.bicep' = if (!empty(searchPrincipalId)) {
   name: 'rbac-search-foundry-${uniqueString(deployment().name)}'
   params: {
     foundryAccountName: foundry.outputs.accountName
@@ -184,7 +184,7 @@ module rbacSearchFoundry 'modules/rbac-foundry.bicep' = if (!empty(searchPrincip
 }
 
 @description('RBAC: Voice Gateway CA MI → Cognitive Services User on AI Speech')
-module rbacVoiceGatewaySpeech 'modules/rbac-speech.bicep' = if (!empty(voiceGatewayPrincipalId)) {
+module rbacVoiceGatewaySpeech 'rbac-speech.bicep' = if (!empty(voiceGatewayPrincipalId)) {
   name: 'rbac-voicegw-speech-${uniqueString(deployment().name)}'
   params: {
     speechAccountName: speech.outputs.speechAccountName

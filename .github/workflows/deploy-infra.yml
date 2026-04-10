@@ -1,10 +1,9 @@
 # ---------------------------------------------------------------------------
-# Deploy Infrastructure — Bicep stamp modules
+# Deploy Infrastructure — Stamp Orchestrator
 #
+# Deploys the entire stamp via infra/main.bicep (subscription-scoped).
 # Triggers on push to master when infra files change, or via manual dispatch.
 # Uses OIDC (workload identity federation) for Azure auth.
-#
-# Modules are discovered from infra/modules/stamp/ directories.
 #
 # Required secrets:
 #   AZURE_CLIENT_ID        — avis-github-deploy app registration client ID
@@ -24,16 +23,6 @@ on:
     paths:
       - "infra/**"
   workflow_dispatch:
-    inputs:
-      stage:
-        description: "Module to deploy (leave empty for all changed)"
-        required: false
-        type: choice
-        options:
-          - ""
-          - foundation
-          - data
-          - ai-services
 
 permissions:
   id-token: write
@@ -44,55 +33,10 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # -------------------------------------------------------------------
-  # Detect which infra stages changed
-  # -------------------------------------------------------------------
-  detect-changes:
-    name: Detect changes
-    runs-on: ubuntu-latest
-    outputs:
-      matrix: ${{ steps.build-matrix.outputs.matrix }}
-      has_changes: ${{ steps.build-matrix.outputs.has_changes }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 2
-
-      - id: build-matrix
-        run: |
-          # Manual dispatch with a specific module
-          if [ -n "${{ inputs.stage }}" ]; then
-            echo "matrix={\"stage\":[\"${{ inputs.stage }}\"]}" >> "$GITHUB_OUTPUT"
-            echo "has_changes=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          # Auto-detect changed modules (alphabetical order)
-          STAGES=$(git diff --name-only HEAD~1 HEAD -- infra/modules/stamp/ 2>/dev/null | \
-            grep -oP 'infra/modules/stamp/\K[^/]+' | sort -u | \
-            jq -Rc . | jq -sc .)
-
-          if [ "$STAGES" = "[]" ] || [ -z "$STAGES" ]; then
-            echo "matrix={\"stage\":[]}" >> "$GITHUB_OUTPUT"
-            echo "has_changes=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "matrix={\"stage\":${STAGES}}" >> "$GITHUB_OUTPUT"
-            echo "has_changes=true" >> "$GITHUB_OUTPUT"
-          fi
-
-  # -------------------------------------------------------------------
-  # Deploy each changed Bicep stage (sequentially)
-  # -------------------------------------------------------------------
   deploy:
-    name: "Deploy ${{ matrix.stage }}"
-    needs: detect-changes
-    if: needs.detect-changes.outputs.has_changes == 'true'
+    name: Deploy stamp
     runs-on: ubuntu-latest
     environment: dev
-    strategy:
-      fail-fast: true
-      max-parallel: 1
-      matrix: ${{ fromJson(needs.detect-changes.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v4
 
@@ -114,70 +58,17 @@ jobs:
           echo "deployer_principal_id=${SP_OBJECT_ID}" >> "$GITHUB_OUTPUT"
           echo "Resolved deployer SP object ID: ${SP_OBJECT_ID}"
 
-      - name: Extract deployment parameters from bicepparam
-        id: extract-params
-        run: |
-          STAGE_DIR="infra/modules/stamp/${{ matrix.stage }}"
-          PARAM_FILE="${STAGE_DIR}/main.bicepparam"
-
-          if [ ! -f "${PARAM_FILE}" ]; then
-            echo "::warning::No ${PARAM_FILE} found — deployment may use defaults"
-            exit 0
-          fi
-
-          # Extract location from parameter file (e.g. param location = 'southeastasia')
-          LOCATION=$(grep "^param location" "${PARAM_FILE}" | sed "s/.*= *'//" | sed "s/'.*//")
-          if [ -z "${LOCATION}" ]; then
-            echo "::error::Could not extract location from ${PARAM_FILE}"
-            exit 1
-          fi
-          echo "location=${LOCATION}" >> "$GITHUB_OUTPUT"
-
-          # Extract resource group name from parameter file (for resource-group-scoped deployments)
-          RG=$(grep "^param appResourceGroupName" "${PARAM_FILE}" | sed "s/.*= *'//" | sed "s/'.*//")
-          echo "resource_group=${RG}" >> "$GITHUB_OUTPUT"
-
-          echo "Extracted location=${LOCATION}, resource_group=${RG}"
-
-      - name: Deploy Bicep
+      - name: Deploy stamp infrastructure
         env:
           DEPLOYER_PRINCIPAL_ID: ${{ steps.resolve-deployer.outputs.deployer_principal_id }}
+          DEPLOYER_PRINCIPAL_TYPE: ServicePrincipal
         run: |
-          STAGE_DIR="infra/modules/stamp/${{ matrix.stage }}"
-          DEPLOY_NAME="${{ matrix.stage }}-$(date +%Y%m%d%H%M%S)"
-          LOCATION="${{ steps.extract-params.outputs.location }}"
-          RESOURCE_GROUP="${{ steps.extract-params.outputs.resource_group }}"
+          DEPLOY_NAME="stamp-$(date +%Y%m%d%H%M%S)"
 
-          echo "::group::Deploying ${STAGE_DIR}"
-
-          if [ "${{ matrix.stage }}" = "foundation" ]; then
-            # Stage 1 is subscription-scoped and needs deployer identity
-            az deployment sub create \
-              --location "${LOCATION}" \
-              --template-file "${STAGE_DIR}/main.bicep" \
-              --parameters "${STAGE_DIR}/main.bicepparam" \
-              --parameters deployerPrincipalType=ServicePrincipal \
-              --name "${DEPLOY_NAME}" \
-              --verbose
-          elif [ -f "${STAGE_DIR}/main.bicepparam" ]; then
-            if [ -z "${RESOURCE_GROUP}" ]; then
-              echo "::error::Resource group not found in ${STAGE_DIR}/main.bicepparam (expected appResourceGroupName parameter)"
-              exit 1
-            fi
-            az deployment group create \
-              --resource-group "${RESOURCE_GROUP}" \
-              --template-file "${STAGE_DIR}/main.bicep" \
-              --parameters "${STAGE_DIR}/main.bicepparam" \
-              --name "${DEPLOY_NAME}" \
-              --verbose
-          elif [ -f "${STAGE_DIR}/main.bicep" ]; then
-            az deployment group create \
-              --resource-group "${RESOURCE_GROUP}" \
-              --template-file "${STAGE_DIR}/main.bicep" \
-              --name "${DEPLOY_NAME}" \
-              --verbose
-          else
-            echo "::warning::No main.bicep found in ${STAGE_DIR} — skipping"
-          fi
-
-          echo "::endgroup::"
+          az deployment sub create \
+            --location southeastasia \
+            --template-file infra/main.bicep \
+            --parameters infra/main.bicepparam \
+            --parameters deployerPrincipalType=ServicePrincipal \
+            --name "${DEPLOY_NAME}" \
+            --verbose

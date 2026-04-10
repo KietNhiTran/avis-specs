@@ -75,14 +75,34 @@ pytest tests/ -v
 avis-prototype/
 ├── .github/workflows/         # CI/CD workflows
 ├── infra/                     # All Bicep infrastructure
-│   ├── main.bicep             # Stamp entry point (subscription scope)
+│   ├── main.bicep             # Stamp entry point (subscription scope, deploys all stages)
 │   ├── main.bicepparam        # Default stamp parameters
 │   ├── modules/
 │   │   ├── platform/          # Platform-wide resources (monitoring)
 │   │   └── stamp/             # Per-stamp modules
-│   │       ├── foundation/    # Stage 1: Identities + Key Vault
+│   │       ├── foundation/    # Stage 1: Identities + Key Vault + Monitoring
+│   │       │   ├── foundation.bicep     # Stage orchestrator
+│   │       │   ├── identity.bicep
+│   │       │   ├── keyvault.bicep
+│   │       │   ├── monitoring.bicep
+│   │       │   └── rbac-keyvault.bicep
 │   │       ├── data/          # Stage 2: Cosmos DB + AI Search + Storage
+│   │       │   ├── data.bicep           # Stage orchestrator
+│   │       │   ├── cosmosdb.bicep
+│   │       │   ├── search.bicep
+│   │       │   ├── storage.bicep
+│   │       │   ├── diagnostics.bicep
+│   │       │   ├── diagnostics-cosmosdb.bicep
+│   │       │   ├── rbac.bicep
+│   │       │   ├── rbac-cosmosdb.bicep
+│   │       │   └── rbac-search.bicep
 │   │       └── ai-services/   # Stage 3: Azure AI Foundry V2
+│   │           ├── ai-services.bicep    # Stage orchestrator
+│   │           ├── foundry.bicep
+│   │           ├── speech.bicep
+│   │           ├── speech-secret.bicep
+│   │           ├── rbac-foundry.bicep
+│   │           └── rbac-speech.bicep
 │   └── parameters/            # Per-stamp parameter overrides
 ├── src/                       # All application source code
 │   ├── shared/                # Common library (avis_shared)

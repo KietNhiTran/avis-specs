@@ -131,7 +131,7 @@ resource logAnalyticsWorkspace 'Microsoft.OperationalInsights/workspaces@2023-09
 // ---------------------------------------------------------------------------
 
 // 1. Cosmos DB Account + Containers
-module cosmosDb 'modules/cosmosdb.bicep' = {
+module cosmosDb 'cosmosdb.bicep' = {
   name: 'cosmosdb-${uniqueString(deployment().name)}'
   params: {
     cosmosAccountName: cosmosAccountName
@@ -142,7 +142,7 @@ module cosmosDb 'modules/cosmosdb.bicep' = {
 }
 
 // 2. Storage Account + Blob Containers
-module storage 'modules/storage.bicep' = {
+module storage 'storage.bicep' = {
   name: 'storage-account-${uniqueString(deployment().name)}'
   params: {
     storageAccountName: storageAccountName
@@ -154,7 +154,7 @@ module storage 'modules/storage.bicep' = {
 }
 
 // 3. Azure AI Search Service
-module search 'modules/search.bicep' = {
+module search 'search.bicep' = {
   name: 'search-service-${uniqueString(deployment().name)}'
   params: {
     searchServiceName: searchServiceName
@@ -171,7 +171,7 @@ module search 'modules/search.bicep' = {
 // ---------------------------------------------------------------------------
 
 // 4. Storage Account RBAC (App Identity + Deployer)
-module storageRbac 'modules/rbac.bicep' = {
+module storageRbac 'rbac.bicep' = {
   name: 'storage-rbac-${uniqueString(deployment().name)}'
   params: {
     storageAccountName: storage.outputs.storageAccountName
@@ -182,7 +182,7 @@ module storageRbac 'modules/rbac.bicep' = {
 }
 
 // 5. Cosmos DB RBAC (Container Apps + App Identity)
-module cosmosDbRbac 'modules/rbac-cosmosdb.bicep' = {
+module cosmosDbRbac 'rbac-cosmosdb.bicep' = {
   name: 'cosmosdb-rbac-${uniqueString(deployment().name)}'
   params: {
     cosmosAccountName: cosmosDb.outputs.cosmosAccountName
@@ -195,7 +195,7 @@ module cosmosDbRbac 'modules/rbac-cosmosdb.bicep' = {
 }
 
 // 6. AI Search RBAC (Search MI → Storage + OpenAI, Container Apps → Search)
-module searchRbac 'modules/rbac-search.bicep' = {
+module searchRbac 'rbac-search.bicep' = {
   name: 'search-rbac-${uniqueString(deployment().name)}'
   params: {
     searchServiceName: search.outputs.searchServiceName
@@ -212,7 +212,7 @@ module searchRbac 'modules/rbac-search.bicep' = {
 // ---------------------------------------------------------------------------
 
 // 7. Cosmos DB Diagnostics
-module cosmosDbDiagnostics 'modules/diagnostics-cosmosdb.bicep' = {
+module cosmosDbDiagnostics 'diagnostics-cosmosdb.bicep' = {
   name: 'cosmosdb-diagnostics-${uniqueString(deployment().name)}'
   params: {
     cosmosAccountName: cosmosDb.outputs.cosmosAccountName
@@ -221,7 +221,7 @@ module cosmosDbDiagnostics 'modules/diagnostics-cosmosdb.bicep' = {
 }
 
 // 8. Storage Account Diagnostics
-module storageDiagnostics 'modules/diagnostics.bicep' = {
+module storageDiagnostics 'diagnostics.bicep' = {
   name: 'storage-diagnostics-${uniqueString(deployment().name)}'
   params: {
     storageAccountName: storage.outputs.storageAccountName
