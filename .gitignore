@@ -39,6 +39,9 @@ Thumbs.db
 # Azure
 .azure/
 
+# Bicep compiled ARM templates (*.json files generated from *.bicep)
+concept/infra/bicep/**/*.json
+
 # Environment variables
 .env
 .env.*
