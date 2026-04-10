@@ -114,7 +114,7 @@ resource pmResourceGroup 'Microsoft.Resources/resourceGroups@2025-04-01' = {
 // ============================================================================
 
 @description('User-assigned managed identities for deployment and ACR pull')
-module identity 'modules/identity.bicep' = {
+module identity 'identity.bicep' = {
   scope: zdResourceGroup
   name: 'identity-${uniqueString(deployment().name)}'
   params: {
@@ -126,7 +126,7 @@ module identity 'modules/identity.bicep' = {
 }
 
 @description('Log Analytics workspace and Application Insights')
-module monitoring 'modules/monitoring.bicep' = {
+module monitoring 'monitoring.bicep' = {
   scope: pmResourceGroup
   name: 'monitoring-${uniqueString(deployment().name)}'
   params: {
@@ -142,7 +142,7 @@ module monitoring 'modules/monitoring.bicep' = {
 }
 
 @description('Key Vault with RBAC authorization and diagnostic logging')
-module keyVault 'modules/keyvault.bicep' = {
+module keyVault 'keyvault.bicep' = {
   scope: zdResourceGroup
   name: 'keyvault-${uniqueString(deployment().name)}'
   params: {
@@ -159,7 +159,7 @@ module keyVault 'modules/keyvault.bicep' = {
 // ============================================================================
 
 @description('Deployer identity: Key Vault Secrets Officer — write secrets during deployment')
-module rbacDeployerKvOfficer 'modules/rbac-keyvault.bicep' = {
+module rbacDeployerKvOfficer 'rbac-keyvault.bicep' = {
   scope: zdResourceGroup
   name: 'rbac-deployer-kv-officer-${uniqueString(deployment().name)}'
   params: {
@@ -172,7 +172,7 @@ module rbacDeployerKvOfficer 'modules/rbac-keyvault.bicep' = {
 }
 
 @description('Deployment managed identity: Key Vault Secrets User — read secrets for app config')
-module rbacDeployIdKvUser 'modules/rbac-keyvault.bicep' = {
+module rbacDeployIdKvUser 'rbac-keyvault.bicep' = {
   scope: zdResourceGroup
   name: 'rbac-deployid-kv-user-${uniqueString(deployment().name)}'
   params: {

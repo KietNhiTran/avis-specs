@@ -10391,7 +10391,7 @@ resource stampRg 'Microsoft.Resources/resourceGroups@2025-06-01' = {
 }
 
 // === Stage 1: Foundation ===
-module foundation 'modules/stamp/foundation.bicep' = {
+module foundation 'modules/stamp/foundation/foundation.bicep' = {
   name: 'deploy-foundation-${stampId}'
   scope: stampRg
   params: {
@@ -10404,7 +10404,7 @@ module foundation 'modules/stamp/foundation.bicep' = {
 }
 
 // === Stage 2: Data ===
-module data 'modules/stamp/data.bicep' = {
+module data 'modules/stamp/data/data.bicep' = {
   name: 'deploy-data-${stampId}'
   scope: stampRg
   params: {
@@ -10420,7 +10420,7 @@ module data 'modules/stamp/data.bicep' = {
 }
 
 // === Stage 3: AI Services ===
-module aiServices 'modules/stamp/ai-services.bicep' = {
+module aiServices 'modules/stamp/ai-services/ai-services.bicep' = {
   name: 'deploy-ai-${stampId}'
   scope: stampRg
   params: {
@@ -10436,7 +10436,7 @@ module aiServices 'modules/stamp/ai-services.bicep' = {
 }
 
 // === Stage 4: Compute ===
-module compute 'modules/stamp/compute.bicep' = {
+module compute 'modules/stamp/compute/compute.bicep' = {
   name: 'deploy-compute-${stampId}'
   scope: stampRg
   params: {
@@ -10460,7 +10460,7 @@ module compute 'modules/stamp/compute.bicep' = {
 }
 
 // === Stage 5: Configuration ===
-module configuration 'modules/stamp/configuration.bicep' = {
+module configuration 'modules/stamp/configuration/configuration.bicep' = {
   name: 'deploy-config-${stampId}'
   scope: stampRg
   params: {
@@ -11205,7 +11205,7 @@ az deployment sub create \
 
 ### Stage 1: Stamp Foundation
 
-**Bicep File**: `infra/main.bicep` → `infra/modules/stamp/foundation.bicep`  
+**Bicep File**: `infra/main.bicep` → `infra/modules/stamp/foundation/foundation.bicep`  
 **Scope**: Resource group `zd-rg-avis-dev-sea` (created by `main.bicep` at subscription scope)  
 **Zone**: `zd` (Development Zone)  
 **Purpose**: Create the stamp resource group, user-assigned managed identities for all application services, and Key Vault for centralized secret management. These identities are the foundation for all subsequent RBAC assignments in later stages.
@@ -11279,10 +11279,10 @@ The application identity needs Key Vault access immediately because downstream s
 | `keyVaultName` | `string` | Name of the Key Vault resource | Stage 5 (Key Vault secret operations) |
 | `keyVaultUri` | `string` | Vault URI (`https://zd-kv-avis-dev-sea.vault.azure.net/`) | Stage 4 (Container Apps Key Vault reference base URI) |
 
-#### Bicep Module: `modules/stamp/foundation.bicep`
+#### Bicep Module: `modules/stamp/foundation/foundation.bicep`
 
 ```bicep
-// infra/modules/stamp/foundation.bicep
+// infra/modules/stamp/foundation/foundation.bicep
 param location string
 param environment string
 param projectName string
@@ -11393,7 +11393,7 @@ output keyVaultUri string = keyVault.properties.vaultUri
 
 ### Stage 2: Data Services
 
-**Bicep File**: `infra/main.bicep` → `infra/modules/stamp/data.bicep`  
+**Bicep File**: `infra/main.bicep` → `infra/modules/stamp/data/data.bicep`  
 **Scope**: Resource group `zd-rg-avis-dev-sea`  
 **Zone**: `zd` (Development Zone)  
 **Purpose**: Deploy all data persistence and search services — Cosmos DB (operational data store), Azure AI Search (RAG knowledge base), and Azure Storage (data generator seed files, RAG document uploads). This stage also creates all data-plane RBAC assignments for the application identity, ensuring that Cosmos DB local auth can be safely disabled with the companion identity already in place.
@@ -11516,10 +11516,10 @@ output keyVaultUri string = keyVault.properties.vaultUri
 | `storageBlobEndpoint` | `string` | Blob storage endpoint (`https://zdstavisdevsea.blob.core.windows.net/`) | Stages 4, 5 (Container App env vars, file upload) |
 | `storageAccountName` | `string` | Storage account name | Stage 5 (blob operations) |
 
-#### Bicep Module: `modules/stamp/data.bicep` (key sections)
+#### Bicep Module: `modules/stamp/data/data.bicep` (key sections)
 
 ```bicep
-// infra/modules/stamp/data.bicep
+// infra/modules/stamp/data/data.bicep
 param location string
 param environment string
 param projectName string
@@ -11796,7 +11796,7 @@ output storageAccountName string = storageAccount.name
 
 ### Stage 3: AI Services
 
-**Bicep File**: `infra/main.bicep` → `infra/modules/stamp/ai-services.bicep`  
+**Bicep File**: `infra/main.bicep` → `infra/modules/stamp/ai-services/ai-services.bicep`  
 **Scope**: Resource group `zd-rg-avis-dev-sea`  
 **Zone**: `zd` (Development Zone)  
 **Purpose**: Deploy Azure AI Foundry V2 (AIServices kind) in Southeast Asia, providing GPT-4.1 for reasoning, text-embedding-3-large for RAG, and Voice Live API for speech-to-speech interaction. This stage creates model deployments and configures RBAC for the application identity.
@@ -11871,10 +11871,10 @@ output storageAccountName string = storageAccount.name
 | `aiServicesEndpoint` | `string` | Foundry V2 endpoint (`https://zd-ais-avis-dev-sea.openai.azure.com/`) | Stages 4, 5 (Container App env vars, model endpoint config, Voice Live WebSocket) |
 | `aiServicesAccountName` | `string` | AIServices account name | Stage 5 (API definition reference) |
 
-#### Bicep Module: `modules/stamp/ai-services.bicep` (key sections)
+#### Bicep Module: `modules/stamp/ai-services/ai-services.bicep` (key sections)
 
 ```bicep
-// infra/modules/stamp/ai-services.bicep
+// infra/modules/stamp/ai-services/ai-services.bicep
 param location string         // southeastasia
 param environment string
 param projectName string
@@ -11981,7 +11981,7 @@ output aiServicesAccountName string = aiServices.name
 
 ### Stage 4: Compute & Gateway
 
-**Bicep File**: `infra/main.bicep` → `infra/modules/stamp/compute.bicep`  
+**Bicep File**: `infra/main.bicep` → `infra/modules/stamp/compute/compute.bicep`  
 **Scope**: Resource group `zd-rg-avis-dev-sea`  
 **Zone**: `zd` (Development Zone)  
 **Purpose**: Deploy the compute layer — Azure Container Registry (for image storage), Container Apps Environment (shared runtime), all four Container Apps (orchestrator, climate agent, market agent, ops dashboard), and API Management (external gateway). This is the largest and most complex stage, with the most RBAC assignments and cross-service references.
@@ -13163,7 +13163,7 @@ avis-prototype/
 ├── infra/
 │   ├── platform.bicep                  # Stage 0 entry point (subscription scope)
 │   ├── platform.bicepparam             # Platform parameters
-│   ├── main.bicep                      # Stamp entry point (subscription scope)
+│   ├── main.bicep                      # Stamp entry point (subscription scope, deploys all stages)
 │   ├── main.bicepparam                 # Default stamp parameters
 │   ├── modules/
 │   │   ├── naming.bicep                # Naming convention helper
@@ -13171,11 +13171,31 @@ avis-prototype/
 │   │   ├── platform/
 │   │   │   └── monitoring.bicep        # Stage 0: Log Analytics + App Insights
 │   │   └── stamp/
-│   │       ├── foundation.bicep        # Stage 1: Identities + Key Vault
-│   │       ├── data.bicep              # Stage 2: Cosmos DB + AI Search + Storage
-│   │       ├── ai-services.bicep       # Stage 3: Azure AI Foundry V2 (AIServices)
-│   │       ├── compute.bicep           # Stage 4: ACR + Container Apps + APIM
-│   │       └── configuration.bicep     # Stage 5: APIM APIs + KV secrets + seeding
+│   │       ├── foundation/             # Stage 1: Identities + Key Vault + Monitoring
+│   │       │   ├── foundation.bicep    # Stage orchestrator (subscription scope)
+│   │       │   ├── identity.bicep
+│   │       │   ├── keyvault.bicep
+│   │       │   ├── monitoring.bicep
+│   │       │   └── rbac-keyvault.bicep
+│   │       ├── data/                   # Stage 2: Cosmos DB + AI Search + Storage
+│   │       │   ├── data.bicep          # Stage orchestrator (resource-group scope)
+│   │       │   ├── cosmosdb.bicep
+│   │       │   ├── search.bicep
+│   │       │   ├── storage.bicep
+│   │       │   ├── diagnostics.bicep
+│   │       │   ├── diagnostics-cosmosdb.bicep
+│   │       │   ├── rbac.bicep
+│   │       │   ├── rbac-cosmosdb.bicep
+│   │       │   └── rbac-search.bicep
+│   │       ├── ai-services/            # Stage 3: Azure AI Foundry V2
+│   │       │   ├── ai-services.bicep   # Stage orchestrator (resource-group scope)
+│   │       │   ├── foundry.bicep
+│   │       │   ├── speech.bicep
+│   │       │   ├── speech-secret.bicep
+│   │       │   ├── rbac-foundry.bicep
+│   │       │   └── rbac-speech.bicep
+│   │       ├── compute.bicep           # Stage 4: ACR + Container Apps + APIM (future)
+│   │       └── configuration.bicep     # Stage 5: APIM APIs + KV secrets (future)
 │   └── parameters/
 │       ├── sea-001.dev.bicepparam      # Stamp sea-001 dev parameters
 │       └── sea-001.test.bicepparam     # Stamp sea-001 test parameters (future)
@@ -13205,6 +13225,7 @@ avis-prototype/
 │   │
 │   ├── orchestrator-agent/             # Orchestrator Agent service
 │   │   ├── pyproject.toml
+│   │   ├── Dockerfile
 │   │   ├── orchestrator/
 │   │   │   ├── __init__.py
 │   │   │   ├── app.py                  # FastAPI application entry point
@@ -13221,6 +13242,7 @@ avis-prototype/
 │   │
 │   ├── climate-agent/                  # Climate Risk Alert Agent service
 │   │   ├── pyproject.toml
+│   │   ├── Dockerfile
 │   │   ├── climate/
 │   │   │   ├── __init__.py
 │   │   │   ├── app.py                  # FastAPI application entry point
@@ -13237,6 +13259,7 @@ avis-prototype/
 │   │
 │   ├── market-agent/                   # Market Intelligence Agent service
 │   │   ├── pyproject.toml
+│   │   ├── Dockerfile
 │   │   ├── market/
 │   │   │   ├── __init__.py
 │   │   │   ├── app.py                  # FastAPI application entry point
@@ -13253,6 +13276,7 @@ avis-prototype/
 │   │
 │   ├── ops-dashboard/                  # Operations Dashboard (TypeScript/React)
 │   │   ├── package.json
+│   │   ├── Dockerfile
 │   │   ├── tsconfig.json
 │   │   ├── vite.config.ts
 │   │   ├── server/
@@ -13315,10 +13339,6 @@ avis-prototype/
 │               ├── irri_water_management.md
 │               └── fao_climate_adaptation.md
 │
-├── Dockerfile.orchestrator
-├── Dockerfile.climate-agent
-├── Dockerfile.market-agent
-├── Dockerfile.dashboard
 ├── .dockerignore
 ├── .gitignore
 ├── README.md
