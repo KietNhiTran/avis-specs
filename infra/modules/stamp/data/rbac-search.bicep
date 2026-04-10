@@ -1,11 +1,11 @@
-// ============================================================================
+﻿// ============================================================================
 // Module: RBAC Role Assignments for Azure AI Search
 // [SRCH-002] AI Search local auth disabled — all access via Entra RBAC
 // Assigns roles:
-//   1. Search Service MI → Storage Blob Data Reader (for indexer)
-//   2. Search Service MI → Cognitive Services OpenAI User (for vectorization)
-//   3. Climate Agent MI → Search Index Data Reader
-//   4. Market Agent MI → Search Index Data Reader
+//   1. Search Service MI -> Storage Blob Data Reader (for indexer)
+//   2. Search Service MI -> Cognitive Services OpenAI User (for vectorization)
+//   3. Climate Agent MI -> Search Index Data Reader
+//   4. Market Agent MI -> Search Index Data Reader
 // ============================================================================
 
 @description('Name of the Azure AI Search service')
@@ -56,7 +56,7 @@ resource openAiAccount 'Microsoft.CognitiveServices/accounts@2024-10-01' existin
 }
 
 // ---------------------------------------------------------------------------
-// AI Search MI → Storage Blob Data Reader
+// AI Search MI -> Storage Blob Data Reader
 // Purpose: AI Search indexer reads RAG documents from Storage blob container
 // Scope: Entire storage account
 // ---------------------------------------------------------------------------
@@ -76,7 +76,7 @@ resource searchToBlobReader 'Microsoft.Authorization/roleAssignments@2022-04-01'
 }
 
 // ---------------------------------------------------------------------------
-// AI Search MI → Cognitive Services OpenAI User
+// AI Search MI -> Cognitive Services OpenAI User
 // Purpose: AI Search calls Azure OpenAI for embedding vectorization
 // Scope: Azure OpenAI resource
 // Conditional: Only created when openAiResourceId is provided
@@ -97,7 +97,7 @@ resource searchToOpenAiUser 'Microsoft.Authorization/roleAssignments@2022-04-01'
 }
 
 // ---------------------------------------------------------------------------
-// Climate Agent MI → Search Index Data Reader
+// Climate Agent MI -> Search Index Data Reader
 // Purpose: Climate agent queries rice-knowledge index for RAG context
 // Scope: AI Search service
 // ---------------------------------------------------------------------------
@@ -117,7 +117,7 @@ resource climateToSearchReader 'Microsoft.Authorization/roleAssignments@2022-04-
 }
 
 // ---------------------------------------------------------------------------
-// Market Agent MI → Search Index Data Reader
+// Market Agent MI -> Search Index Data Reader
 // Purpose: Market agent queries rice-knowledge index for RAG context
 // Scope: AI Search service
 // ---------------------------------------------------------------------------

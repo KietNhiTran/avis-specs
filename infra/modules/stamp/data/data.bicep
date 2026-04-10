@@ -1,4 +1,4 @@
-// ============================================================================
+﻿// ============================================================================
 // Stage 2: Data Layer — AVIS Asia Prototype
 // Deploys: Azure Cosmos DB, Azure Storage Account, Azure AI Search with RBAC + diagnostics
 // All resources have local authentication disabled — Entra RBAC only [BCP-008]
@@ -20,8 +20,8 @@ param project string = 'avis-prototype'
 
 @description('Tags to apply to all resources')
 param tags object = {
-  Environment: 'dev'
-  Project: 'avis-prototype'
+  Environment: environment
+  Project: project
   Stage: 'data-layer'
   ManagedBy: 'bicep'
   Purpose: 'prototype'
@@ -194,7 +194,7 @@ module cosmosDbRbac 'rbac-cosmosdb.bicep' = {
   }
 }
 
-// 6. AI Search RBAC (Search MI → Storage + OpenAI, Container Apps → Search)
+// 6. AI Search RBAC (Search MI -> Storage + OpenAI, Container Apps -> Search)
 module searchRbac 'rbac-search.bicep' = {
   name: 'search-rbac-${uniqueString(deployment().name)}'
   params: {
