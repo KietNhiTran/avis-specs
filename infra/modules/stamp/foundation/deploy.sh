@@ -28,10 +28,10 @@ set -euo pipefail
 # Constants
 # ============================================================================
 readonly SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-readonly STAGE_NAME="stage-1-foundation"
+readonly STAGE_NAME="foundation"
 readonly TEMPLATE_FILE="${SCRIPT_DIR}/main.bicep"
 readonly PARAMS_FILE="${SCRIPT_DIR}/main.bicepparam"
-readonly OUTPUT_FILE="${SCRIPT_DIR}/stage-1-outputs.json"
+readonly OUTPUT_FILE="${SCRIPT_DIR}/foundation-outputs.json"
 readonly DEPLOYMENT_LOCATION="southeastasia"
 DRY_RUN="false"
 

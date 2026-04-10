@@ -1,16 +1,16 @@
 # ---------------------------------------------------------------------------
 # Deploy Apps — Build container images and deploy to Container Apps
 #
-# Triggers on push to master when app files change, or via manual dispatch.
+# Triggers on push to master when src/ files change, or via manual dispatch.
 # Uses ACR Tasks (az acr build) — builds happen on Azure, no local Docker needed.
 #
-# App stages are discovered dynamically from concept/apps/stage-*/ dirs.
-# Each stage dir must contain a Dockerfile to be deployable.
+# Services are discovered dynamically from src/ directories.
+# Each service uses a root-level Dockerfile.{service-name} to be deployable.
 #
 # Naming convention (derived from directory name):
-#   Dir:   concept/apps/stage-{N}-{short-name}/
-#   Image: avis/{short-name}
-#   CA:    zd-ca-{short-name}-dev-ase
+#   Dir:   src/{service-name}/
+#   Image: avis/{service-name}
+#   CA:    zd-ca-{service-name}-dev-sea
 #
 # Required secrets:
 #   AZURE_CLIENT_ID        — avis-github-deploy app registration client ID
@@ -23,11 +23,12 @@ on:
   push:
     branches: [master]
     paths:
-      - "concept/apps/**"
+      - "src/**"
+      - "Dockerfile.*"
   workflow_dispatch:
     inputs:
       app:
-        description: "App short-name to deploy (e.g. agent-registry). Leave empty for all changed."
+        description: "Service name to deploy (e.g. orchestrator-agent). Leave empty for all changed."
         required: false
         type: string
 
@@ -40,11 +41,11 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  RESOURCE_GROUP: zd-rg-avis-dev-ase
-  ACR_NAME: zdacravisdevase
-  CAE_NAME: zd-cae-agents-dev-ase
-  LOCATION: australiaeast
-  IDENTITY_NAME: zd-id-avis-dev-ase
+  RESOURCE_GROUP: zd-rg-avis-dev-sea
+  ACR_NAME: zdacravisdvsea
+  CAE_NAME: zd-cae-agents-dev-sea
+  LOCATION: southeastasia
+  IDENTITY_NAME: zd-id-avis-dev-sea
 
 jobs:
   # -------------------------------------------------------------------
@@ -63,47 +64,42 @@ jobs:
 
       - id: build-matrix
         run: |
-          if [ ! -d "concept/apps" ]; then
+          if [ ! -d "src" ]; then
             echo "matrix={\"include\":[]}" >> "$GITHUB_OUTPUT"
             echo "has_changes=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
-          # Helper: derive short name from stage directory basename
-          # e.g. stage-10-agent-registry → agent-registry
-          short_name() { echo "$1" | sed 's/^stage-[0-9]*-//'; }
-
-          # ── Manual dispatch for a specific app ──────────────────────
+          # ── Manual dispatch for a specific service ──────────────────
           if [ -n "${{ inputs.app }}" ]; then
             INPUT_APP="${{ inputs.app }}"
-            # Find the matching stage dir
-            MATCH=$(find concept/apps -mindepth 1 -maxdepth 1 -type d -name "stage-*-${INPUT_APP}" | head -1)
-            if [ -z "$MATCH" ] || [ ! -f "${MATCH}/Dockerfile" ]; then
-              echo "::error::No deployable stage found for app '${INPUT_APP}' (missing dir or Dockerfile)"
+            SERVICE_DIR="src/${INPUT_APP}"
+            DOCKERFILE="Dockerfile.${INPUT_APP}"
+            if [ ! -d "${SERVICE_DIR}" ] || [ ! -f "${DOCKERFILE}" ]; then
+              echo "::error::No deployable service found for '${INPUT_APP}' (missing src dir or Dockerfile)"
               echo "has_changes=false" >> "$GITHUB_OUTPUT"
               echo "matrix={\"include\":[]}" >> "$GITHUB_OUTPUT"
               exit 0
             fi
-            NAME=$(short_name "$(basename "$MATCH")")
-            MATRIX=$(jq -nc --arg n "$NAME" --arg d "$MATCH" --arg i "avis/$NAME" --arg c "zd-ca-${NAME}-dev-ase" \
-              '[{"name":$n,"dir":$d,"image":$i,"container_app":$c}]')
+            MATRIX=$(jq -nc --arg n "$INPUT_APP" --arg d "$SERVICE_DIR" --arg i "avis/$INPUT_APP" --arg c "zd-ca-${INPUT_APP}-dev-sea" --arg df "$DOCKERFILE" \
+              '[{"name":$n,"dir":$d,"image":$i,"container_app":$c,"dockerfile":$df}]')
             echo "has_changes=true" >> "$GITHUB_OUTPUT"
             echo "matrix={\"include\":${MATRIX}}" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
-          # ── Auto-detect changed stage dirs ──────────────────────────
-          CHANGED_DIRS=$(git diff --name-only HEAD~1 HEAD -- concept/apps/ 2>/dev/null | \
-            grep -oP 'concept/apps/\Kstage-[^/]+' | sort -t'-' -k2 -n -u)
+          # ── Auto-detect changed service dirs ────────────────────────
+          CHANGED_DIRS=$(git diff --name-only HEAD~1 HEAD -- src/ 2>/dev/null | \
+            grep -oP 'src/\K[^/]+' | sort -u)
 
           MATRIX="[]"
-          for DIR_BASE in $CHANGED_DIRS; do
-            FULL="concept/apps/${DIR_BASE}"
-            [ ! -f "${FULL}/Dockerfile" ] && continue
-            NAME=$(short_name "$DIR_BASE")
+          for NAME in $CHANGED_DIRS; do
+            DOCKERFILE="Dockerfile.${NAME}"
+            [ ! -f "${DOCKERFILE}" ] && continue
+            FULL="src/${NAME}"
             MATRIX=$(echo "$MATRIX" | jq -c \
-              --arg n "$NAME" --arg d "$FULL" --arg i "avis/$NAME" --arg c "zd-ca-${NAME}-dev-ase" \
-              '. += [{"name":$n,"dir":$d,"image":$i,"container_app":$c}]')
+              --arg n "$NAME" --arg d "$FULL" --arg i "avis/$NAME" --arg c "zd-ca-${NAME}-dev-sea" --arg df "$DOCKERFILE" \
+              '. += [{"name":$n,"dir":$d,"image":$i,"container_app":$c,"dockerfile":$df}]')
           done
 
           if [ "$MATRIX" = "[]" ]; then
@@ -150,8 +146,8 @@ jobs:
             --registry "${{ env.ACR_NAME }}" \
             --image "${IMAGE_REF}" \
             --image "${IMAGE_LATEST}" \
-            --file "${{ matrix.dir }}/Dockerfile" \
-            "${{ matrix.dir }}"
+            --file "${{ matrix.dockerfile }}" \
+            .
           echo "::endgroup::"
 
       # ---------------------------------------------------------------

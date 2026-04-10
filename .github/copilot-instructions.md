@@ -2,29 +2,29 @@
 
 ## Project Overview
 
-AVIS (Agricultural Value Intelligence System) is a multi-agent platform for smallholder farmers in Southeast Asia. The codebase is Python-only, built on FastAPI + Azure services, deployed as containerised microservices via Azure Container Apps.
+AVIS (Agricultural Value Intelligence System) is a multi-agent platform for smallholder farmers in Southeast Asia. The codebase is a Python-first monorepo built on FastAPI + Microsoft Agent Framework + Azure services, deployed as containerised microservices via Azure Container Apps.
 
-- **Infra:** Bicep (stages 1–7)
-- **Apps:** FastAPI microservices (stages 10–16) in `concept/apps/`
-- **Data:** Cosmos DB, Azure AI Search, Azure OpenAI
+- **Infra:** Bicep modules in `infra/` (stamp-based deployment)
+- **Apps:** Python services in `src/`, shared library in `src/shared/`
+- **Data:** Cosmos DB, Azure AI Search, Azure AI Foundry V2
 
 ## 1. Git Branching
 
 **Always create a feature branch before implementing changes.**
 
-- Branch from `master` using the pattern: `feature/<stage-or-scope>/<short-description>`
-  - Examples: `feature/stage-10/a2a-wrapper`, `feature/infra/apim-rate-limiting`, `feature/docs/trade-off-records`
-- For bug fixes: `fix/<stage-or-scope>/<short-description>`
+- Branch from `master` using the pattern: `feature/<scope>/<short-description>`
+  - Examples: `feature/infra/apim-rate-limiting`, `feature/orchestrator/a2a-wrapper`, `feature/docs/trade-off-records`, `feature/repo/align-monorepo-structure`
+- For bug fixes: `fix/<scope>/<short-description>`
 - Never commit directly to `master`.
 - Each feature branch should address a single, cohesive change. Do not bundle unrelated changes.
-- Write clear commit messages: `<type>(<scope>): <description>` (e.g., `feat(stage-10): add A2A agent card wrapper`)
+- Write clear commit messages: `<type>(<scope>): <description>` (e.g., `feat(orchestrator): add A2A agent card wrapper`)
 
 ## 2. Testing Requirements
 
 **Every new implementation must include tests.**
 
 ### Unit Tests
-- Create a `tests/` directory inside each stage's root (e.g., `concept/apps/stage-10-agent-registry/tests/`)
+- Create a `tests/` directory inside each service's root (e.g., `src/orchestrator-agent/tests/`)
 - Use `pytest` as the test framework
 - Name test files `test_<module>.py` (e.g., `test_models.py`, `test_repository.py`)
 - Use `conftest.py` for shared fixtures
@@ -41,9 +41,8 @@ AVIS (Agricultural Value Intelligence System) is a multi-agent platform for smal
 
 ### Running Tests
 ```bash
-cd concept/apps/stage-{N}-{name}
-pip install -r requirements.txt
-pip install pytest pytest-asyncio httpx
+cd src/{service-name}
+pip install -e ".[dev]"       # or: pip install -e . && pip install pytest pytest-asyncio httpx
 pytest tests/ -v
 ```
 
@@ -71,28 +70,55 @@ pytest tests/ -v
 
 ## 4. Project Structure Conventions
 
-### App Stage Layout
-Follow this structure for new or modified stages:
+### Monorepo Layout
 ```
-concept/apps/stage-{N}-{name}/
-├── requirements.txt
-├── deploy.sh
-├── .env.example
-├── README.md
-├── tests/
-│   ├── conftest.py
-│   ├── test_models.py
-│   └── integration/
-└── src/app/          (or app/ — match the existing stage's convention)
-    ├── __init__.py
-    ├── main.py       (create_app() factory)
-    ├── config.py     (pydantic-settings, @lru_cache)
-    ├── identity.py   (DefaultAzureCredential)
-    ├── telemetry.py  (OpenTelemetry setup)
-    ├── models.py     (Pydantic models)
-    ├── routes/       (FastAPI routers)
-    ├── services/     (business logic)
-    └── clients/      (HTTP clients to other services)
+avis-prototype/
+├── .github/workflows/         # CI/CD workflows
+├── infra/                     # All Bicep infrastructure
+│   ├── main.bicep             # Stamp entry point (subscription scope)
+│   ├── main.bicepparam        # Default stamp parameters
+│   ├── modules/
+│   │   ├── platform/          # Platform-wide resources (monitoring)
+│   │   └── stamp/             # Per-stamp modules
+│   │       ├── foundation/    # Stage 1: Identities + Key Vault
+│   │       ├── data/          # Stage 2: Cosmos DB + AI Search + Storage
+│   │       └── ai-services/   # Stage 3: Azure AI Foundry V2
+│   └── parameters/            # Per-stamp parameter overrides
+├── src/                       # All application source code
+│   ├── shared/                # Common library (avis_shared)
+│   ├── orchestrator-agent/    # Orchestrator Agent service
+│   ├── climate-agent/         # Climate Risk Agent service
+│   ├── market-agent/          # Market Intelligence Agent service
+│   ├── ops-dashboard/         # Operations Dashboard (TypeScript)
+│   └── data-generator/        # Data seeding CLI tool
+├── concept/docs/              # Architecture documentation
+├── data/                      # RAG knowledge base documents
+├── docs/                      # Decisions, governance, research
+├── Dockerfile.orchestrator    # Per-service Dockerfiles at root
+├── Dockerfile.climate-agent
+├── Dockerfile.market-agent
+├── Dockerfile.dashboard
+└── prototype.yaml
+```
+
+### Service Layout (Python)
+Follow this structure for each Python service in `src/`:
+```
+src/{service-name}/
+├── pyproject.toml             # Package metadata + dependencies
+├── {package-name}/            # Service-named package directory
+│   ├── __init__.py
+│   ├── app.py                 # FastAPI application entry point
+│   ├── agent.py               # Microsoft Agent Framework agent definition
+│   ├── config.py              # pydantic-settings, @lru_cache
+│   ├── prompts/               # LLM prompt templates
+│   ├── routes/                # FastAPI routers (if needed)
+│   ├── services/              # Business logic
+│   └── clients/               # HTTP clients to other services
+└── tests/
+    ├── conftest.py
+    ├── test_*.py
+    └── integration/
 ```
 
 ### Python Conventions
@@ -106,7 +132,7 @@ concept/apps/stage-{N}-{name}/
 ### Azure Resource Naming (Microsoft ALZ)
 ```
 Pattern: {zone_id}-{type}-{service}-{env}-{region_short}
-Example: zd-ca-registry-dev-ase
+Example: zd-ca-orchestrator-dev-sea
 ```
 
 ## 5. Code Quality

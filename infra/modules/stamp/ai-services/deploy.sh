@@ -24,10 +24,10 @@ set -euo pipefail
 # Constants
 # ============================================================================
 readonly SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-readonly STAGE_NAME="stage-3-ai-services"
+readonly STAGE_NAME="ai-services"
 readonly TEMPLATE_FILE="${SCRIPT_DIR}/main.bicep"
 readonly PARAMS_FILE="${SCRIPT_DIR}/main.bicepparam"
-readonly OUTPUT_FILE="${SCRIPT_DIR}/stage-3-outputs.json"
+readonly OUTPUT_FILE="${SCRIPT_DIR}/ai-services-outputs.json"
 readonly RESOURCE_GROUP="zd-rg-avis-dev-sea"
 readonly DEPLOYMENT_LOCATION="southeastasia"
 DRY_RUN="false"
@@ -166,7 +166,7 @@ log_ok "Parameters file: ${PARAMS_FILE}"
 if ! az group show --name "${RESOURCE_GROUP}" &>/dev/null; then
   log_error "Resource group '${RESOURCE_GROUP}' not found"
   echo "  Stage 1 (Foundation) must be deployed first"
-  echo "  Run: cd ../stage-1-foundation && ./deploy.sh"
+  echo "  Run: cd ../foundation && ./deploy.sh"
   exit 1
 fi
 log_ok "Resource group: ${RESOURCE_GROUP} exists"

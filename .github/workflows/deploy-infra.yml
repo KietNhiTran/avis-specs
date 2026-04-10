@@ -1,9 +1,10 @@
 # ---------------------------------------------------------------------------
-# Deploy Infrastructure — Bicep stages
+# Deploy Infrastructure — Bicep stamp modules
 #
-# Triggers on push to main when infra files change, or via manual dispatch.
-# Uses OIDC (workload identity federation) for Azure auth — requires
-# stage-19 Entra app registration with federated credential.
+# Triggers on push to master when infra files change, or via manual dispatch.
+# Uses OIDC (workload identity federation) for Azure auth.
+#
+# Modules are discovered from infra/modules/stamp/ directories.
 #
 # Required secrets:
 #   AZURE_CLIENT_ID        — avis-github-deploy app registration client ID
@@ -21,22 +22,18 @@ on:
   push:
     branches: [master]
     paths:
-      - "concept/infra/bicep/**"
+      - "infra/**"
   workflow_dispatch:
     inputs:
       stage:
-        description: "Stage to deploy (leave empty for all changed)"
+        description: "Module to deploy (leave empty for all changed)"
         required: false
         type: choice
         options:
           - ""
-          - stage-1-foundation
-          - stage-2-storage
-          - stage-3-ai-platform
-          - stage-4-container-registry
-          - stage-6-container-environment
-          - stage-7-secrets-config
-          - stage-17-apim-config
+          - foundation
+          - data
+          - ai-services
 
 permissions:
   id-token: write
@@ -63,16 +60,16 @@ jobs:
 
       - id: build-matrix
         run: |
-          # Manual dispatch with a specific stage
+          # Manual dispatch with a specific module
           if [ -n "${{ inputs.stage }}" ]; then
             echo "matrix={\"stage\":[\"${{ inputs.stage }}\"]}" >> "$GITHUB_OUTPUT"
             echo "has_changes=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
-          # Auto-detect changed stages (ordered by stage number)
-          STAGES=$(git diff --name-only HEAD~1 HEAD -- concept/infra/bicep/ 2>/dev/null | \
-            grep -oP 'concept/infra/bicep/\K[^/]+' | sort -t'-' -k2 -n -u | \
+          # Auto-detect changed modules (alphabetical order)
+          STAGES=$(git diff --name-only HEAD~1 HEAD -- infra/modules/stamp/ 2>/dev/null | \
+            grep -oP 'infra/modules/stamp/\K[^/]+' | sort -u | \
             jq -Rc . | jq -sc .)
 
           if [ "$STAGES" = "[]" ] || [ -z "$STAGES" ]; then
@@ -120,7 +117,7 @@ jobs:
       - name: Extract deployment parameters from bicepparam
         id: extract-params
         run: |
-          STAGE_DIR="concept/infra/bicep/${{ matrix.stage }}"
+          STAGE_DIR="infra/modules/stamp/${{ matrix.stage }}"
           PARAM_FILE="${STAGE_DIR}/main.bicepparam"
 
           if [ ! -f "${PARAM_FILE}" ]; then
@@ -146,14 +143,14 @@ jobs:
         env:
           DEPLOYER_PRINCIPAL_ID: ${{ steps.resolve-deployer.outputs.deployer_principal_id }}
         run: |
-          STAGE_DIR="concept/infra/bicep/${{ matrix.stage }}"
+          STAGE_DIR="infra/modules/stamp/${{ matrix.stage }}"
           DEPLOY_NAME="${{ matrix.stage }}-$(date +%Y%m%d%H%M%S)"
           LOCATION="${{ steps.extract-params.outputs.location }}"
           RESOURCE_GROUP="${{ steps.extract-params.outputs.resource_group }}"
 
           echo "::group::Deploying ${STAGE_DIR}"
 
-          if [ "${{ matrix.stage }}" = "stage-1-foundation" ]; then
+          if [ "${{ matrix.stage }}" = "foundation" ]; then
             # Stage 1 is subscription-scoped and needs deployer identity
             az deployment sub create \
               --location "${LOCATION}" \

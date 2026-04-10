@@ -17,14 +17,14 @@ set -euo pipefail
 # Configuration
 # ---------------------------------------------------------------------------
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-STAGE_NAME="stage-2-data-layer"
+STAGE_NAME="data"
 DEPLOYMENT_NAME="${STAGE_NAME}-$(date +%Y%m%d-%H%M%S)"
 RESOURCE_GROUP="zd-rg-avis-dev-sea"
 MONITORING_RG="pm-rg-avis-dev-sea"
 TEMPLATE_FILE="${SCRIPT_DIR}/main.bicep"
 PARAMS_FILE="${SCRIPT_DIR}/main.bicepparam"
-STAGE1_OUTPUTS_FILE="${SCRIPT_DIR}/../stage-1-foundation/stage-1-outputs.json"
-OUTPUT_FILE="${SCRIPT_DIR}/stage-2-outputs.json"
+FOUNDATION_OUTPUTS_FILE="${SCRIPT_DIR}/../foundation/foundation-outputs.json"
+OUTPUT_FILE="${SCRIPT_DIR}/data-outputs.json"
 DRY_RUN="${DRY_RUN:-false}"
 
 # ---------------------------------------------------------------------------
@@ -153,11 +153,11 @@ if ! az monitor log-analytics workspace show --resource-group "${MONITORING_RG}"
 fi
 log_success "Log Analytics workspace 'pm-log-avis-dev-sea' exists"
 
-# Check for Stage 1 outputs file (informational)
-if [ -f "${STAGE1_OUTPUTS_FILE}" ]; then
-    log_success "Stage 1 outputs file found: ${STAGE1_OUTPUTS_FILE}"
+# Check for foundation outputs file (informational)
+if [ -f "${FOUNDATION_OUTPUTS_FILE}" ]; then
+    log_success "Foundation outputs file found: ${FOUNDATION_OUTPUTS_FILE}"
 else
-    log_warn "Stage 1 outputs file not found at: ${STAGE1_OUTPUTS_FILE}"
+    log_warn "Foundation outputs file not found at: ${FOUNDATION_OUTPUTS_FILE}"
     log_warn "Using default parameter values from main.bicepparam"
 fi
 
