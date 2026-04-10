@@ -60,13 +60,13 @@ resource gpt4oDeployment 'Microsoft.CognitiveServices/accounts/deployments@2024-
   name: 'gpt-4o'
   sku: {
     name: 'Standard'
-    capacity: 30
+    capacity: 10
   }
   properties: {
     model: {
       format: 'OpenAI'
       name: 'gpt-4o'
-      version: '2024-11-20'
+      version: '2024-08-06'
     }
     raiPolicyName: 'Microsoft.Default'
     versionUpgradeOption: 'OnceNewDefaultVersionAvailable'
