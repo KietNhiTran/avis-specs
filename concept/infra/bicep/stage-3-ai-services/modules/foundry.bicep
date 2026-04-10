@@ -76,11 +76,12 @@ resource gpt41Deployment 'Microsoft.CognitiveServices/accounts/deployments@2024-
 
 // Text embedding model deployment for RAG and semantic search
 // text-embedding-3-large: latest embedding model with 3072 dimensions, better multilingual performance
+// Standard (regional) SKU — embedding models are NOT available via GlobalStandard in southeastasia
 resource textEmbeddingDeployment 'Microsoft.CognitiveServices/accounts/deployments@2024-10-01' = {
   parent: foundryAccount
   name: 'text-embedding-3-large'
   sku: {
-    name: 'GlobalStandard'
+    name: 'Standard'
     capacity: 120
   }
   properties: {
