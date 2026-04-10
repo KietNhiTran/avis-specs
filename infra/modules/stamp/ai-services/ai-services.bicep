@@ -58,9 +58,6 @@ param climatePrincipalId string = ''
 @description('Principal ID for Market Agent Container App managed identity (optional, for future RBAC)')
 param marketPrincipalId string = ''
 
-@description('Principal ID for Voice Gateway Container App managed identity (optional, for future RBAC)')
-param voiceGatewayPrincipalId string = ''
-
 @description('Principal ID for APIM managed identity (optional, for future RBAC)')
 param apimPrincipalId string = ''
 
@@ -180,17 +177,6 @@ module rbacSearchFoundry 'rbac-foundry.bicep' = if (!empty(searchPrincipalId)) {
     principalId: searchPrincipalId
     principalType: 'ServicePrincipal'
     assignmentDescription: 'AI Search MI: Cognitive Services OpenAI User for RAG embedding generation'
-  }
-}
-
-@description('RBAC: Voice Gateway CA MI → Cognitive Services User on AI Speech')
-module rbacVoiceGatewaySpeech 'rbac-speech.bicep' = if (!empty(voiceGatewayPrincipalId)) {
-  name: 'rbac-voicegw-speech-${uniqueString(deployment().name)}'
-  params: {
-    speechAccountName: speech.outputs.speechAccountName
-    principalId: voiceGatewayPrincipalId
-    principalType: 'ServicePrincipal'
-    assignmentDescription: 'Voice Gateway CA: Cognitive Services User for STT/TTS/Speaker Verification'
   }
 }
 

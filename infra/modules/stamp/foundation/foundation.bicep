@@ -238,6 +238,10 @@ output logAnalyticsWorkspaceId string = monitoring.outputs.logAnalyticsWorkspace
 @description('Log Analytics workspace customer ID (for SDK query configuration)')
 output logAnalyticsCustomerId string = monitoring.outputs.logAnalyticsCustomerId
 
+@description('Log Analytics workspace shared key (for Container Apps Environment)')
+@secure()
+output logAnalyticsSharedKey string = monitoring.outputs.logAnalyticsSharedKey
+
 @description('Application Insights resource name')
 output appInsightsName string = monitoring.outputs.appInsightsName
 
