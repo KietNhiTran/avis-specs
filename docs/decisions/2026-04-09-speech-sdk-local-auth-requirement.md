@@ -1,9 +1,11 @@
 # Azure AI Speech SDK Local Auth Requirement
 
 **Date:** 2026-04-09
-**Status:** Accepted
+**Status:** ~~Accepted~~ **Superseded** by [2026-04-10 — Voice Live API Replaces Standalone Speech Service](2026-04-10-voice-live-replace-speech-service.md)
 **Decision Makers:** AVIS Infrastructure Team
 **Related:** Stage 3 AI Services deployment
+
+> **⚠️ This decision is superseded.** The standalone Azure AI Speech resource, Speaker Verification, and Voice Gateway Container App have been replaced by Voice Live API on Azure AI Foundry V2. The local auth workaround documented below is no longer needed — the platform has restored its zero-key security baseline. See the [superseding decision record](2026-04-10-voice-live-replace-speech-service.md) for details.
 
 ## Context
 
