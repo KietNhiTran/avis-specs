@@ -2,8 +2,8 @@
 // Module: Azure AI Foundry V2 Resource
 // Creates Azure AI Foundry resource with:
 //   - Foundry V2 account (Microsoft.CognitiveServices/accounts, kind: AIServices)
-//   - Project management enabled
-//   - Model deployments handled through the account
+//   - GPT-4o model deployment for LLM reasoning
+//   - Text embedding model deployment for RAG
 //   - System-assigned managed identity
 //   - Diagnostic settings to Log Analytics
 // ============================================================================
@@ -54,10 +54,10 @@ resource foundryAccount 'Microsoft.CognitiveServices/accounts@2024-10-01' = {
 // Model Deployments
 // ---------------------------------------------------------------------------
 
-// Model Router deployment - intelligent routing across multiple models
-resource modelRouterDeployment 'Microsoft.CognitiveServices/accounts/deployments@2024-10-01' = {
+// GPT-4o deployment - primary LLM for agent reasoning and orchestration
+resource gpt4oDeployment 'Microsoft.CognitiveServices/accounts/deployments@2024-10-01' = {
   parent: foundryAccount
-  name: 'model-router'
+  name: 'gpt-4o'
   sku: {
     name: 'Standard'
     capacity: 30
@@ -65,8 +65,8 @@ resource modelRouterDeployment 'Microsoft.CognitiveServices/accounts/deployments
   properties: {
     model: {
       format: 'OpenAI'
-      name: 'model-router'
-      version: '1.0'
+      name: 'gpt-4o'
+      version: '2024-11-20'
     }
     raiPolicyName: 'Microsoft.Default'
     versionUpgradeOption: 'OnceNewDefaultVersionAvailable'
@@ -91,7 +91,7 @@ resource textEmbeddingDeployment 'Microsoft.CognitiveServices/accounts/deploymen
     versionUpgradeOption: 'OnceNewDefaultVersionAvailable'
   }
   dependsOn: [
-    modelRouterDeployment
+    gpt4oDeployment
   ]
 }
 
@@ -151,8 +151,8 @@ output endpoint string = foundryAccount.properties.endpoint
 @description('Azure AI Foundry account system-assigned managed identity principal ID')
 output principalId string = foundryAccount.identity.principalId
 
-@description('Model Router deployment name')
-output modelRouterDeploymentName string = modelRouterDeployment.name
+@description('GPT-4o deployment name')
+output modelRouterDeploymentName string = gpt4oDeployment.name
 
 @description('Text embedding deployment name')
 output embeddingDeploymentName string = textEmbeddingDeployment.name

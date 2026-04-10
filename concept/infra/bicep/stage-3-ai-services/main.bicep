@@ -1,6 +1,6 @@
 // ============================================================================
 // Stage 3: AI Services — AVIS Asia Prototype
-// Deploys: Azure AI Foundry V2 (with Model Router + text-embedding),
+// Deploys: Azure AI Foundry V2 (with GPT-4o + text-embedding),
 // Azure AI Speech, Key Vault secrets, and RBAC assignments
 // ============================================================================
 
@@ -92,7 +92,7 @@ resource keyVault 'Microsoft.KeyVault/vaults@2025-05-01' existing = {
 // Modules
 // ---------------------------------------------------------------------------
 
-@description('Azure AI Foundry V2 account with Model Router and text-embedding models')
+@description('Azure AI Foundry V2 account with GPT-4o and text-embedding models')
 module foundry 'modules/foundry.bicep' = {
   name: 'foundry-${uniqueString(deployment().name)}'
   params: {
@@ -207,7 +207,7 @@ output foundryAccountId string = foundry.outputs.accountId
 @description('Azure AI Foundry account endpoint URL')
 output foundryEndpoint string = foundry.outputs.endpoint
 
-@description('Model Router model name')
+@description('GPT-4o model deployment name')
 output modelRouterModelName string = foundry.outputs.modelRouterDeploymentName
 
 @description('Text embedding model name')
