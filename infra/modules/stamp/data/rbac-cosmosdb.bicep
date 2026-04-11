@@ -1,4 +1,4 @@
-// ============================================================================
+﻿// ============================================================================
 // Module: RBAC Role Assignments for Cosmos DB
 // [DB-002] Cosmos DB local auth disabled — all access via Entra RBAC
 // [DES-004] Least privilege — Data Contributor for Orchestrator/Climate/Market,
@@ -44,7 +44,7 @@ resource cosmosAccount 'Microsoft.DocumentDB/databaseAccounts@2024-11-15' existi
 }
 
 // ---------------------------------------------------------------------------
-// Orchestrator Agent → Cosmos DB Data Contributor
+// Orchestrator Agent -> Cosmos DB Data Contributor
 // Purpose: Write farmer/buyer profiles, matching records, conversations
 // Scope: Entire Cosmos DB account
 // ---------------------------------------------------------------------------
@@ -60,7 +60,7 @@ resource orchestratorDataContributor 'Microsoft.DocumentDB/databaseAccounts/sqlR
 }
 
 // ---------------------------------------------------------------------------
-// Climate Agent → Cosmos DB Data Contributor
+// Climate Agent -> Cosmos DB Data Contributor
 // Purpose: Write alert records, read farmer profiles for alert targeting
 // Scope: Entire Cosmos DB account
 // ---------------------------------------------------------------------------
@@ -76,7 +76,7 @@ resource climateDataContributor 'Microsoft.DocumentDB/databaseAccounts/sqlRoleAs
 }
 
 // ---------------------------------------------------------------------------
-// Market Agent → Cosmos DB Data Contributor
+// Market Agent -> Cosmos DB Data Contributor
 // Purpose: Write market alert records, read farmer/buyer profiles
 // Scope: Entire Cosmos DB account
 // ---------------------------------------------------------------------------
@@ -92,7 +92,7 @@ resource marketDataContributor 'Microsoft.DocumentDB/databaseAccounts/sqlRoleAss
 }
 
 // ---------------------------------------------------------------------------
-// Dashboard → Cosmos DB Data Reader
+// Dashboard -> Cosmos DB Data Reader
 // Purpose: Read-only access to all data for visualization
 // Scope: Entire Cosmos DB account
 // ---------------------------------------------------------------------------
@@ -108,7 +108,7 @@ resource dashboardDataReader 'Microsoft.DocumentDB/databaseAccounts/sqlRoleAssig
 }
 
 // ---------------------------------------------------------------------------
-// App Identity → Cosmos DB Data Contributor
+// App Identity -> Cosmos DB Data Contributor
 // Purpose: Seed initial data during deployment (Stage 5)
 // Scope: Entire Cosmos DB account
 // ---------------------------------------------------------------------------

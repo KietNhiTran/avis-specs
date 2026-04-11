@@ -4,6 +4,9 @@
 // Reusable module for assigning 'Cognitive Services User' role
 // to a principal on an Azure AI Foundry V2 account.
 //
+// Cognitive Services User grants access to all capabilities of the AIServices
+// resource including LLM inference (GPT-4.1), embeddings, and Voice Live API.
+//
 // Uses a deterministic GUID based on Foundry account ID + principal ID + role ID
 // to ensure idempotent deployments.
 // ============================================================================

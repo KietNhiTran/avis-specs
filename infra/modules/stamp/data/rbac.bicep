@@ -1,4 +1,4 @@
-// ============================================================================
+﻿// ============================================================================
 // Module: RBAC Role Assignments for Storage Account
 // [BCP-008] Companion RBAC for disabled shared key access — applications
 //           CANNOT authenticate without these assignments
@@ -38,7 +38,7 @@ resource storageAccount 'Microsoft.Storage/storageAccounts@2025-06-01' existing 
 }
 
 // ---------------------------------------------------------------------------
-// Application Identity → Storage Blob Data Reader
+// Application Identity -> Storage Blob Data Reader
 // Purpose: AI Search indexer (via its own MI in Stage 2/3) reads rag-documents.
 //          The shared app identity gets Reader for agent services that may
 //          need to read seed data or RAG documents directly.
@@ -60,7 +60,7 @@ resource appIdentityBlobReader 'Microsoft.Authorization/roleAssignments@2022-04-
 }
 
 // ---------------------------------------------------------------------------
-// Deployer Identity → Storage Blob Data Contributor
+// Deployer Identity -> Storage Blob Data Contributor
 // Purpose: Upload RAG documents and seed data during deployment (Stage 5)
 // Scope: Entire storage account
 // Conditional: Only created when deployerPrincipalId is provided
