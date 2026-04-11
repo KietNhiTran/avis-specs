@@ -1,7 +1,7 @@
 // ============================================================================
 // Module: RBAC Role Assignment — Azure AI Foundry V2 Account
 // ============================================================================
-// Reusable module for assigning 'Cognitive Services OpenAI User' role
+// Reusable module for assigning 'Cognitive Services User' role
 // to a principal on an Azure AI Foundry V2 account.
 //
 // Uses a deterministic GUID based on Foundry account ID + principal ID + role ID
@@ -21,8 +21,8 @@ param principalType string
 @description('Human-readable description of the role assignment')
 param assignmentDescription string = ''
 
-// Cognitive Services OpenAI User role definition ID
-var cognitiveServicesOpenAIUserRoleId = '5e0bd9bd-7b93-4f28-af87-19fc36ad61bd'
+// Cognitive Services User role definition ID
+var cognitiveServicesUserRoleId = 'a97b65f3-24c7-4388-baec-2e87135dc908'
 
 // ============================================================================
 // Resources
@@ -33,10 +33,10 @@ resource foundryAccount 'Microsoft.CognitiveServices/accounts@2024-10-01' existi
 }
 
 resource roleAssignment 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
-  name: guid(foundryAccount.id, principalId, cognitiveServicesOpenAIUserRoleId)
+  name: guid(foundryAccount.id, principalId, cognitiveServicesUserRoleId)
   scope: foundryAccount
   properties: {
-    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', cognitiveServicesOpenAIUserRoleId)
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', cognitiveServicesUserRoleId)
     principalId: principalId
     principalType: principalType
     description: assignmentDescription

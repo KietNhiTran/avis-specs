@@ -146,7 +146,7 @@ param apimPrincipalId string = ''
 @description('Principal ID of the AI Search managed identity (for Foundry RBAC)')
 param searchPrincipalId string = ''
 
-@description('Azure OpenAI account name (for AI Search vectorization RBAC)')
+@description('Azure AI Foundry V2 account name (for AI Search vectorization RBAC)')
 param openAiAccountName string = ''
 
 // ============================================================================

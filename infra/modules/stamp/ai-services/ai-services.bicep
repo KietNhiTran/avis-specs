@@ -122,61 +122,61 @@ module speechSecret 'speech-secret.bicep' = {
   }
 }
 
-// RBAC role assignments for Cognitive Services OpenAI User on Azure AI Foundry
+// RBAC role assignments for Cognitive Services User on Azure AI Foundry V2
 // Only create if principal IDs are provided (Container Apps created in later stages)
 
-@description('RBAC: Orchestrator CA MI → Cognitive Services OpenAI User on Azure AI Foundry')
+@description('RBAC: Orchestrator CA MI → Cognitive Services User on Azure AI Foundry V2')
 module rbacOrchestratorFoundry 'rbac-foundry.bicep' = if (!empty(orchestratorPrincipalId)) {
   name: 'rbac-orchestrator-foundry-${uniqueString(deployment().name)}'
   params: {
     foundryAccountName: foundry.outputs.accountName
     principalId: orchestratorPrincipalId
     principalType: 'ServicePrincipal'
-    assignmentDescription: 'Orchestrator CA: Cognitive Services OpenAI User for LLM reasoning'
+    assignmentDescription: 'Orchestrator CA: Cognitive Services User for LLM reasoning'
   }
 }
 
-@description('RBAC: Climate Agent CA MI → Cognitive Services OpenAI User on Azure AI Foundry')
+@description('RBAC: Climate Agent CA MI → Cognitive Services User on Azure AI Foundry V2')
 module rbacClimateFoundry 'rbac-foundry.bicep' = if (!empty(climatePrincipalId)) {
   name: 'rbac-climate-foundry-${uniqueString(deployment().name)}'
   params: {
     foundryAccountName: foundry.outputs.accountName
     principalId: climatePrincipalId
     principalType: 'ServicePrincipal'
-    assignmentDescription: 'Climate Agent CA: Cognitive Services OpenAI User for risk assessment'
+    assignmentDescription: 'Climate Agent CA: Cognitive Services User for risk assessment'
   }
 }
 
-@description('RBAC: Market Agent CA MI → Cognitive Services OpenAI User on Azure AI Foundry')
+@description('RBAC: Market Agent CA MI → Cognitive Services User on Azure AI Foundry V2')
 module rbacMarketFoundry 'rbac-foundry.bicep' = if (!empty(marketPrincipalId)) {
   name: 'rbac-market-foundry-${uniqueString(deployment().name)}'
   params: {
     foundryAccountName: foundry.outputs.accountName
     principalId: marketPrincipalId
     principalType: 'ServicePrincipal'
-    assignmentDescription: 'Market Agent CA: Cognitive Services OpenAI User for market intelligence'
+    assignmentDescription: 'Market Agent CA: Cognitive Services User for market intelligence'
   }
 }
 
-@description('RBAC: APIM MI → Cognitive Services OpenAI User on Azure AI Foundry')
+@description('RBAC: APIM MI → Cognitive Services User on Azure AI Foundry V2')
 module rbacApimFoundry 'rbac-foundry.bicep' = if (!empty(apimPrincipalId)) {
   name: 'rbac-apim-foundry-${uniqueString(deployment().name)}'
   params: {
     foundryAccountName: foundry.outputs.accountName
     principalId: apimPrincipalId
     principalType: 'ServicePrincipal'
-    assignmentDescription: 'APIM MI: Cognitive Services OpenAI User for AI Gateway pass-through'
+    assignmentDescription: 'APIM MI: Cognitive Services User for AI Gateway pass-through'
   }
 }
 
-@description('RBAC: AI Search MI → Cognitive Services OpenAI User on Azure AI Foundry (for embedding generation)')
+@description('RBAC: AI Search MI → Cognitive Services User on Azure AI Foundry V2 (for embedding generation)')
 module rbacSearchFoundry 'rbac-foundry.bicep' = if (!empty(searchPrincipalId)) {
   name: 'rbac-search-foundry-${uniqueString(deployment().name)}'
   params: {
     foundryAccountName: foundry.outputs.accountName
     principalId: searchPrincipalId
     principalType: 'ServicePrincipal'
-    assignmentDescription: 'AI Search MI: Cognitive Services OpenAI User for RAG embedding generation'
+    assignmentDescription: 'AI Search MI: Cognitive Services User for RAG embedding generation'
   }
 }
 

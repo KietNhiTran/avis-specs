@@ -98,9 +98,9 @@ param marketPrincipalId string = ''
 @description('Principal ID of the Dashboard Container App managed identity')
 param dashboardPrincipalId string = ''
 
-// --- Azure OpenAI configuration (optional — empty if not yet deployed) ---
+// --- Azure AI Foundry V2 configuration (optional — empty if not yet deployed) ---
 
-@description('Name of the Azure OpenAI resource (for AI Search vectorization)')
+@description('Name of the Azure AI Foundry V2 account (for AI Search vectorization)')
 param openAiAccountName string = ''
 
 // --- Deployer identity configuration ---
@@ -194,7 +194,7 @@ module cosmosDbRbac 'rbac-cosmosdb.bicep' = {
   }
 }
 
-// 6. AI Search RBAC (Search MI → Storage + OpenAI, Container Apps → Search)
+// 6. AI Search RBAC (Search MI → Storage + AI Foundry V2, Container Apps → Search)
 module searchRbac 'rbac-search.bicep' = {
   name: 'search-rbac-${uniqueString(deployment().name)}'
   params: {
