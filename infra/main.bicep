@@ -314,8 +314,6 @@ output searchServiceEndpoint string = data.outputs.searchServiceEndpoint
 
 // --- AI Services ---
 output foundryEndpoint string = aiServices.outputs.foundryEndpoint
-output speechEndpoint string = aiServices.outputs.speechEndpoint
-output speechRegion string = aiServices.outputs.speechRegion
 
 // --- Compute Layer ---
 output acrLoginServer string = compute.outputs.acrLoginServer
