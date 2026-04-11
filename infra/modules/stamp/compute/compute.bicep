@@ -167,6 +167,8 @@ module orchestratorApp 'container-app.bicep' = {
     maxReplicas: 1
     acrName: acrName
     environmentVariables: []
+    enableLivenessProbe: false
+    enableReadinessProbe: false
   }
 }
 
@@ -192,6 +194,8 @@ module climateApp 'container-app.bicep' = {
     maxReplicas: 1
     acrName: acrName
     environmentVariables: []
+    enableLivenessProbe: false
+    enableReadinessProbe: false
   }
 }
 
@@ -217,6 +221,8 @@ module marketApp 'container-app.bicep' = {
     maxReplicas: 1
     acrName: acrName
     environmentVariables: []
+    enableLivenessProbe: false
+    enableReadinessProbe: false
   }
 }
 
@@ -242,6 +248,8 @@ module dashboardApp 'container-app.bicep' = {
     maxReplicas: 1
     acrName: acrName
     environmentVariables: []
+    enableLivenessProbe: false
+    enableReadinessProbe: false
   }
 }
 
