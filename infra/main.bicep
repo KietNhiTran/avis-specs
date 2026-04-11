@@ -3,10 +3,11 @@
 // ============================================================================
 //
 // Single entry point for deploying the entire stamp infrastructure.
-// Orchestrates three stages in dependency order:
+// Orchestrates four stages in dependency order:
 //   1. Foundation  — Resource Groups, Identities, Key Vault, Monitoring
 //   2. Data        — Cosmos DB, AI Search, Storage, RBAC, Diagnostics
-//   3. AI Services — Azure AI Foundry V2 (AIServices kind), RBAC
+//   3. AI Services — Azure AI Foundry V2, Speech, RBAC
+//   4. Compute     — Container Apps, ACR, APIM, RBAC
 //
 // Deployment:
 //   az deployment sub create --location southeastasia \
@@ -102,6 +103,28 @@ param searchReplicaCount int = 1
 param searchPartitionCount int = 1
 
 // ============================================================================
+// Compute Layer Parameters
+// ============================================================================
+
+@description('Azure Container Registry name (must be globally unique, 5-50 alphanumeric)')
+param acrName string = 'zdacr${project}${environment}${regionShort}'
+
+@description('Container Apps Environment name')
+param containerAppsEnvironmentName string = 'zd-cae-${project}-${environment}-${regionShort}'
+
+@description('Placeholder/hello-world container image for initial deployment')
+param placeholderImageTag string = 'mcr.microsoft.com/azuredocs/containerapps-helloworld:latest'
+
+@description('Azure API Management name (must be globally unique, 1-50 alphanumeric/hyphens)')
+param apimName string = 'zd-apim-gateway-${environment}-${regionShort}'
+
+@description('APIM publisher organization name')
+param apimPublisherName string = 'AVIS Prototype Team'
+
+@description('APIM publisher email address')
+param apimPublisherEmail string = 'avis-admin@example.com'
+
+// ============================================================================
 // Optional — Container App / APIM Principal IDs (populated in later stages)
 // ============================================================================
 
@@ -117,16 +140,13 @@ param marketPrincipalId string = ''
 @description('Principal ID of the Dashboard Container App managed identity')
 param dashboardPrincipalId string = ''
 
-@description('Principal ID of the Voice Gateway Container App managed identity')
-param voiceGatewayPrincipalId string = ''
-
 @description('Principal ID of the APIM managed identity')
 param apimPrincipalId string = ''
 
 @description('Principal ID of the AI Search managed identity (for Foundry RBAC)')
 param searchPrincipalId string = ''
 
-@description('Azure OpenAI account name (for AI Search vectorization RBAC)')
+@description('Azure AI Foundry V2 account name (for AI Search vectorization RBAC)')
 param openAiAccountName string = ''
 
 // ============================================================================
@@ -222,9 +242,41 @@ module aiServices 'modules/stamp/ai-services/ai-services.bicep' = {
     orchestratorPrincipalId: orchestratorPrincipalId
     climatePrincipalId: climatePrincipalId
     marketPrincipalId: marketPrincipalId
-    voiceGatewayPrincipalId: voiceGatewayPrincipalId
     apimPrincipalId: apimPrincipalId
     searchPrincipalId: searchPrincipalId
+  }
+}
+
+// ============================================================================
+// Stage 4: Compute Layer — Container Apps, ACR, APIM, RBAC
+// ============================================================================
+
+@description('Compute layer: Container Apps, ACR, APIM with RBAC assignments')
+module compute 'modules/stamp/compute/compute.bicep' = {
+  scope: resourceGroup(zdResourceGroupName)
+  name: 'compute-${uniqueString(deployment().name)}'
+  params: {
+    location: location
+    environment: environment
+    project: '${project}-prototype'
+    regionShort: regionShort
+    tags: union(commonTags, { Stage: 'compute', Zone: 'zd' })
+    appResourceGroupName: zdResourceGroupName
+    monitoringResourceGroupName: pmResourceGroupName
+    logAnalyticsWorkspaceName: foundation.outputs.logAnalyticsWorkspaceName
+    logAnalyticsCustomerId: foundation.outputs.logAnalyticsCustomerId
+    logAnalyticsSharedKey: foundation.outputs.logAnalyticsSharedKey
+    keyVaultName: foundation.outputs.keyVaultName
+    appInsightsName: foundation.outputs.appInsightsName
+    cosmosAccountName: cosmosAccountName
+    searchServiceName: searchServiceName
+    foundryAccountName: aiServices.outputs.foundryAccountName
+    acrName: acrName
+    containerAppsEnvironmentName: containerAppsEnvironmentName
+    placeholderImageTag: placeholderImageTag
+    apimName: apimName
+    apimPublisherName: apimPublisherName
+    apimPublisherEmail: apimPublisherEmail
   }
 }
 
@@ -262,3 +314,14 @@ output searchServiceEndpoint string = data.outputs.searchServiceEndpoint
 
 // --- AI Services ---
 output foundryEndpoint string = aiServices.outputs.foundryEndpoint
+
+// --- Compute Layer ---
+output acrLoginServer string = compute.outputs.acrLoginServer
+output containerAppsEnvironmentId string = compute.outputs.environmentId
+output orchestratorPrincipalIdOutput string = compute.outputs.orchestratorPrincipalId
+output climatePrincipalIdOutput string = compute.outputs.climatePrincipalId
+output marketPrincipalIdOutput string = compute.outputs.marketPrincipalId
+output dashboardPrincipalIdOutput string = compute.outputs.dashboardPrincipalId
+output dashboardFqdn string = compute.outputs.dashboardFqdn
+output apimGatewayUrl string = compute.outputs.apimGatewayUrl
+output apimPrincipalIdOutput string = compute.outputs.apimPrincipalId

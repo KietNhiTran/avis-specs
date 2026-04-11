@@ -90,6 +90,10 @@ output logAnalyticsWorkspaceId string = logAnalytics.id
 @description('Log Analytics workspace customer ID (for KQL queries via SDK)')
 output logAnalyticsCustomerId string = logAnalytics.properties.customerId
 
+@description('Log Analytics workspace shared key (for Container Apps Environment)')
+@secure()
+output logAnalyticsSharedKey string = logAnalytics.listKeys().primarySharedKey
+
 @description('Application Insights resource name')
 output appInsightsName string = appInsights.name
 

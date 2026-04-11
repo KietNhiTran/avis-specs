@@ -2,10 +2,10 @@
 // Module: RBAC Role Assignments for Azure AI Search
 // [SRCH-002] AI Search local auth disabled — all access via Entra RBAC
 // Assigns roles:
-//   1. Search Service MI -> Storage Blob Data Reader (for indexer)
-//   2. Search Service MI -> Cognitive Services OpenAI User (for vectorization)
-//   3. Climate Agent MI -> Search Index Data Reader
-//   4. Market Agent MI -> Search Index Data Reader
+//   1. Search Service MI → Storage Blob Data Reader (for indexer)
+//   2. Search Service MI → Cognitive Services User on AI Foundry V2 (for vectorization)
+//   3. Climate Agent MI → Search Index Data Reader
+//   4. Market Agent MI → Search Index Data Reader
 // ============================================================================
 
 @description('Name of the Azure AI Search service')
@@ -17,7 +17,7 @@ param searchServicePrincipalId string
 @description('Name of the Storage Account (for Blob Data Reader assignment)')
 param storageAccountName string
 
-@description('Name of the Azure OpenAI resource (for OpenAI User assignment)')
+@description('Name of the Azure AI Foundry V2 account (for Cognitive Services User assignment)')
 param openAiAccountName string = ''
 
 @description('Principal ID of the Climate Agent Container App managed identity')
@@ -33,8 +33,8 @@ param marketPrincipalId string = ''
 // Storage Blob Data Reader — read blob data for indexer
 var storageBlobDataReaderRoleId = '2a2b9908-6ea1-4ae2-8e65-a410df84e7d1'
 
-// Cognitive Services OpenAI User — call Azure OpenAI for embeddings
-var cognitiveServicesOpenAiUserRoleId = '5e0bd9bd-7b93-4f28-af87-19fc36ad61bd'
+// Cognitive Services User — call AI Foundry V2 for embeddings
+var cognitiveServicesUserRoleId = 'a97b65f3-24c7-4388-baec-2e87135dc908'
 
 // Search Index Data Reader — read search index data
 var searchIndexDataReaderRoleId = '1407120a-92aa-4202-b7e9-c0e197c71c8f'
@@ -76,23 +76,23 @@ resource searchToBlobReader 'Microsoft.Authorization/roleAssignments@2022-04-01'
 }
 
 // ---------------------------------------------------------------------------
-// AI Search MI -> Cognitive Services OpenAI User
-// Purpose: AI Search calls Azure OpenAI for embedding vectorization
-// Scope: Azure OpenAI resource
-// Conditional: Only created when openAiResourceId is provided
+// AI Search MI → Cognitive Services User on AI Foundry V2
+// Purpose: AI Search calls AI Foundry V2 for embedding vectorization
+// Scope: AI Foundry V2 resource
+// Conditional: Only created when openAiAccountName is provided
 // ---------------------------------------------------------------------------
 
 resource searchToOpenAiUser 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (!empty(openAiAccountName)) {
-  name: guid(openAiAccount.id, searchServicePrincipalId, cognitiveServicesOpenAiUserRoleId)
+  name: guid(openAiAccount.id, searchServicePrincipalId, cognitiveServicesUserRoleId)
   scope: openAiAccount
   properties: {
     principalId: searchServicePrincipalId
     roleDefinitionId: subscriptionResourceId(
       'Microsoft.Authorization/roleDefinitions',
-      cognitiveServicesOpenAiUserRoleId
+      cognitiveServicesUserRoleId
     )
     principalType: 'ServicePrincipal'
-    description: 'AI Search MI: call Azure OpenAI for embedding vectorization'
+    description: 'AI Search MI: call AI Foundry V2 for embedding vectorization'
   }
 }
 
@@ -143,7 +143,7 @@ resource marketToSearchReader 'Microsoft.Authorization/roleAssignments@2022-04-0
 @description('Search to Blob Reader role assignment ID')
 output searchToBlobReaderAssignmentId string = searchToBlobReader.id
 
-@description('Search to OpenAI User role assignment ID (empty if OpenAI resource not provided)')
+@description('Search to AI Foundry User role assignment ID (empty if Foundry account not provided)')
 output searchToOpenAiUserAssignmentId string = !empty(openAiAccountName) ? searchToOpenAiUser.id : ''
 
 @description('Climate to Search Reader role assignment ID (empty if principal not provided)')

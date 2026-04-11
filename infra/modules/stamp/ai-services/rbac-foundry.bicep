@@ -25,7 +25,6 @@ param principalType string
 param assignmentDescription string = ''
 
 // Cognitive Services User role definition ID
-// Replaces separate OpenAI User + Speech User roles — single role for AIServices kind
 var cognitiveServicesUserRoleId = 'a97b65f3-24c7-4388-baec-2e87135dc908'
 
 // ============================================================================
