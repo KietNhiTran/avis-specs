@@ -6,7 +6,7 @@
 // Orchestrates three stages in dependency order:
 //   1. Foundation  — Resource Groups, Identities, Key Vault, Monitoring
 //   2. Data        — Cosmos DB, AI Search, Storage, RBAC, Diagnostics
-//   3. AI Services — Azure AI Foundry V2, Speech, RBAC
+//   3. AI Services — Azure AI Foundry V2 (AIServices kind), RBAC
 //
 // Deployment:
 //   az deployment sub create --location southeastasia \
@@ -202,10 +202,12 @@ module data 'modules/stamp/data/data.bicep' = {
 }
 
 // ============================================================================
-// Stage 3: AI Services — Azure AI Foundry V2, Speech, RBAC
+// Stage 3: AI Services — Azure AI Foundry V2 (AIServices kind), RBAC
+// Voice Live API absorbs STT/TTS — no standalone Speech resource
+// See ADR: docs/decisions/2026-04-10-voice-live-replace-speech-service.md
 // ============================================================================
 
-@description('AI services: Azure AI Foundry V2 with GPT-4o + embeddings, Speech with Vietnamese STT/TTS')
+@description('AI services: Azure AI Foundry V2 (AIServices kind) with GPT-4.1 + text-embedding-3-large + Voice Live API')
 module aiServices 'modules/stamp/ai-services/ai-services.bicep' = {
   scope: resourceGroup(zdResourceGroupName)
   name: 'ai-services-${uniqueString(deployment().name)}'
@@ -215,10 +217,8 @@ module aiServices 'modules/stamp/ai-services/ai-services.bicep' = {
     project: project
     regionShort: regionShort
     tags: union(commonTags, { Stage: 'ai-services', Zone: 'zd' })
-    appResourceGroupName: zdResourceGroupName
     monitoringResourceGroupName: pmResourceGroupName
     logAnalyticsWorkspaceName: foundation.outputs.logAnalyticsWorkspaceName
-    keyVaultName: foundation.outputs.keyVaultName
     orchestratorPrincipalId: orchestratorPrincipalId
     climatePrincipalId: climatePrincipalId
     marketPrincipalId: marketPrincipalId
@@ -262,5 +262,3 @@ output searchServiceEndpoint string = data.outputs.searchServiceEndpoint
 
 // --- AI Services ---
 output foundryEndpoint string = aiServices.outputs.foundryEndpoint
-output speechEndpoint string = aiServices.outputs.speechEndpoint
-output speechRegion string = aiServices.outputs.speechRegion
