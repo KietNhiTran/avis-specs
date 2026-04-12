@@ -66,7 +66,10 @@ param enableReadinessProbe bool = true
 @description('Readiness probe path')
 param readinessProbePath string = '/readyz'
 
-@description('ACR name for managed identity image pull (optional)')
+@description('User-assigned managed identity resource ID for ACR image pulls (optional)')
+param acrPullIdentityId string = ''
+
+@description('ACR name for registry server reference (optional)')
 param acrName string = ''
 
 // ============================================================================
@@ -77,7 +80,12 @@ resource containerApp 'Microsoft.App/containerApps@2024-03-01' = {
   name: containerAppName
   location: location
   tags: tags
-  identity: {
+  identity: !empty(acrPullIdentityId) ? {
+    type: 'SystemAssigned,UserAssigned'
+    userAssignedIdentities: {
+      '${acrPullIdentityId}': {}
+    }
+  } : {
     type: 'SystemAssigned'
   }
   properties: {
@@ -90,10 +98,10 @@ resource containerApp 'Microsoft.App/containerApps@2024-03-01' = {
         transport: ingress.?transport ?? 'http'
         allowInsecure: ingress.?allowInsecure ?? false
       } : null
-      registries: !empty(acrName) ? [
+      registries: !empty(acrPullIdentityId) && !empty(acrName) ? [
         {
           server: '${acrName}.azurecr.io'
-          identity: 'system'
+          identity: acrPullIdentityId
         }
       ] : []
     }

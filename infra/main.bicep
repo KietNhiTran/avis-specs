@@ -272,6 +272,8 @@ module compute 'modules/stamp/compute/compute.bicep' = {
     searchServiceName: searchServiceName
     foundryAccountName: aiServices.outputs.foundryAccountName
     acrName: acrName
+    acrPullIdentityId: foundation.outputs.acrPullIdentityId
+    acrPullIdentityPrincipalId: foundation.outputs.acrPullIdentityPrincipalId
     containerAppsEnvironmentName: containerAppsEnvironmentName
     placeholderImageTag: placeholderImageTag
     apimName: apimName
