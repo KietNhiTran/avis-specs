@@ -78,6 +78,12 @@ param regionShort string
 @description('ACR name (must be globally unique, 5-50 alphanumeric)')
 param acrName string
 
+@description('User-assigned managed identity resource ID for ACR image pulls (from Stage 1)')
+param acrPullIdentityId string
+
+@description('User-assigned managed identity principal ID for ACR image pulls (from Stage 1)')
+param acrPullIdentityPrincipalId string
+
 @description('Container Apps Environment name')
 param containerAppsEnvironmentName string
 
@@ -142,13 +148,30 @@ module containerAppsEnvironment 'container-apps-environment.bicep' = {
 }
 
 // ============================================================================
+// RBAC: AcrPull Role — User-Assigned MI → ACR
+// Deployed BEFORE Container Apps so image pull auth is ready.
+// ============================================================================
+
+module rbacAcr 'rbac-acr.bicep' = {
+  name: 'rbac-acr-${uniqueString(deployment().name)}'
+  params: {
+    acrName: acrName
+    principalId: acrPullIdentityPrincipalId
+  }
+}
+
+// ============================================================================
 // Modules: Container Apps (4 instances)
+// Uses the MCR placeholder image (port 80) with minReplicas=1 for
+// deployment verification. Real app images (port 8000) are deployed via
+// the deploy-apps.yml CI/CD workflow.
 // ============================================================================
 
 // --- 1. Orchestrator Container App (Internal Ingress) ---
 
 module orchestratorApp 'container-app.bicep' = {
   name: 'ca-orchestrator-${uniqueString(deployment().name)}'
+  dependsOn: [rbacAcr]
   params: {
     containerAppName: orchestratorAppName
     location: location
@@ -157,14 +180,15 @@ module orchestratorApp 'container-app.bicep' = {
     imageReference: placeholderImageTag
     ingress: {
       external: false
-      targetPort: 8000
+      targetPort: 80
       transport: 'http'
       allowInsecure: false
     }
     cpu: '0.5'
     memory: '1.0Gi'
-    minReplicas: 0
+    minReplicas: 1
     maxReplicas: 1
+    acrPullIdentityId: acrPullIdentityId
     acrName: acrName
     environmentVariables: []
     enableLivenessProbe: false
@@ -176,6 +200,7 @@ module orchestratorApp 'container-app.bicep' = {
 
 module climateApp 'container-app.bicep' = {
   name: 'ca-climate-${uniqueString(deployment().name)}'
+  dependsOn: [rbacAcr]
   params: {
     containerAppName: climateAppName
     location: location
@@ -184,14 +209,15 @@ module climateApp 'container-app.bicep' = {
     imageReference: placeholderImageTag
     ingress: {
       external: false
-      targetPort: 8000
+      targetPort: 80
       transport: 'http'
       allowInsecure: false
     }
     cpu: '0.5'
     memory: '1.0Gi'
-    minReplicas: 0
+    minReplicas: 1
     maxReplicas: 1
+    acrPullIdentityId: acrPullIdentityId
     acrName: acrName
     environmentVariables: []
     enableLivenessProbe: false
@@ -203,6 +229,7 @@ module climateApp 'container-app.bicep' = {
 
 module marketApp 'container-app.bicep' = {
   name: 'ca-market-${uniqueString(deployment().name)}'
+  dependsOn: [rbacAcr]
   params: {
     containerAppName: marketAppName
     location: location
@@ -211,14 +238,15 @@ module marketApp 'container-app.bicep' = {
     imageReference: placeholderImageTag
     ingress: {
       external: false
-      targetPort: 8000
+      targetPort: 80
       transport: 'http'
       allowInsecure: false
     }
     cpu: '0.5'
     memory: '1.0Gi'
-    minReplicas: 0
+    minReplicas: 1
     maxReplicas: 1
+    acrPullIdentityId: acrPullIdentityId
     acrName: acrName
     environmentVariables: []
     enableLivenessProbe: false
@@ -230,6 +258,7 @@ module marketApp 'container-app.bicep' = {
 
 module dashboardApp 'container-app.bicep' = {
   name: 'ca-dashboard-${uniqueString(deployment().name)}'
+  dependsOn: [rbacAcr]
   params: {
     containerAppName: dashboardAppName
     location: location
@@ -238,14 +267,15 @@ module dashboardApp 'container-app.bicep' = {
     imageReference: placeholderImageTag
     ingress: {
       external: true
-      targetPort: 8000
+      targetPort: 80
       transport: 'http'
       allowInsecure: false
     }
     cpu: '0.5'
     memory: '1.0Gi'
-    minReplicas: 0
+    minReplicas: 1
     maxReplicas: 1
+    acrPullIdentityId: acrPullIdentityId
     acrName: acrName
     environmentVariables: []
     enableLivenessProbe: false
@@ -266,23 +296,6 @@ module apim 'apim.bicep' = {
     publisherName: apimPublisherName
     publisherEmail: apimPublisherEmail
     logAnalyticsWorkspaceId: logAnalyticsWorkspace.id
-  }
-}
-
-// ============================================================================
-// RBAC: AcrPull Role — Container Apps → ACR
-// ============================================================================
-
-module rbacAcr 'rbac-acr.bicep' = {
-  name: 'rbac-acr-${uniqueString(deployment().name)}'
-  params: {
-    acrName: acrName
-    principalIds: [
-      orchestratorApp.outputs.principalId
-      climateApp.outputs.principalId
-      marketApp.outputs.principalId
-      dashboardApp.outputs.principalId
-    ]
   }
 }
 
