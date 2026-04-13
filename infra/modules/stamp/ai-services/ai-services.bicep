@@ -42,23 +42,9 @@ param monitoringResourceGroupName string
 @description('Name of the Log Analytics workspace from Stage 1 (in monitoring RG)')
 param logAnalyticsWorkspaceName string
 
-// --- Placeholder managed identity principal IDs (will be replaced with actual values in Stage 4+) ---
-// These are for Container Apps that will be created in later stages
-// For now, we'll skip the Container App RBAC assignments and add them later
+// --- Cross-stage references from Stage 2: Data Layer ---
 
-@description('Principal ID for Orchestrator Container App managed identity (optional, for future RBAC)')
-param orchestratorPrincipalId string = ''
-
-@description('Principal ID for Climate Agent Container App managed identity (optional, for future RBAC)')
-param climatePrincipalId string = ''
-
-@description('Principal ID for Market Agent Container App managed identity (optional, for future RBAC)')
-param marketPrincipalId string = ''
-
-@description('Principal ID for APIM managed identity (optional, for future RBAC)')
-param apimPrincipalId string = ''
-
-@description('Principal ID for AI Search managed identity (optional, for future RBAC)')
+@description('Principal ID for AI Search managed identity (wired from data.outputs.searchServicePrincipalId)')
 param searchPrincipalId string = ''
 
 // ---------------------------------------------------------------------------
@@ -92,52 +78,9 @@ module foundry 'foundry.bicep' = {
 }
 
 // RBAC role assignments for Cognitive Services User on Azure AI Foundry V2
-// Only create if principal IDs are provided (Container Apps created in later stages)
+// Stage 3 only owns: Search MI → Foundry (wired from Stage 2 output)
+// Container App MIs → Foundry are owned by Stage 4 (compute/rbac-foundry.bicep)
 
-
-@description('RBAC: Orchestrator CA MI -> Cognitive Services User on Azure AI Foundry V2')
-module rbacOrchestratorFoundry 'rbac-foundry.bicep' = if (!empty(orchestratorPrincipalId)) {
-  name: 'rbac-orchestrator-foundry-${uniqueString(deployment().name)}'
-  params: {
-    foundryAccountName: foundry.outputs.accountName
-    principalId: orchestratorPrincipalId
-    principalType: 'ServicePrincipal'
-    assignmentDescription: 'Orchestrator CA: Cognitive Services User for LLM reasoning'
-  }
-}
-
-@description('RBAC: Climate Agent CA MI → Cognitive Services User on Azure AI Foundry V2')
-module rbacClimateFoundry 'rbac-foundry.bicep' = if (!empty(climatePrincipalId)) {
-  name: 'rbac-climate-foundry-${uniqueString(deployment().name)}'
-  params: {
-    foundryAccountName: foundry.outputs.accountName
-    principalId: climatePrincipalId
-    principalType: 'ServicePrincipal'
-    assignmentDescription: 'Climate Agent CA: Cognitive Services User for risk assessment'
-  }
-}
-
-@description('RBAC: Market Agent CA MI → Cognitive Services User on Azure AI Foundry V2')
-module rbacMarketFoundry 'rbac-foundry.bicep' = if (!empty(marketPrincipalId)) {
-  name: 'rbac-market-foundry-${uniqueString(deployment().name)}'
-  params: {
-    foundryAccountName: foundry.outputs.accountName
-    principalId: marketPrincipalId
-    principalType: 'ServicePrincipal'
-    assignmentDescription: 'Market Agent CA: Cognitive Services User for market intelligence'
-  }
-}
-
-@description('RBAC: APIM MI → Cognitive Services User on Azure AI Foundry V2')
-module rbacApimFoundry 'rbac-foundry.bicep' = if (!empty(apimPrincipalId)) {
-  name: 'rbac-apim-foundry-${uniqueString(deployment().name)}'
-  params: {
-    foundryAccountName: foundry.outputs.accountName
-    principalId: apimPrincipalId
-    principalType: 'ServicePrincipal'
-    assignmentDescription: 'APIM MI: Cognitive Services User for AI Gateway pass-through'
-  }
-}
 
 @description('RBAC: AI Search MI → Cognitive Services User on Azure AI Foundry V2 (for embedding generation)')
 module rbacSearchFoundry 'rbac-foundry.bicep' = if (!empty(searchPrincipalId)) {

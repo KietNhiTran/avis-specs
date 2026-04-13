@@ -125,31 +125,6 @@ param apimPublisherName string = 'AVIS Prototype Team'
 param apimPublisherEmail string = 'avis-admin@example.com'
 
 // ============================================================================
-// Optional — Container App / APIM Principal IDs (populated in later stages)
-// ============================================================================
-
-@description('Principal ID of the Orchestrator Container App managed identity')
-param orchestratorPrincipalId string = ''
-
-@description('Principal ID of the Climate Agent Container App managed identity')
-param climatePrincipalId string = ''
-
-@description('Principal ID of the Market Agent Container App managed identity')
-param marketPrincipalId string = ''
-
-@description('Principal ID of the Dashboard Container App managed identity')
-param dashboardPrincipalId string = ''
-
-@description('Principal ID of the APIM managed identity')
-param apimPrincipalId string = ''
-
-@description('Principal ID of the AI Search managed identity (for Foundry RBAC)')
-param searchPrincipalId string = ''
-
-@description('Azure AI Foundry V2 account name (for AI Search vectorization RBAC)')
-param openAiAccountName string = ''
-
-// ============================================================================
 // Tags
 // ============================================================================
 
@@ -211,11 +186,6 @@ module data 'modules/stamp/data/data.bicep' = {
     searchSku: searchSku
     searchReplicaCount: searchReplicaCount
     searchPartitionCount: searchPartitionCount
-    orchestratorPrincipalId: orchestratorPrincipalId
-    climatePrincipalId: climatePrincipalId
-    marketPrincipalId: marketPrincipalId
-    dashboardPrincipalId: dashboardPrincipalId
-    openAiAccountName: openAiAccountName
     deployerPrincipalId: deployerPrincipalId
     deployerPrincipalType: deployerPrincipalType
   }
@@ -239,11 +209,7 @@ module aiServices 'modules/stamp/ai-services/ai-services.bicep' = {
     tags: union(commonTags, { Stage: 'ai-services', Zone: 'zd' })
     monitoringResourceGroupName: pmResourceGroupName
     logAnalyticsWorkspaceName: foundation.outputs.logAnalyticsWorkspaceName
-    orchestratorPrincipalId: orchestratorPrincipalId
-    climatePrincipalId: climatePrincipalId
-    marketPrincipalId: marketPrincipalId
-    apimPrincipalId: apimPrincipalId
-    searchPrincipalId: searchPrincipalId
+    searchPrincipalId: data.outputs.searchServicePrincipalId
   }
 }
 
