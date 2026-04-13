@@ -1,4 +1,0 @@
-[2026-04-09T08:08:30Z] [DEBUG] [backend] GetOrLaunch called for server: safeoutputs
-[2026-04-09T08:08:30Z] [INFO] [backend] Configuring HTTP MCP backend: safeoutputs, url=http://host.docker.internal:3001
-[2026-04-09T08:08:30Z] [INFO] [backend] Successfully configured HTTP MCP backend: safeoutputs
-[2026-04-09T08:08:30Z] [INFO] [backend] Successfully registered tools from safeoutputs (took 320.64459ms)

@@ -1,7 +1,0 @@
-[2026-04-06T08:15:05Z] [DEBUG] [backend] GetOrLaunch called for server: safeoutputs
-[2026-04-06T08:15:05Z] [INFO] [backend] Configuring HTTP MCP backend: safeoutputs, url=http://host.docker.internal:3001
-[2026-04-06T08:15:05Z] [INFO] [backend] Successfully configured HTTP MCP backend: safeoutputs
-[2026-04-06T08:15:05Z] [INFO] [backend] Successfully registered tools from safeoutputs (took 309.964858ms)
-[2026-04-06T08:20:00Z] [DEBUG] [backend] GetOrLaunchForSession called: server=safeoutputs, session=ruaJOiT0gGqS7rqOSIllrMycyhvZV8uSfvINTicUGLm7c2B2QzvSYJ9
-[2026-04-06T08:20:00Z] [DEBUG] [backend] GetOrLaunch called for server: safeoutputs
-[2026-04-06T08:20:00Z] [DEBUG] [backend] Reusing existing backend connection: safeoutputs
