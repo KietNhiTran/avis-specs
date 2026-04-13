@@ -1,0 +1,156 @@
+{
+  "cli_version": "v0.68.1",
+  "run_id": 24334676379,
+  "processed_at": "2026-04-13T11:27:05.111152586Z",
+  "run": {
+    "databaseId": 24334676379,
+    "number": 12,
+    "url": "https://github.com/KietNhiTran/avis-prototype/actions/runs/24334676379",
+    "status": "completed",
+    "conclusion": "success",
+    "workflowName": "AMA Judge — Project Progress Review",
+    "workflowPath": ".github/workflows/ama-judge-review.lock.yml",
+    "createdAt": "2026-04-13T08:56:12Z",
+    "startedAt": "2026-04-13T08:56:12Z",
+    "updatedAt": "2026-04-13T09:16:45Z",
+    "event": "schedule",
+    "headBranch": "master",
+    "headSha": "0564b040821708c62acff1a238bdf42a35a9e75b",
+    "displayTitle": "AMA Judge — Project Progress Review",
+    "Duration": 1233000000000,
+    "ActionMinutes": 0,
+    "TokenUsage": 1564011,
+    "EstimatedCost": 0,
+    "Turns": 31,
+    "ErrorCount": 0,
+    "WarningCount": 0,
+    "MissingToolCount": 0,
+    "MissingDataCount": 0,
+    "NoopCount": 0,
+    "SafeItemsCount": 0,
+    "EffectiveTokens": 0,
+    "LogsPath": "/home/runner/work/avis-prototype/avis-prototype/.github/aw/logs/run-24334676379"
+  },
+  "metrics": {
+    "TokenUsage": 1564011,
+    "EstimatedCost": 0,
+    "Turns": 31,
+    "ToolCalls": null,
+    "ToolSequences": null
+  },
+  "task_domain": {
+    "name": "code_fix",
+    "label": "Code Fix",
+    "reason": "The workflow appears oriented toward code changes or pull request review."
+  },
+  "behavior_fingerprint": {
+    "execution_style": "exploratory",
+    "tool_breadth": "narrow",
+    "actuation_style": "read_only",
+    "resource_profile": "heavy",
+    "dispatch_mode": "standalone",
+    "agentic_fraction": 0.5
+  },
+  "agentic_assessments": [
+    {
+      "kind": "resource_heavy_for_domain",
+      "severity": "high",
+      "summary": "This Code Fix run consumed a heavy execution profile for its task shape.",
+      "evidence": "turns=31 tool_types=0 duration=20m33s write_actions=0",
+      "recommendation": "Compare this run to similar successful runs and trim unnecessary turns, tools, or write actions."
+    },
+    {
+      "kind": "partially_reducible",
+      "severity": "low",
+      "summary": "About 50% of this run's turns appear to be data-gathering that could move to deterministic steps.",
+      "evidence": "agentic_fraction=0.50 turns=31",
+      "recommendation": "Move data-fetching work to frontmatter steps: (pre-agent) writing to /tmp/gh-aw/agent/ or post-steps: (post-agent) to reduce inference cost. See the Deterministic \u0026 Agentic Patterns guide."
+    }
+  ],
+  "access_analysis": null,
+  "firewall_analysis": {
+    "allowed_domains": [
+      "api.github.com:443",
+      "api.githubcopilot.com:443"
+    ],
+    "total_requests": 41,
+    "allowed_requests": 41,
+    "blocked_requests": 0,
+    "requests_by_domain": {
+      "api.github.com:443": {
+        "allowed": 2,
+        "blocked": 0
+      },
+      "api.githubcopilot.com:443": {
+        "allowed": 39,
+        "blocked": 0
+      }
+    }
+  },
+  "redacted_domains_analysis": null,
+  "missing_tools": null,
+  "missing_data": null,
+  "noops": null,
+  "mcp_failures": null,
+  "artifacts_list": [
+    "agent/issue-body.md",
+    "agent-stdio.log",
+    "aw-prompts/prompt.txt",
+    "aw_info.json",
+    "mcp-logs/gateway.md",
+    "mcp-logs/github.log",
+    "mcp-logs/mcp-gateway.log",
+    "mcp-logs/rpc-messages.jsonl",
+    "mcp-logs/safeoutputs/server.log",
+    "mcp-logs/safeoutputs.log",
+    "mcp-logs/start-gateway.log",
+    "mcp-logs/stderr.log",
+    "mcp-logs/tools.json",
+    "safe-output-items.jsonl",
+    "sandbox/agent/logs/process-1776070658057-166.log",
+    "sandbox/firewall/logs/access.log",
+    "sandbox/firewall/logs/cache.log",
+    "workflow-logs/0_conclusion.txt",
+    "workflow-logs/1_safe_outputs.txt",
+    "workflow-logs/2_agent.txt",
+    "workflow-logs/3_activation.txt",
+    "workflow-logs/activation/system.txt",
+    "workflow-logs/agent/system.txt",
+    "workflow-logs/conclusion/system.txt",
+    "workflow-logs/safe_outputs/system.txt"
+  ],
+  "job_details": [
+    {
+      "name": "activation",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-04-13T08:56:22Z",
+      "completed_at": "2026-04-13T08:56:46Z",
+      "Duration": 24000000000
+    },
+    {
+      "name": "agent",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-04-13T08:56:48Z",
+      "completed_at": "2026-04-13T09:15:24Z",
+      "Duration": 1116000000000
+    },
+    {
+      "name": "safe_outputs",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-04-13T09:15:37Z",
+      "completed_at": "2026-04-13T09:16:10Z",
+      "Duration": 33000000000
+    },
+    {
+      "name": "conclusion",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-04-13T09:16:21Z",
+      "completed_at": "2026-04-13T09:16:44Z",
+      "Duration": 23000000000
+    }
+  ]
+}

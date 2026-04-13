@@ -1,0 +1,783 @@
+[INFO] Starting MCP Gateway in containerized mode...
+[INFO] Running in containerized environment
+[WARN] Invalid container ID format: runnervm727z3
+[WARN] Could not determine container ID
+[INFO] Docker daemon is accessible
+[INFO] Required environment variables are set
+[INFO] Set DOCKER_API_VERSION=1.48 (server current)
+[INFO] Detecting host IP for container networking...
+[INFO] Method 1 (primary interface): 10.1.0.191
+[INFO] Using host IP: 10.1.0.191
+[INFO] Adding host.docker.internal mapping to /etc/hosts
+[INFO] DNS mapping configured: 10.1.0.191 -> host.docker.internal
+[INFO] Gateway will listen on 0.0.0.0:80
+[INFO] Log directory: /tmp/gh-aw/mcp-logs/
+[INFO] Command: ./awmg --routed --listen 0.0.0.0:80 --config-stdin --log-dir /tmp/gh-aw/mcp-logs/
+[INFO] Waiting for JSON configuration on stdin...
+[INFO] 
+[INFO] IMPORTANT: Configuration must be provided via stdin.
+[INFO] No default configuration is used in containerized mode.
+[INFO] 
+config:feature Registered defaults setter: total=1 +114µs
+middleware:jqschema Successfully compiled jq schema filter at init (gojq v0.12.18) +100µs
+main:main Starting MCP Gateway application +681ns
+main:main Building version string from build metadata +9µs
+main:main Using version from ldflags: v0.1.8 +3µs
+main:main Extracting commit hash from build info +99µs
+main:main Built version string: v0.1.8 +17µs
+main:main Executing root command +25µs
+2026/04/06 08:15:04 Logging level: DEBUG=* (from environment)
+2026/04/06 08:15:04 Logging to file: /tmp/gh-aw/mcp-logs/mcp-gateway.log
+2026/04/06 08:15:04 Initialized per-serverID logging in directory: /tmp/gh-aw/mcp-logs/
+2026/04/06 08:15:04 Tools logging to file: /tmp/gh-aw/mcp-logs/tools.json
+cmd:root Starting MCPG with config: stdin, listen: 0.0.0.0:80 +2ms
+2026/04/06 08:15:04 Reading configuration from stdin...
+config:validation Expanding variables: context=raw JSON data +3ms
+config:validation Expanded variable: GITHUB_MCP_SERVER_TOKEN (found in environment) +318µs
+config:validation Expanded variable: GH_AW_SAFE_OUTPUTS_API_KEY (found in environment) +312µs
+config:validation Variable expansion completed: context=raw JSON data, undefined_count=0 +336µs
+config:validation_schema Starting JSON schema validation: data_size=780 bytes +4ms
+config:validation_schema Compiling JSON schema for the first time +274µs
+config:validation_schema Fetching schema from URL: https://raw.githubusercontent.com/github/gh-aw/v0.51.6/docs/public/schemas/mcp-gateway-config.schema.json +267µs
+config:validation_schema HTTP request completed in 555.792563ms +556ms
+config:validation_schema Schema read completed in 135.084µs (size: 13689 bytes) +575µs
+config:validation_schema Schema fixes applied in 319.5µs +636µs
+config:validation_schema Total schema fetch and fix completed in 557.703741ms +353µs
+config:validation_schema Schema compiled and cached successfully +2ms
+config:validation_schema Schema compilation/retrieval took: 561.165592ms +320µs
+config:validation_schema JSON parsing took: 22.452µs +354µs
+config:validation_schema Schema validation took: 87.795µs +356µs
+config:validation_schema Total validation completed successfully in 562.421951ms +271µs
+config:validation_schema Validating string patterns: server_count=2 +415µs
+config:validation_schema Validating server: name=github, type=stdio +288µs
+config:validation_schema Validating server: name=safeoutputs, type=http +363µs
+config:validation Validating gateway configuration +564ms
+config:validation Validating gateway port: 80 +295µs
+config:rules Validating port range: port=80, jsonPath=gateway.port +572ms
+config:validation Validating payload directory: /tmp/gh-aw/mcp-payloads +704µs
+config:rules Validating absolute path: field=payloadDir, value=/tmp/gh-aw/mcp-payloads, jsonPath=gateway.payloadDir +630µs
+config:rules Valid Unix absolute path: /tmp/gh-aw/mcp-payloads +316µs
+config:validation Gateway config validation passed +885µs
+config:validation Validating gateway configuration +296µs
+config:validation Validating gateway port: 80 +286µs
+config:rules Validating port range: port=80, jsonPath=gateway.port +1ms
+config:validation Validating payload directory: /tmp/gh-aw/mcp-payloads +559µs
+config:rules Validating absolute path: field=payloadDir, value=/tmp/gh-aw/mcp-payloads, jsonPath=gateway.payloadDir +572µs
+config:rules Valid Unix absolute path: /tmp/gh-aw/mcp-payloads +288µs
+config:validation Gateway config validation passed +863µs
+config:config_stdin Converting stdin config: 2 servers +572ms
+config:feature Applying 1 default setter(s) +573ms
+config:feature All default setters applied +292µs
+config:validation Validating server config: name=github, type=stdio +1ms
+config:validation Server config validation passed: name=github +328µs
+config:validation Expanding env variables for server: github, count=4 +397µs
+config:validation Expanding variables: context=jsonPath=mcpServers.github.env.GITHUB_LOCKDOWN_MODE +305µs
+config:validation Variable expansion completed: context=jsonPath=mcpServers.github.env.GITHUB_LOCKDOWN_MODE, undefined_count=0 +304µs
+config:validation Expanding variables: context=jsonPath=mcpServers.github.env.GITHUB_PERSONAL_ACCESS_TOKEN +284µs
+config:validation Variable expansion completed: context=jsonPath=mcpServers.github.env.GITHUB_PERSONAL_ACCESS_TOKEN, undefined_count=0 +300µs
+config:validation Expanding variables: context=jsonPath=mcpServers.github.env.GITHUB_READ_ONLY +284µs
+config:validation Variable expansion completed: context=jsonPath=mcpServers.github.env.GITHUB_READ_ONLY, undefined_count=0 +316µs
+config:validation Expanding variables: context=jsonPath=mcpServers.github.env.GITHUB_TOOLSETS +300µs
+config:validation Variable expansion completed: context=jsonPath=mcpServers.github.env.GITHUB_TOOLSETS, undefined_count=0 +288µs
+config:validation Env variable expansion completed for server: github +299µs
+config:config_stdin Converting server "github": type=stdio +4ms
+config:validation Validating server config: name=safeoutputs, type=http +603µs
+config:validation Server config validation passed: name=safeoutputs +282µs
+config:validation Expanding env variables for server: safeoutputs, count=1 +310µs
+config:validation Expanding variables: context=jsonPath=mcpServers.safeoutputs.env.Authorization +301µs
+config:validation Variable expansion completed: context=jsonPath=mcpServers.safeoutputs.env.Authorization, undefined_count=0 +282µs
+config:validation Env variable expansion completed for server: safeoutputs +379µs
+config:config_stdin Converting server "safeoutputs": type=http +2ms
+2026/04/06 08:15:05 [CONFIG] Configured HTTP MCP server: safeoutputs -> http://host.docker.internal:3001
+config:feature Applying 0 stdin converter(s) +6ms
+config:feature All stdin converters applied +305µs
+cmd:root Configuration loaded with 2 servers +577ms
+2026/04/06 08:15:05 Loaded 2 MCP server(s)
+2026/04/06 08:15:05 DIFC enforcement disabled (sessions auto-created for standard MCP client compatibility)
+2026/04/06 08:15:05 Parallel server launching enabled (default)
+cmd:root Server mode: routed, DIFC enabled: false +931µs
+server:unified Creating new unified server: enableDIFC=false, sequentialLaunch=false, servers=2 +581ms
+launcher:launcher Creating new launcher with 2 configured servers +581ms
+2026/04/06 08:15:05 [LAUNCHER] Detected running inside a container
+launcher:launcher Using configured startup timeout: 1m0s +322µs
+launcher:pool Creating new session connection pool: idleTimeout=30m0s, cleanupInterval=5m0s, maxErrors=10 +582ms
+server:unified Payload configuration: dir=/tmp/gh-aw/mcp-payloads, pathPrefix=, sizeThreshold=524288 bytes (512.00 KB) +1ms
+launcher:pool Cleanup goroutine started +496µs
+launcher:launcher Retrieved server IDs: count=2, ids=[github safeoutputs] +941µs
+sys:sys Creating new SysServer with 2 servers: [github safeoutputs] +586ms
+guard:registry Creating new guard registry +586ms
+difc:agent Creating new agent registry +587ms
+difc:capabilities Creating new capabilities set +587ms
+launcher:launcher Retrieved server IDs: count=2, ids=[github safeoutputs] +1ms
+guard:noop Creating new noop guard (no DIFC restrictions) +588ms
+guard:registry Registering guard for serverID=github, guardName=noop +1ms
+guard:context [Guard] Registered guard 'noop' for server 'github' +589ms
+2026/04/06 08:15:05 [DIFC] Registered guard 'noop' for server 'github'
+guard:noop Creating new noop guard (no DIFC restrictions) +1ms
+guard:registry Registering guard for serverID=safeoutputs, guardName=noop +1ms
+guard:context [Guard] Registered guard 'noop' for server 'safeoutputs' +894µs
+2026/04/06 08:15:05 [DIFC] Registered guard 'noop' for server 'safeoutputs'
+2026/04/06 08:15:05 Registering tools from all backends...
+launcher:launcher Retrieved server IDs: count=2, ids=[github safeoutputs] +2ms
+server:unified Starting tool registration for 2 backends +4ms
+2026/04/06 08:15:05 DIFC disabled: skipping sys tools registration
+launcher:launcher Retrieved server IDs: count=2, ids=[github safeoutputs] +630µs
+server:unified Registering tools in parallel from 2 backends +578µs
+2026/04/06 08:15:05 Registering tools from backend: github
+2026/04/06 08:15:05 Registering tools from backend: safeoutputs
+launcher:launcher GetOrLaunch called: serverID=safeoutputs +1ms
+launcher:launcher Connection not found in cache, launching new: serverID=safeoutputs +297µs
+launcher:launcher GetOrLaunch called: serverID=github +291µs
+launcher:launcher Connection not found in cache, launching new: serverID=github +289µs
+launcher:launcher Retrieved server config: serverID=github, type=stdio +289µs
+2026/04/06 08:15:05 [LAUNCHER] Starting MCP server: github
+launcher:launcher Launching new server: serverID=github, command=docker, inContainer=true, isDirectCommand=false +1ms
+2026/04/06 08:15:05 [LAUNCHER] Command: docker
+2026/04/06 08:15:05 [LAUNCHER] Args: [run --rm -i -e NO_COLOR=... -e TERM=... -e PYTHONUNBUFFERED=... -e GITHUB_READ_ONLY=... -e GITHUB_TOOLSETS=cont... -e GITHUB_LOCKDOWN_MODE=... -e GITHUB_PERSONAL_ACCESS_TOKEN=ghs_... ghcr.io/github/github-mcp-server:v0.32.0]
+2026/04/06 08:15:05 [LAUNCHER] Starting server with 1m0s timeout
+launcher:launcher Starting server with timeout: serverID=github, timeout=1m0s +350µs
+launcher:launcher Starting connection goroutine: serverID=github +322µs
+mcp:connection Creating new MCP connection: command=docker, args=[run --rm -i -e NO_COLOR=... -e TERM=... -e PYTHONUNBUFFERED=... -e GITHUB_READ_ONLY=... -e GITHUB_TOOLSETS=cont... -e GITHUB_LOCKDOWN_MODE=... -e GITHUB_PERSONAL_ACCESS_TOKEN=ghs_... ghcr.io/github/github-mcp-server:v0.32.0] +593ms
+dockerutil:env Expanding env args: input_count=18 +596ms
+dockerutil:env Env args expansion complete: output_count=18 +309µs
+mcp:connection Expanded args for Docker env: [run --rm -i -e NO_COLOR=... -e TERM=... -e PYTHONUNBUFFERED=... -e GITHUB_READ_ONLY=... -e GITHUB_TOOLSETS=cont... -e GITHUB_LOCKDOWN_MODE=... -e GITHUB_PERSONAL_ACCESS_TOKEN=ghs_... ghcr.io/github/github-mcp-server:v0.32.0] +921µs
+2026/04/06 08:15:05 Starting MCP server command: docker [run --rm -i -e NO_COLOR=... -e TERM=... -e PYTHONUNBUFFERED=... -e GITHUB_READ_ONLY=... -e GITHUB_TOOLSETS=cont... -e GITHUB_LOCKDOWN_MODE=... -e GITHUB_PERSONAL_ACCESS_TOKEN=ghs_... ghcr.io/github/github-mcp-server:v0.32.0]
+2026/04/06 08:15:05 Connecting to MCP server...
+mcp:connection Initiating MCP server connection and handshake +666µs
+mcp:connection [github stderr] time=2026-04-06T08:15:05.406Z level=INFO msg="starting server" version=v0.32.0 host="" dynamicToolsets=false readOnly=true lockdownEnabled=false +238ms
+mcp:connection [github stderr] GitHub MCP Server running on stdio +1ms
+mcp:connection [github stderr] time=2026-04-06T08:15:05.427Z level=INFO msg="server run start" +942µs
+mcp:connection [github stderr] time=2026-04-06T08:15:05.427Z level=INFO msg="server connecting" +1ms
+mcp:connection [github stderr] time=2026-04-06T08:15:05.428Z level=INFO msg="server session connected" session_id="" +1ms
+mcp:connection Successfully connected to MCP server: command=docker +1ms
+2026/04/06 08:15:05 Started MCP server: docker [run --rm -i -e NO_COLOR=... -e TERM=... -e PYTHONUNBUFFERED=... -e GITHUB_READ_ONLY=... -e GITHUB_TOOLSETS=cont... -e GITHUB_LOCKDOWN_MODE=... -e GITHUB_PERSONAL_ACCESS_TOKEN=ghs_... ghcr.io/github/github-mcp-server:v0.32.0]
+mcp:connection [github stderr] time=2026-04-06T08:15:05.432Z level=INFO msg="session initialized" +1ms
+2026/04/06 08:15:05 [LAUNCHER] Successfully launched: github
+launcher:launcher Connection established: serverID=github +247ms
+launcher:launcher Retrieved server config: serverID=safeoutputs, type=http +372µs
+mcp:connection Dispatching SDK method: tools/list, serverID=github +2ms
+2026/04/06 08:15:05 [LAUNCHER] Configuring HTTP MCP backend: safeoutputs
+2026/04/06 08:15:05 [LAUNCHER] URL: http://host.docker.internal:3001
+launcher:launcher HTTP backend: serverID=safeoutputs, url=http://host.docker.internal:3001 +2ms
+mcp:connection Creating HTTP MCP connection: url=http://host.docker.internal:3001 +965µs
+mcp:connection Custom headers detected, using plain JSON-RPC transport for http://host.docker.internal:3001 +389µs
+mcp:connection listTools: requesting tool list from backend serverID=github +470µs
+mcp:connection Sending initialize request via plain JSON-RPC to: http://host.docker.internal:3001 +409µs
+mcp:connection Sending initialize request +304µs
+mcp:connection Sending initialize with temporary session ID: awmg-init-1 +355µs
+mcp:connection No Mcp-Session-Id in response, using temporary session ID: awmg-init-1 +4ms
+mcp:connection Initialize response: status=200, body_len=148, session=awmg-init-1 +304µs
+mcp:connection Connected with plain JSON-RPC transport, session=awmg-init-1 +711µs
+2026/04/06 08:15:05 Configured HTTP MCP server with plain JSON-RPC transport: http://host.docker.internal:3001
+2026/04/06 08:15:05 [LAUNCHER] Successfully configured HTTP backend: safeoutputs
+launcher:launcher HTTP connection configured: serverID=safeoutputs +9ms
+mcp:connection listTools: received 22 tools from serverID=github +3ms
+mcp:connection Sending HTTP request to http://host.docker.internal:3001: method=tools/list, id=2 +662µs
+mcp:connection Using stored session ID from initialization: awmg-init-1 +2ms
+mcp:connection Received HTTP response: status=200, body_len=8369 +1ms
+mcp:schema Normalizing input schema for tool: safeoutputs___create_issue +889ms
+mcp:schema Tool safeoutputs___create_issue schema analysis: hasType=true +411µs
+mcp:schema Tool safeoutputs___create_issue object type schema: hasProperties=true, hasAdditionalProperties=true +254µs
+mcp:schema Tool safeoutputs___create_issue schema is valid, no normalization needed +1ms
+2026/04/06 08:15:05 Registered tool: safeoutputs-create_issue
+mcp:schema Normalizing input schema for tool: safeoutputs___add_comment +477µs
+mcp:schema Tool safeoutputs___add_comment schema analysis: hasType=true +322µs
+mcp:schema Tool safeoutputs___add_comment object type schema: hasProperties=true, hasAdditionalProperties=true +403µs
+mcp:schema Tool safeoutputs___add_comment schema is valid, no normalization needed +321µs
+2026/04/06 08:15:05 Registered tool: safeoutputs-add_comment
+mcp:schema Normalizing input schema for tool: safeoutputs___missing_tool +416µs
+mcp:schema Tool safeoutputs___missing_tool schema analysis: hasType=true +287µs
+mcp:schema Tool safeoutputs___missing_tool object type schema: hasProperties=true, hasAdditionalProperties=true +336µs
+mcp:schema Tool safeoutputs___missing_tool schema is valid, no normalization needed +316µs
+2026/04/06 08:15:05 Registered tool: safeoutputs-missing_tool
+mcp:schema Normalizing input schema for tool: safeoutputs___noop +442µs
+mcp:schema Tool safeoutputs___noop schema analysis: hasType=true +287µs
+mcp:schema Tool safeoutputs___noop object type schema: hasProperties=true, hasAdditionalProperties=true +1ms
+mcp:schema Tool safeoutputs___noop schema is valid, no normalization needed +319µs
+2026/04/06 08:15:05 Registered tool: safeoutputs-noop
+mcp:schema Normalizing input schema for tool: safeoutputs___missing_data +357µs
+mcp:schema Tool safeoutputs___missing_data schema analysis: hasType=true +294µs
+mcp:schema Tool safeoutputs___missing_data object type schema: hasProperties=true, hasAdditionalProperties=true +289µs
+mcp:schema Tool safeoutputs___missing_data schema is valid, no normalization needed +266µs
+2026/04/06 08:15:05 Registered tool: safeoutputs-missing_data
+2026/04/06 08:15:05 Registered 5 tools from safeoutputs: safeoutputs-create_issue, safeoutputs-add_comment, safeoutputs-missing_tool, safeoutputs-noop, safeoutputs-missing_data
+mcp:schema Normalizing input schema for tool: github___get_commit +66ms
+mcp:schema Tool github___get_commit schema analysis: hasType=true +505µs
+mcp:schema Tool github___get_commit object type schema: hasProperties=true, hasAdditionalProperties=false +302µs
+mcp:schema Tool github___get_commit schema is valid, no normalization needed +279µs
+2026/04/06 08:15:05 Registered tool: github-get_commit
+mcp:schema Normalizing input schema for tool: github___get_file_contents +361µs
+mcp:schema Tool github___get_file_contents schema analysis: hasType=true +275µs
+mcp:schema Tool github___get_file_contents object type schema: hasProperties=true, hasAdditionalProperties=false +318µs
+mcp:schema Tool github___get_file_contents schema is valid, no normalization needed +507µs
+2026/04/06 08:15:05 Registered tool: github-get_file_contents
+mcp:schema Normalizing input schema for tool: github___get_label +378µs
+mcp:schema Tool github___get_label schema analysis: hasType=true +322µs
+mcp:schema Tool github___get_label object type schema: hasProperties=true, hasAdditionalProperties=false +316µs
+mcp:schema Tool github___get_label schema is valid, no normalization needed +289µs
+2026/04/06 08:15:05 Registered tool: github-get_label
+mcp:schema Normalizing input schema for tool: github___get_latest_release +350µs
+mcp:schema Tool github___get_latest_release schema analysis: hasType=true +302µs
+mcp:schema Tool github___get_latest_release object type schema: hasProperties=true, hasAdditionalProperties=false +262µs
+mcp:schema Tool github___get_latest_release schema is valid, no normalization needed +295µs
+2026/04/06 08:15:05 Registered tool: github-get_latest_release
+mcp:schema Normalizing input schema for tool: github___get_me +324µs
+mcp:schema Tool github___get_me schema analysis: hasType=true +276µs
+mcp:schema Tool github___get_me object type schema: hasProperties=true, hasAdditionalProperties=false +335µs
+mcp:schema Tool github___get_me schema is valid, no normalization needed +292µs
+2026/04/06 08:15:05 Registered tool: github-get_me
+mcp:schema Normalizing input schema for tool: github___get_release_by_tag +353µs
+mcp:schema Tool github___get_release_by_tag schema analysis: hasType=true +292µs
+mcp:schema Tool github___get_release_by_tag object type schema: hasProperties=true, hasAdditionalProperties=false +323µs
+mcp:schema Tool github___get_release_by_tag schema is valid, no normalization needed +296µs
+2026/04/06 08:15:05 Registered tool: github-get_release_by_tag
+mcp:schema Normalizing input schema for tool: github___get_tag +323µs
+mcp:schema Tool github___get_tag schema analysis: hasType=true +326µs
+mcp:schema Tool github___get_tag object type schema: hasProperties=true, hasAdditionalProperties=false +300µs
+mcp:schema Tool github___get_tag schema is valid, no normalization needed +301µs
+2026/04/06 08:15:05 Registered tool: github-get_tag
+mcp:schema Normalizing input schema for tool: github___get_team_members +492µs
+mcp:schema Tool github___get_team_members schema analysis: hasType=true +310µs
+mcp:schema Tool github___get_team_members object type schema: hasProperties=true, hasAdditionalProperties=false +285µs
+mcp:schema Tool github___get_team_members schema is valid, no normalization needed +295µs
+2026/04/06 08:15:05 Registered tool: github-get_team_members
+mcp:schema Normalizing input schema for tool: github___get_teams +320µs
+mcp:schema Tool github___get_teams schema analysis: hasType=true +293µs
+mcp:schema Tool github___get_teams object type schema: hasProperties=true, hasAdditionalProperties=false +295µs
+mcp:schema Tool github___get_teams schema is valid, no normalization needed +286µs
+2026/04/06 08:15:05 Registered tool: github-get_teams
+mcp:schema Normalizing input schema for tool: github___issue_read +325µs
+mcp:schema Tool github___issue_read schema analysis: hasType=true +285µs
+mcp:schema Tool github___issue_read object type schema: hasProperties=true, hasAdditionalProperties=false +284µs
+mcp:schema Tool github___issue_read schema is valid, no normalization needed +289µs
+2026/04/06 08:15:05 Registered tool: github-issue_read
+mcp:schema Normalizing input schema for tool: github___list_branches +352µs
+mcp:schema Tool github___list_branches schema analysis: hasType=true +303µs
+mcp:schema Tool github___list_branches object type schema: hasProperties=true, hasAdditionalProperties=false +280µs
+mcp:schema Tool github___list_branches schema is valid, no normalization needed +285µs
+2026/04/06 08:15:05 Registered tool: github-list_branches
+mcp:schema Normalizing input schema for tool: github___list_commits +356µs
+mcp:schema Tool github___list_commits schema analysis: hasType=true +321µs
+mcp:schema Tool github___list_commits object type schema: hasProperties=true, hasAdditionalProperties=false +340µs
+mcp:schema Tool github___list_commits schema is valid, no normalization needed +265µs
+2026/04/06 08:15:05 Registered tool: github-list_commits
+mcp:schema Normalizing input schema for tool: github___list_issue_types +381µs
+mcp:schema Tool github___list_issue_types schema analysis: hasType=true +357µs
+mcp:schema Tool github___list_issue_types object type schema: hasProperties=true, hasAdditionalProperties=false +331µs
+mcp:schema Tool github___list_issue_types schema is valid, no normalization needed +291µs
+2026/04/06 08:15:05 Registered tool: github-list_issue_types
+mcp:schema Normalizing input schema for tool: github___list_issues +350µs
+mcp:schema Tool github___list_issues schema analysis: hasType=true +287µs
+mcp:schema Tool github___list_issues object type schema: hasProperties=true, hasAdditionalProperties=false +310µs
+mcp:schema Tool github___list_issues schema is valid, no normalization needed +320µs
+2026/04/06 08:15:05 Registered tool: github-list_issues
+mcp:schema Normalizing input schema for tool: github___list_pull_requests +332µs
+mcp:schema Tool github___list_pull_requests schema analysis: hasType=true +332µs
+mcp:schema Tool github___list_pull_requests object type schema: hasProperties=true, hasAdditionalProperties=false +352µs
+mcp:schema Tool github___list_pull_requests schema is valid, no normalization needed +370µs
+2026/04/06 08:15:05 Registered tool: github-list_pull_requests
+mcp:schema Normalizing input schema for tool: github___list_releases +329µs
+mcp:schema Tool github___list_releases schema analysis: hasType=true +308µs
+mcp:schema Tool github___list_releases object type schema: hasProperties=true, hasAdditionalProperties=false +310µs
+mcp:schema Tool github___list_releases schema is valid, no normalization needed +405µs
+2026/04/06 08:15:05 Registered tool: github-list_releases
+mcp:schema Normalizing input schema for tool: github___list_tags +363µs
+mcp:schema Tool github___list_tags schema analysis: hasType=true +288µs
+mcp:schema Tool github___list_tags object type schema: hasProperties=true, hasAdditionalProperties=false +291µs
+mcp:schema Tool github___list_tags schema is valid, no normalization needed +273µs
+2026/04/06 08:15:05 Registered tool: github-list_tags
+mcp:schema Normalizing input schema for tool: github___pull_request_read +340µs
+mcp:schema Tool github___pull_request_read schema analysis: hasType=true +321µs
+mcp:schema Tool github___pull_request_read object type schema: hasProperties=true, hasAdditionalProperties=false +285µs
+mcp:schema Tool github___pull_request_read schema is valid, no normalization needed +286µs
+2026/04/06 08:15:05 Registered tool: github-pull_request_read
+mcp:schema Normalizing input schema for tool: github___search_code +423µs
+mcp:schema Tool github___search_code schema analysis: hasType=true +334µs
+mcp:schema Tool github___search_code object type schema: hasProperties=true, hasAdditionalProperties=false +288µs
+mcp:schema Tool github___search_code schema is valid, no normalization needed +299µs
+2026/04/06 08:15:05 Registered tool: github-search_code
+mcp:schema Normalizing input schema for tool: github___search_issues +493µs
+mcp:schema Tool github___search_issues schema analysis: hasType=true +332µs
+mcp:schema Tool github___search_issues object type schema: hasProperties=true, hasAdditionalProperties=false +817µs
+mcp:schema Tool github___search_issues schema is valid, no normalization needed +353µs
+2026/04/06 08:15:05 Registered tool: github-search_issues
+mcp:schema Normalizing input schema for tool: github___search_pull_requests +348µs
+mcp:schema Tool github___search_pull_requests schema analysis: hasType=true +274µs
+mcp:schema Tool github___search_pull_requests object type schema: hasProperties=true, hasAdditionalProperties=false +331µs
+mcp:schema Tool github___search_pull_requests schema is valid, no normalization needed +314µs
+2026/04/06 08:15:05 Registered tool: github-search_pull_requests
+mcp:schema Normalizing input schema for tool: github___search_repositories +378µs
+mcp:schema Tool github___search_repositories schema analysis: hasType=true +286µs
+mcp:schema Tool github___search_repositories object type schema: hasProperties=true, hasAdditionalProperties=false +283µs
+mcp:schema Tool github___search_repositories schema is valid, no normalization needed +288µs
+2026/04/06 08:15:05 Registered tool: github-search_repositories
+2026/04/06 08:15:05 Registered 22 tools from github: github-get_commit, github-get_file_contents, github-get_label, github-get_latest_release, github-get_me, github-get_release_by_tag, github-get_tag, github-get_team_members, github-get_teams, github-issue_read, github-list_branches, github-list_commits, github-list_issue_types, github-list_issues, github-list_pull_requests, github-list_releases, github-list_tags, github-pull_request_read, github-search_code, github-search_issues, github-search_pull_requests, github-search_repositories
+server:unified Successfully registered tools from safeoutputs (took 309.964858ms) +405ms
+server:unified Successfully registered tools from github (took 404.991461ms) +797µs
+2026/04/06 08:15:05 Parallel tool registration complete: 2 succeeded, 0 failed, total tools=27
+server:unified Tool registration complete: 2 succeeded, 0 failed, total tools=27 +867µs
+server:unified Unified server created successfully with 27 tools +280µs
+2026/04/06 08:15:05 Starting MCPG in ROUTED mode on 0.0.0.0:80
+launcher:launcher Retrieved server IDs: count=2, ids=[github safeoutputs] +143ms
+2026/04/06 08:15:05 Routes: /mcp/<server> where <server> is one of: [github safeoutputs]
+launcher:launcher Retrieved server IDs: count=2, ids=[safeoutputs github] +878µs
+server:routed Creating HTTP server for routed mode: addr=0.0.0.0:80 +997ms
+server:handlers Creating OAuth discovery handler +997ms
+server:handlers Creating OAuth discovery handler +424µs
+server:handlers Creating close handler +299µs
+server:auth Initialized auth middleware +998ms
+launcher:launcher Retrieved server IDs: count=2, ids=[github safeoutputs] +2ms
+server:routed DIFC disabled: excluding sys from route registration +2ms
+server:routed Registering routes for 2 backends: [github safeoutputs] +364µs
+server:helpers Wrapping handler with middleware: logTag=routed:github, authEnabled=true +1.0s
+server:auth Initialized auth middleware +1ms
+server:helpers Middleware wrapping complete: logTag=routed:github +626µs
+2026/04/06 08:15:05 Registered route: /mcp/github
+server:helpers Wrapping handler with middleware: logTag=routed:safeoutputs, authEnabled=true +322µs
+server:auth Initialized auth middleware +961µs
+server:helpers Middleware wrapping complete: logTag=routed:safeoutputs +618µs
+2026/04/06 08:15:05 Registered route: /mcp/safeoutputs
+cmd:root Writing gateway config: listenAddr=0.0.0.0:80, mode=routed, serverCount=2 +421ms
+cmd:root Parsed listen address: host=0.0.0.0, port=80 +309µs
+cmd:root Resolved gateway address: host=0.0.0.0, port=80 +335µs
+cmd:root Gateway config: auth_enabled=true +314µs
+cmd:root Gateway auth: apiKeyConfigured=true +311µs
+cmd:root Writing server config: name=github, url=http://0.0.0.0:80/mcp/github, toolCount=0 +299µs
+cmd:root Wrote server config entry: name=github, url=http://0.0.0.0:80/mcp/github, toolCount=0 +282µs
+cmd:root Writing server config: name=safeoutputs, url=http://0.0.0.0:80/mcp/safeoutputs, toolCount=0 +263µs
+cmd:root Wrote server config entry: name=safeoutputs, url=http://0.0.0.0:80/mcp/safeoutputs, toolCount=0 +295µs
+cmd:root Gateway config written successfully: serverCount=2 +290µs
+cmd:root Gateway config written successfully: serverCount=2 +255µs
+server:response_writer Creating new response writer with default status 200 +4.0s
+server:health Health check request: method=GET, remote=[::1]:44832 +4.0s
+server:response_writer Setting response status code: 200 +908µs
+server:health Building health response +646µs
+launcher:launcher Retrieved server IDs: count=2, ids=[github safeoutputs] +3.0s
+server:health Retrieved status for 2 servers +663µs
+server:health Overall health status determined: healthy +274µs
+server:health Health response: status=healthy, servers=2 +354µs
+server:response_writer Writing response body: 168 bytes +1ms
+server:response_writer Retrieving captured body: 168 bytes +277µs
+server:response_writer Retrieving captured body: 168 bytes +418µs
+server:response_writer Retrieving captured status code: 200 +358µs
+2026/04/06 08:15:08 [[::1]:44832] GET /health - Status: 200, Response: {"status":"healthy","specVersion":"1.8.0","gatewayVersion":"v0.1.8","servers":{"github":{"status":"running","uptime":0},"safeoutputs":{"status":"running","uptime":0}}}
+server:auth Authenticating request: method=POST, path=/mcp/github, remote=127.0.0.1:39584 +3.0s
+server:auth Authentication successful +527µs
+auth:header Extracting session ID from auth header: sanitized=ruaJ... +4.1s
+auth:header Using plain API key as session ID +278µs
+server:sdk-frontend >>> SDK Request [routed:github] session=ruaJOiT0... mcp-session=(none) method=POST path=/mcp/github +4.0s
+server:sdk-frontend     JSON-RPC Request: method=ping id=1 +359µs
+server:response_writer Creating new response writer with default status 200 +58ms
+server:helpers Extracting session from request: remote=127.0.0.1:39584, path=/mcp/github +3.0s
+auth:header Extracting session ID from auth header: sanitized=ruaJ... +2ms
+auth:header Using plain API key as session ID +358µs
+server:helpers Session extracted successfully: sessionID=ruaJOiT0gGqS7rqOSIllrMycyhvZV8uSfvINTicUGLm7c2B2QzvSYJ9, remote=127.0.0.1:39584 +1ms
+2026/04/06 08:15:08 === NEW STREAMABLE HTTP CONNECTION (ROUTED) ===
+2026/04/06 08:15:08 [127.0.0.1:39584] POST /mcp/github
+2026/04/06 08:15:08 Backend: github
+2026/04/06 08:15:08 Authorization (Session ID): ruaJ...
+server:helpers Checking request body: method=POST, hasBody=true, sessionID=ruaJOiT0gGqS7rqOSIllrMycyhvZV8uSfvINTicUGLm7c2B2QzvSYJ9 +734µs
+server:helpers Request body read: size=40 bytes, sessionID=ruaJOiT0gGqS7rqOSIllrMycyhvZV8uSfvINTicUGLm7c2B2QzvSYJ9, backendID=github +345µs
+2026/04/06 08:15:08 Request body: {"jsonrpc":"2.0","id":1,"method":"ping"}
+server:helpers Request body restored for subsequent reads +3ms
+server:helpers Injecting session context: sessionID=ruaJOiT0gGqS7rqOSIllrMycyhvZV8uSfvINTicUGLm7c2B2QzvSYJ9, backendID=github +305µs
+server:helpers Adding backend ID to context: backendID=github +323µs
+server:helpers Session context injected successfully +337µs
+2026/04/06 08:15:08 ✓ Injected session ID into context
+2026/04/06 08:15:08 ===================================
+server:routed [CACHE] Creating new filtered server: backend=github, session=ruaJOiT0gGqS7rqOSIllrMycyhvZV8uSfvINTicUGLm7c2B2QzvSYJ9 +3.1s
+server:routed Creating filtered server: backend=github +320µs
+2026/04/06 08:15:08 Creating filtered server for github with 22 tools
+server:routed Backend github has 22 tools available +419µs
+server:routed [INFO] server connecting +1ms
+server:routed [INFO] server session connected session_id=PUZTHQ5ULQ6KE3KEVDLC247UQQ +1ms
+server:response_writer Writing response body: 59 bytes +11ms
+server:routed [INFO] server session disconnected session_id=PUZTHQ5ULQ6KE3KEVDLC247UQQ +1ms
+server:response_writer Retrieving captured body: 59 bytes +832µs
+server:response_writer Retrieving captured status code: 200 +335µs
+server:sdk-frontend <<< SDK Response [routed:github] status=200 duration=14.104445ms (non-JSON or stream) +13ms
+server:sdk-frontend     Raw response: event: message
+data: {"jsonrpc":"2.0","id":1,"result":{}}
+
+ +270µs
+server:auth Authenticating request: method=POST, path=/mcp/github, remote=127.0.0.1:39592 +23ms
+server:auth Authentication successful +390µs
+auth:header Extracting session ID from auth header: sanitized=ruaJ... +20ms
+auth:header Using plain API key as session ID +281µs
+server:sdk-frontend >>> SDK Request [routed:github] session=ruaJOiT0... mcp-session=(none) method=POST path=/mcp/github +9ms
+server:sdk-frontend     JSON-RPC Request: method=initialize id=2 +277µs
+server:response_writer Creating new response writer with default status 200 +10ms
+server:helpers Extracting session from request: remote=127.0.0.1:39592, path=/mcp/github +16ms
+auth:header Extracting session ID from auth header: sanitized=ruaJ... +1ms
+auth:header Using plain API key as session ID +266µs
+server:helpers Session extracted successfully: sessionID=ruaJOiT0gGqS7rqOSIllrMycyhvZV8uSfvINTicUGLm7c2B2QzvSYJ9, remote=127.0.0.1:39592 +936µs
+2026/04/06 08:15:08 === NEW STREAMABLE HTTP CONNECTION (ROUTED) ===
+2026/04/06 08:15:08 [127.0.0.1:39592] POST /mcp/github
+2026/04/06 08:15:08 Backend: github
+2026/04/06 08:15:08 Authorization (Session ID): ruaJ...
+server:helpers Checking request body: method=POST, hasBody=true, sessionID=ruaJOiT0gGqS7rqOSIllrMycyhvZV8uSfvINTicUGLm7c2B2QzvSYJ9 +521µs
+server:helpers Request body read: size=166 bytes, sessionID=ruaJOiT0gGqS7rqOSIllrMycyhvZV8uSfvINTicUGLm7c2B2QzvSYJ9, backendID=github +293µs
+2026/04/06 08:15:08 Request body: {"jsonrpc":"2.0","id":2,"method":"initialize","params":{"capabilities":{},"clientInfo":{"name":"check-mcp-servers","version":"1.0.0"},"protocolVersion":"2024-11-05"}}
+server:helpers Request body restored for subsequent reads +560µs
+server:helpers Injecting session context: sessionID=ruaJOiT0gGqS7rqOSIllrMycyhvZV8uSfvINTicUGLm7c2B2QzvSYJ9, backendID=github +255µs
+server:helpers Adding backend ID to context: backendID=github +284µs
+server:helpers Session context injected successfully +258µs
+2026/04/06 08:15:08 ✓ Injected session ID into context
+2026/04/06 08:15:08 ===================================
+server:routed [CACHE] Reusing cached filtered server: backend=github, session=ruaJOiT0gGqS7rqOSIllrMycyhvZV8uSfvINTicUGLm7c2B2QzvSYJ9 +15ms
+server:routed [INFO] server connecting +316µs
+server:routed [INFO] server session connected session_id=XAILNRSGQCZ4K6REKG2OPNU5CQ +255µs
+server:response_writer Writing response body: 202 bytes +4ms
+server:response_writer Retrieving captured body: 202 bytes +286µs
+server:response_writer Retrieving captured status code: 200 +273µs
+server:sdk-frontend <<< SDK Response [routed:github] status=200 duration=6.570785ms (non-JSON or stream) +6ms
+server:sdk-frontend     Raw response: event: message
+data: {"jsonrpc":"2.0","id":2,"result":{"capabilities":{"logging":{},"tools":{"listChanged":true}},"protocolVersion":"2024-11-05","serverInfo":{"name":"awmg-github","version":"1.0.0"}}}
+
+ +306µs
+server:auth Authenticating request: method=POST, path=/mcp/github, remote=127.0.0.1:39596 +21ms
+server:auth Authentication successful +414µs
+auth:header Extracting session ID from auth header: sanitized=ruaJ... +19ms
+auth:header Using plain API key as session ID +309µs
+server:sdk-frontend >>> SDK Request [routed:github] session=ruaJOiT0... mcp-session=XAILNRSG... method=POST path=/mcp/github +14ms
+server:sdk-frontend     JSON-RPC Request: method=tools/list id=3 +285µs
+server:response_writer Creating new response writer with default status 200 +16ms
+server:response_writer Writing response body: 16135 bytes +694µs
+server:response_writer Retrieving captured body: 16135 bytes +395µs
+server:response_writer Retrieving captured status code: 200 +278µs
+server:sdk-frontend <<< SDK Response [routed:github] status=200 duration=2.46324ms (non-JSON or stream) +2ms
+server:sdk-frontend     Raw response (truncated): event: message
+data: {"jsonrpc":"2.0","id":3,"result":{"tools":[{"description":"[github] Get details for a commit from a GitHub repository","inputSchema":{"properties":{"include_diff":{"default":true,"description":"Whether to include file diffs and stats in the response. Default is true.","type":"boolean"},"owner":{"description":"Repository owner","type":"string"},"page":{"description":"Page number for pagination (min 1)","minimum":1,"type":"number"},"perPage":{"description":"Results per page fo... +266µs
+server:auth Authenticating request: method=POST, path=/mcp/safeoutputs, remote=127.0.0.1:39604 +32ms
+server:auth Authentication successful +421µs
+auth:header Extracting session ID from auth header: sanitized=ruaJ... +32ms
+auth:header Using plain API key as session ID +301µs
+server:sdk-frontend >>> SDK Request [routed:safeoutputs] session=ruaJOiT0... mcp-session=(none) method=POST path=/mcp/safeoutputs +30ms
+server:sdk-frontend     JSON-RPC Request: method=ping id=1 +341µs
+server:response_writer Creating new response writer with default status 200 +31ms
+server:helpers Extracting session from request: remote=127.0.0.1:39604, path=/mcp/safeoutputs +51ms
+auth:header Extracting session ID from auth header: sanitized=ruaJ... +1ms
+auth:header Using plain API key as session ID +297µs
+server:helpers Session extracted successfully: sessionID=ruaJOiT0gGqS7rqOSIllrMycyhvZV8uSfvINTicUGLm7c2B2QzvSYJ9, remote=127.0.0.1:39604 +863µs
+2026/04/06 08:15:08 === NEW STREAMABLE HTTP CONNECTION (ROUTED) ===
+2026/04/06 08:15:08 [127.0.0.1:39604] POST /mcp/safeoutputs
+2026/04/06 08:15:08 Backend: safeoutputs
+2026/04/06 08:15:08 Authorization (Session ID): ruaJ...
+server:helpers Checking request body: method=POST, hasBody=true, sessionID=ruaJOiT0gGqS7rqOSIllrMycyhvZV8uSfvINTicUGLm7c2B2QzvSYJ9 +560µs
+server:helpers Request body read: size=40 bytes, sessionID=ruaJOiT0gGqS7rqOSIllrMycyhvZV8uSfvINTicUGLm7c2B2QzvSYJ9, backendID=safeoutputs +281µs
+2026/04/06 08:15:08 Request body: {"jsonrpc":"2.0","id":1,"method":"ping"}
+server:helpers Request body restored for subsequent reads +601µs
+server:helpers Injecting session context: sessionID=ruaJOiT0gGqS7rqOSIllrMycyhvZV8uSfvINTicUGLm7c2B2QzvSYJ9, backendID=safeoutputs +306µs
+server:helpers Adding backend ID to context: backendID=safeoutputs +307µs
+server:helpers Session context injected successfully +273µs
+2026/04/06 08:15:08 ✓ Injected session ID into context
+2026/04/06 08:15:08 ===================================
+server:routed [CACHE] Creating new filtered server: backend=safeoutputs, session=ruaJOiT0gGqS7rqOSIllrMycyhvZV8uSfvINTicUGLm7c2B2QzvSYJ9 +54ms
+server:routed Creating filtered server: backend=safeoutputs +296µs
+2026/04/06 08:15:08 Creating filtered server for safeoutputs with 5 tools
+server:routed Backend safeoutputs has 5 tools available +417µs
+server:routed [INFO] server connecting +537µs
+server:routed [INFO] server session connected session_id=E4K4KWKEOXS7QAIYIYCAQIMZJO +338µs
+server:response_writer Writing response body: 59 bytes +5ms
+server:routed [INFO] server session disconnected session_id=E4K4KWKEOXS7QAIYIYCAQIMZJO +692µs
+server:response_writer Retrieving captured body: 59 bytes +631µs
+server:response_writer Retrieving captured status code: 200 +271µs
+server:sdk-frontend <<< SDK Response [routed:safeoutputs] status=200 duration=8.002301ms (non-JSON or stream) +7ms
+server:sdk-frontend     Raw response: event: message
+data: {"jsonrpc":"2.0","id":1,"result":{}}
+
+ +306µs
+server:auth Authenticating request: method=POST, path=/mcp/safeoutputs, remote=127.0.0.1:39614 +17ms
+server:auth Authentication successful +408µs
+auth:header Extracting session ID from auth header: sanitized=ruaJ... +15ms
+auth:header Using plain API key as session ID +299µs
+server:sdk-frontend >>> SDK Request [routed:safeoutputs] session=ruaJOiT0... mcp-session=(none) method=POST path=/mcp/safeoutputs +9ms
+server:sdk-frontend     JSON-RPC Request: method=initialize id=2 +290µs
+server:response_writer Creating new response writer with default status 200 +11ms
+server:helpers Extracting session from request: remote=127.0.0.1:39614, path=/mcp/safeoutputs +14ms
+auth:header Extracting session ID from auth header: sanitized=ruaJ... +1ms
+auth:header Using plain API key as session ID +302µs
+server:helpers Session extracted successfully: sessionID=ruaJOiT0gGqS7rqOSIllrMycyhvZV8uSfvINTicUGLm7c2B2QzvSYJ9, remote=127.0.0.1:39614 +841µs
+2026/04/06 08:15:08 === NEW STREAMABLE HTTP CONNECTION (ROUTED) ===
+2026/04/06 08:15:08 [127.0.0.1:39614] POST /mcp/safeoutputs
+2026/04/06 08:15:08 Backend: safeoutputs
+2026/04/06 08:15:08 Authorization (Session ID): ruaJ...
+server:helpers Checking request body: method=POST, hasBody=true, sessionID=ruaJOiT0gGqS7rqOSIllrMycyhvZV8uSfvINTicUGLm7c2B2QzvSYJ9 +569µs
+server:helpers Request body read: size=166 bytes, sessionID=ruaJOiT0gGqS7rqOSIllrMycyhvZV8uSfvINTicUGLm7c2B2QzvSYJ9, backendID=safeoutputs +307µs
+2026/04/06 08:15:08 Request body: {"jsonrpc":"2.0","id":2,"method":"initialize","params":{"capabilities":{},"clientInfo":{"name":"check-mcp-servers","version":"1.0.0"},"protocolVersion":"2024-11-05"}}
+server:helpers Request body restored for subsequent reads +681µs
+server:helpers Injecting session context: sessionID=ruaJOiT0gGqS7rqOSIllrMycyhvZV8uSfvINTicUGLm7c2B2QzvSYJ9, backendID=safeoutputs +300µs
+server:helpers Adding backend ID to context: backendID=safeoutputs +296µs
+server:helpers Session context injected successfully +283µs
+2026/04/06 08:15:08 ✓ Injected session ID into context
+2026/04/06 08:15:08 ===================================
+server:routed [CACHE] Reusing cached filtered server: backend=safeoutputs, session=ruaJOiT0gGqS7rqOSIllrMycyhvZV8uSfvINTicUGLm7c2B2QzvSYJ9 +15ms
+server:routed [INFO] server connecting +295µs
+server:routed [INFO] server session connected session_id=VNZELBIHDRDQSPU3ZE7Y6NZURA +261µs
+server:response_writer Writing response body: 207 bytes +4ms
+server:response_writer Retrieving captured body: 207 bytes +352µs
+server:response_writer Retrieving captured status code: 200 +305µs
+server:sdk-frontend <<< SDK Response [routed:safeoutputs] status=200 duration=6.657099ms (non-JSON or stream) +6ms
+server:sdk-frontend     Raw response: event: message
+data: {"jsonrpc":"2.0","id":2,"result":{"capabilities":{"logging":{},"tools":{"listChanged":true}},"protocolVersion":"2024-11-05","serverInfo":{"name":"awmg-safeoutputs","version":"1.0.0"}}}
+
+ +318µs
+server:auth Authenticating request: method=POST, path=/mcp/safeoutputs, remote=127.0.0.1:39626 +21ms
+server:auth Authentication successful +466µs
+auth:header Extracting session ID from auth header: sanitized=ruaJ... +19ms
+auth:header Using plain API key as session ID +291µs
+server:sdk-frontend >>> SDK Request [routed:safeoutputs] session=ruaJOiT0... mcp-session=VNZELBIH... method=POST path=/mcp/safeoutputs +15ms
+server:sdk-frontend     JSON-RPC Request: method=tools/list id=3 +299µs
+server:response_writer Creating new response writer with default status 200 +16ms
+server:response_writer Writing response body: 8462 bytes +498µs
+server:response_writer Retrieving captured body: 8462 bytes +377µs
+server:response_writer Retrieving captured status code: 200 +270µs
+server:sdk-frontend <<< SDK Response [routed:safeoutputs] status=200 duration=2.395594ms (non-JSON or stream) +2ms
+server:sdk-frontend     Raw response (truncated): event: message
+data: {"jsonrpc":"2.0","id":3,"result":{"tools":[{"description":"[safeoutputs] Add a comment to an existing GitHub issue, pull request, or discussion. Use this to provide feedback, answer questions, or add information to an existing conversation. For creating new items, use create_issue, create_discussion, or create_pull_request instead. IMPORTANT: Comments are subject to validation constraints enforced by the MCP server - maximum 65536 characters for the complete comment (includi... +279µs
+server:auth Authenticating request: method=POST, path=/mcp/github, remote=172.30.0.20:60278 +10.6s
+server:auth Authentication successful +785µs
+auth:header Extracting session ID from auth header: sanitized=ruaJ... +10.6s
+auth:header Using plain API key as session ID +401µs
+server:sdk-frontend >>> SDK Request [routed:github] session=ruaJOiT0... mcp-session=(none) method=POST path=/mcp/github +10.6s
+server:sdk-frontend     JSON-RPC Request: method=initialize id=0 +429µs
+server:response_writer Creating new response writer with default status 200 +10.6s
+server:helpers Extracting session from request: remote=172.30.0.20:60278, path=/mcp/github +10.6s
+auth:header Extracting session ID from auth header: sanitized=ruaJ... +2ms
+auth:header Using plain API key as session ID +280µs
+server:helpers Session extracted successfully: sessionID=ruaJOiT0gGqS7rqOSIllrMycyhvZV8uSfvINTicUGLm7c2B2QzvSYJ9, remote=172.30.0.20:60278 +948µs
+server:auth Authenticating request: method=POST, path=/mcp/safeoutputs, remote=172.30.0.20:60280 +4ms
+2026/04/06 08:15:19 === NEW STREAMABLE HTTP CONNECTION (ROUTED) ===
+2026/04/06 08:15:19 [172.30.0.20:60278] POST /mcp/github
+2026/04/06 08:15:19 Backend: github
+2026/04/06 08:15:19 Authorization (Session ID): ruaJ...
+server:helpers Checking request body: method=POST, hasBody=true, sessionID=ruaJOiT0gGqS7rqOSIllrMycyhvZV8uSfvINTicUGLm7c2B2QzvSYJ9 +831µs
+server:helpers Request body read: size=173 bytes, sessionID=ruaJOiT0gGqS7rqOSIllrMycyhvZV8uSfvINTicUGLm7c2B2QzvSYJ9, backendID=github +385µs
+2026/04/06 08:15:19 Request body: {"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"github-copilot-developer","version":"1.0.0"}},"jsonrpc":"2.0","id":0}
+server:helpers Request body restored for subsequent reads +1ms
+server:auth Authentication successful +2ms
+server:helpers Injecting session context: sessionID=ruaJOiT0gGqS7rqOSIllrMycyhvZV8uSfvINTicUGLm7c2B2QzvSYJ9, backendID=github +644µs
+auth:header Extracting session ID from auth header: sanitized=ruaJ... +3ms
+server:helpers Adding backend ID to context: backendID=github +3ms
+auth:header Using plain API key as session ID +3ms
+server:sdk-frontend >>> SDK Request [routed:safeoutputs] session=ruaJOiT0... mcp-session=(none) method=POST path=/mcp/safeoutputs +9ms
+server:sdk-frontend     JSON-RPC Request: method=initialize id=0 +403µs
+server:helpers Session context injected successfully +2ms
+2026/04/06 08:15:19 ✓ Injected session ID into context
+2026/04/06 08:15:19 ===================================
+server:routed [CACHE] Reusing cached filtered server: backend=github, session=ruaJOiT0gGqS7rqOSIllrMycyhvZV8uSfvINTicUGLm7c2B2QzvSYJ9 +10.6s
+server:routed [INFO] server connecting +337µs
+server:routed [INFO] server session connected session_id=IPCWXXBWI37CJFMUX3LO5OLD4U +489µs
+server:response_writer Creating new response writer with default status 200 +11ms
+server:helpers Extracting session from request: remote=172.30.0.20:60280, path=/mcp/safeoutputs +2ms
+server:response_writer Writing response body: 202 bytes +1ms
+auth:header Extracting session ID from auth header: sanitized=ruaJ... +3ms
+server:response_writer Retrieving captured body: 202 bytes +733µs
+auth:header Using plain API key as session ID +775µs
+server:response_writer Retrieving captured status code: 200 +736µs
+server:sdk-frontend <<< SDK Response [routed:github] status=200 duration=15.200113ms (non-JSON or stream) +4ms
+server:helpers Session extracted successfully: sessionID=ruaJOiT0gGqS7rqOSIllrMycyhvZV8uSfvINTicUGLm7c2B2QzvSYJ9, remote=172.30.0.20:60280 +2ms
+server:sdk-frontend     Raw response: event: message
+data: {"jsonrpc":"2.0","id":0,"result":{"capabilities":{"logging":{},"tools":{"listChanged":true}},"protocolVersion":"2025-11-25","serverInfo":{"name":"awmg-github","version":"1.0.0"}}}
+
+ +678µs
+2026/04/06 08:15:19 === NEW STREAMABLE HTTP CONNECTION (ROUTED) ===
+2026/04/06 08:15:19 [172.30.0.20:60280] POST /mcp/safeoutputs
+2026/04/06 08:15:19 Backend: safeoutputs
+2026/04/06 08:15:19 Authorization (Session ID): ruaJ...
+server:helpers Checking request body: method=POST, hasBody=true, sessionID=ruaJOiT0gGqS7rqOSIllrMycyhvZV8uSfvINTicUGLm7c2B2QzvSYJ9 +1ms
+server:helpers Request body read: size=173 bytes, sessionID=ruaJOiT0gGqS7rqOSIllrMycyhvZV8uSfvINTicUGLm7c2B2QzvSYJ9, backendID=safeoutputs +1ms
+2026/04/06 08:15:19 Request body: {"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"github-copilot-developer","version":"1.0.0"}},"jsonrpc":"2.0","id":0}
+server:helpers Request body restored for subsequent reads +1ms
+server:helpers Injecting session context: sessionID=ruaJOiT0gGqS7rqOSIllrMycyhvZV8uSfvINTicUGLm7c2B2QzvSYJ9, backendID=safeoutputs +355µs
+server:helpers Adding backend ID to context: backendID=safeoutputs +408µs
+server:helpers Session context injected successfully +413µs
+2026/04/06 08:15:19 ✓ Injected session ID into context
+2026/04/06 08:15:19 ===================================
+server:routed [CACHE] Reusing cached filtered server: backend=safeoutputs, session=ruaJOiT0gGqS7rqOSIllrMycyhvZV8uSfvINTicUGLm7c2B2QzvSYJ9 +8ms
+server:routed [INFO] server connecting +446µs
+server:routed [INFO] server session connected session_id=KFEI4IE5MK53YYAQ2WAZVUIVKE +395µs
+server:response_writer Writing response body: 207 bytes +6ms
+server:response_writer Retrieving captured body: 207 bytes +360µs
+server:response_writer Retrieving captured status code: 200 +331µs
+server:sdk-frontend <<< SDK Response [routed:safeoutputs] status=200 duration=16.196892ms (non-JSON or stream) +6ms
+server:sdk-frontend     Raw response: event: message
+data: {"jsonrpc":"2.0","id":0,"result":{"capabilities":{"logging":{},"tools":{"listChanged":true}},"protocolVersion":"2025-11-25","serverInfo":{"name":"awmg-safeoutputs","version":"1.0.0"}}}
+
+ +438µs
+server:auth Authenticating request: method=POST, path=/mcp/safeoutputs, remote=172.30.0.20:60278 +66ms
+server:auth Authentication successful +421µs
+auth:header Extracting session ID from auth header: sanitized=ruaJ... +58ms
+auth:header Using plain API key as session ID +326µs
+server:sdk-frontend >>> SDK Request [routed:safeoutputs] session=ruaJOiT0... mcp-session=KFEI4IE5... method=POST path=/mcp/safeoutputs +49ms
+server:sdk-frontend     JSON-RPC Request: method=notifications/initialized id=<nil> +307µs
+server:response_writer Creating new response writer with default status 200 +51ms
+server:response_writer Setting response status code: 202 +380µs
+server:routed [INFO] session initialized +53ms
+server:response_writer Retrieving captured body: 0 bytes +591µs
+server:response_writer Retrieving captured status code: 202 +838µs
+server:sdk-frontend <<< SDK Response [routed:safeoutputs] status=202 duration=2.694269ms (empty body) +2ms
+server:auth Authenticating request: method=POST, path=/mcp/github, remote=172.30.0.20:60294 +5ms
+server:auth Authentication successful +817µs
+auth:header Extracting session ID from auth header: sanitized=ruaJ... +6ms
+auth:header Using plain API key as session ID +357µs
+server:sdk-frontend >>> SDK Request [routed:github] session=ruaJOiT0... mcp-session=IPCWXXBW... method=POST path=/mcp/github +3ms
+server:sdk-frontend     JSON-RPC Request: method=notifications/initialized id=<nil> +520µs
+server:response_writer Creating new response writer with default status 200 +4ms
+server:response_writer Setting response status code: 202 +489µs
+server:routed [INFO] session initialized +6ms
+server:response_writer Retrieving captured body: 0 bytes +323µs
+server:response_writer Retrieving captured status code: 202 +395µs
+server:sdk-frontend <<< SDK Response [routed:github] status=202 duration=2.843629ms (empty body) +2ms
+server:auth Authenticating request: method=GET, path=/mcp/safeoutputs, remote=172.30.0.20:60280 +10ms
+server:auth Authentication successful +364µs
+auth:header Extracting session ID from auth header: sanitized=ruaJ... +10ms
+auth:header Using plain API key as session ID +474µs
+server:sdk-frontend >>> SDK Request [routed:safeoutputs] session=ruaJOiT0... mcp-session=KFEI4IE5... method=GET path=/mcp/safeoutputs +8ms
+server:response_writer Creating new response writer with default status 200 +9ms
+server:response_writer Setting response status code: 200 +463µs
+server:auth Authenticating request: method=GET, path=/mcp/github, remote=172.30.0.20:60278 +13ms
+server:auth Authentication successful +3ms
+auth:header Extracting session ID from auth header: sanitized=ruaJ... +16ms
+auth:header Using plain API key as session ID +360µs
+server:sdk-frontend >>> SDK Request [routed:github] session=ruaJOiT0... mcp-session=IPCWXXBW... method=GET path=/mcp/github +17ms
+server:response_writer Creating new response writer with default status 200 +19ms
+server:response_writer Setting response status code: 200 +401µs
+server:auth Authenticating request: method=POST, path=/mcp/safeoutputs, remote=172.30.0.20:45004 +14.0s
+server:auth Authenticating request: method=POST, path=/mcp/github, remote=172.30.0.20:45044 +10ms
+server:auth Authenticating request: method=POST, path=/mcp/safeoutputs, remote=172.30.0.20:45030 +45µs
+server:auth Authenticating request: method=POST, path=/mcp/github, remote=172.30.0.20:45016 +38µs
+server:auth Authentication successful +16ms
+server:auth Authentication successful +3ms
+server:auth Authentication successful +324µs
+server:auth Authentication successful +29ms
+auth:header Extracting session ID from auth header: sanitized=ruaJ... +14.1s
+auth:header Extracting session ID from auth header: sanitized=ruaJ... +592µs
+auth:header Extracting session ID from auth header: sanitized=ruaJ... +332µs
+auth:header Using plain API key as session ID +265µs
+auth:header Extracting session ID from auth header: sanitized=ruaJ... +481µs
+auth:header Using plain API key as session ID +440µs
+auth:header Using plain API key as session ID +468µs
+server:sdk-frontend >>> SDK Request [routed:safeoutputs] session=ruaJOiT0... mcp-session=KFEI4IE5... method=POST path=/mcp/safeoutputs +14.1s
+server:sdk-frontend     JSON-RPC Request: method=tools/list id=2 +349µs
+auth:header Using plain API key as session ID +1ms
+server:sdk-frontend >>> SDK Request [routed:safeoutputs] session=ruaJOiT0... mcp-session=KFEI4IE5... method=POST path=/mcp/safeoutputs +519µs
+server:sdk-frontend >>> SDK Request [routed:github] session=ruaJOiT0... mcp-session=IPCWXXBW... method=POST path=/mcp/github +291µs
+server:response_writer Creating new response writer with default status 200 +14.1s
+server:sdk-frontend >>> SDK Request [routed:github] session=ruaJOiT0... mcp-session=IPCWXXBW... method=POST path=/mcp/github +1ms
+server:sdk-frontend     JSON-RPC Request: method=tools/list id=1 +446µs
+server:sdk-frontend     JSON-RPC Request: method=tools/list id=1 +542µs
+server:sdk-frontend     JSON-RPC Request: method=tools/list id=2 +441µs
+server:response_writer Writing response body: 8462 bytes +2ms
+server:response_writer Creating new response writer with default status 200 +734µs
+server:response_writer Retrieving captured body: 8462 bytes +687µs
+server:response_writer Creating new response writer with default status 200 +410µs
+server:response_writer Creating new response writer with default status 200 +3ms
+server:response_writer Writing response body: 8462 bytes +7ms
+server:response_writer Writing response body: 16135 bytes +1ms
+server:response_writer Retrieving captured status code: 200 +47µs
+server:response_writer Retrieving captured body: 8462 bytes +195µs
+server:response_writer Retrieving captured status code: 200 +367µs
+server:sdk-frontend <<< SDK Response [routed:safeoutputs] status=200 duration=21.145547ms (non-JSON or stream) +15ms
+server:response_writer Writing response body: 16135 bytes +501µs
+server:sdk-frontend     Raw response (truncated): event: message
+data: {"jsonrpc":"2.0","id":1,"result":{"tools":[{"description":"[safeoutputs] Add a comment to an existing GitHub issue, pull request, or discussion. Use this to provide feedback, answer questions, or add information to an existing conversation. For creating new items, use create_issue, create_discussion, or create_pull_request instead. IMPORTANT: Comments are subject to validation constraints enforced by the MCP server - maximum 65536 characters for the complete comment (includi... +328µs
+server:response_writer Retrieving captured body: 16135 bytes +686µs
+server:sdk-frontend <<< SDK Response [routed:safeoutputs] status=200 duration=9.245696ms (non-JSON or stream) +682µs
+server:response_writer Retrieving captured body: 16135 bytes +762µs
+server:response_writer Retrieving captured status code: 200 +585µs
+server:sdk-frontend <<< SDK Response [routed:github] status=200 duration=21.62094ms (non-JSON or stream) +1ms
+server:sdk-frontend     Raw response (truncated): event: message
+data: {"jsonrpc":"2.0","id":2,"result":{"tools":[{"description":"[safeoutputs] Add a comment to an existing GitHub issue, pull request, or discussion. Use this to provide feedback, answer questions, or add information to an existing conversation. For creating new items, use create_issue, create_discussion, or create_pull_request instead. IMPORTANT: Comments are subject to validation constraints enforced by the MCP server - maximum 65536 characters for the complete comment (includi... +414µs
+server:response_writer Retrieving captured status code: 200 +969µs
+server:sdk-frontend     Raw response (truncated): event: message
+data: {"jsonrpc":"2.0","id":1,"result":{"tools":[{"description":"[github] Get details for a commit from a GitHub repository","inputSchema":{"properties":{"include_diff":{"default":true,"description":"Whether to include file diffs and stats in the response. Default is true.","type":"boolean"},"owner":{"description":"Repository owner","type":"string"},"page":{"description":"Page number for pagination (min 1)","minimum":1,"type":"number"},"perPage":{"description":"Results per page fo... +422µs
+server:sdk-frontend <<< SDK Response [routed:github] status=200 duration=23.130705ms (non-JSON or stream) +7ms
+server:sdk-frontend     Raw response (truncated): event: message
+data: {"jsonrpc":"2.0","id":2,"result":{"tools":[{"description":"[github] Get details for a commit from a GitHub repository","inputSchema":{"properties":{"include_diff":{"default":true,"description":"Whether to include file diffs and stats in the response. Default is true.","type":"boolean"},"owner":{"description":"Repository owner","type":"string"},"page":{"description":"Page number for pagination (min 1)","minimum":1,"type":"number"},"perPage":{"description":"Results per page fo... +664µs
+server:auth Authenticating request: method=POST, path=/mcp/safeoutputs, remote=172.30.0.20:45520 +4.5m
+server:auth Authentication successful +773µs
+auth:header Extracting session ID from auth header: sanitized=ruaJ... +4.5m
+auth:header Using plain API key as session ID +263µs
+server:sdk-frontend >>> SDK Request [routed:safeoutputs] session=ruaJOiT0... mcp-session=KFEI4IE5... method=POST path=/mcp/safeoutputs +4.5m
+server:sdk-frontend     JSON-RPC Request: method=tools/call id=3 +529µs
+server:response_writer Creating new response writer with default status 200 +4.5m
+2026/04/06 08:20:00 [ROUTED] Calling unified handler for: create_issue
+2026/04/06 08:20:00 Extracted session ID from context: ruaJOiT0gGqS7rqOSIllrMycyhvZV8uSfvINTicUGLm7c2B2QzvSYJ9
+middleware:jqschema Processing tool call: tool=safeoutputs___create_issue, queryID=234f2d93d605cfceb22da79ace4d9715, sessionID=ruaJOiT0gGqS7rqOSIllrMycyhvZV8uSfvINTicUGLm7c2B2QzvSYJ9 +4.9m
+2026/04/06 08:20:00 Extracted session ID from context: ruaJOiT0gGqS7rqOSIllrMycyhvZV8uSfvINTicUGLm7c2B2QzvSYJ9
+2026/04/06 08:20:00 Extracted session ID from context: ruaJOiT0gGqS7rqOSIllrMycyhvZV8uSfvINTicUGLm7c2B2QzvSYJ9
+2026/04/06 08:20:00 Checking session for ID: ruaJOiT0gGqS7rqOSIllrMycyhvZV8uSfvINTicUGLm7c2B2QzvSYJ9
+2026/04/06 08:20:00 Auto-creating session for ID: ruaJOiT0gGqS7rqOSIllrMycyhvZV8uSfvINTicUGLm7c2B2QzvSYJ9
+2026/04/06 08:20:00 Session auto-created for ID: ruaJOiT0gGqS7rqOSIllrMycyhvZV8uSfvINTicUGLm7c2B2QzvSYJ9
+server:unified Created session directory: /tmp/gh-aw/mcp-payloads/ruaJOiT0gGqS7rqOSIllrMycyhvZV8uSfvINTicUGLm7c2B2QzvSYJ9 +4.9m
+2026/04/06 08:20:00 Created payload directory for session: ruaJOiT0gGqS7rqOSIllrMycyhvZV8uSfvINTicUGLm7c2B2QzvSYJ9
+2026/04/06 08:20:00 Calling tool on safeoutputs: create_issue with DIFC enforcement
+guard:context Agent ID not found in context, returning default +4.9m
+difc:agent GetOrCreate called for agentID=default +4.9m
+difc:agent Creating agent labels with tags: agentID=default, secrecyTags=[], integrityTags=[] +326µs
+difc:labels Creating label with 0 initial tags: [] +4.9m
+difc:labels Creating label with 0 initial tags: [] +264µs
+2026/04/06 08:20:00 [DIFC] Created new agent: default with default labels (secrecy: [], integrity: [])
+2026/04/06 08:20:00 [DIFC] Agent default | Secrecy: [] | Integrity: []
+guard:registry Getting guard for serverID=safeoutputs +4.9m
+guard:registry Found guard for serverID=safeoutputs, guardName=noop +264µs
+guard:context Labeling resource: tool=create_issue, operation=write (conservative) +2ms
+guard:context Resource labeled with no restrictions: tool=create_issue +306µs
+2026/04/06 08:20:00 [DIFC] Resource: noop resource (no restrictions) | Operation: write | Secrecy: [] | Integrity: []
+difc:evaluator Evaluating access: operation=write, resource=noop resource (no restrictions) +4.9m
+difc:evaluator Evaluating write access: resource=noop resource (no restrictions), agentSecrecy=[], agentIntegrity=[] +295µs
+difc:evaluator Write access allowed: resource=noop resource (no restrictions) +294µs
+2026/04/06 08:20:00 [DIFC] Access ALLOWED for agent default to noop resource (no restrictions)
+2026/04/06 08:20:00 Extracted session ID from context: ruaJOiT0gGqS7rqOSIllrMycyhvZV8uSfvINTicUGLm7c2B2QzvSYJ9
+launcher:launcher GetOrLaunchForSession called: serverID=safeoutputs, sessionID=ruaJOiT0gGqS7rqOSIllrMycyhvZV8uSfvINTicUGLm7c2B2QzvSYJ9 +4.9m
+launcher:launcher HTTP backend detected, using stateless connection: serverID=safeoutputs +380µs
+launcher:launcher GetOrLaunch called: serverID=safeoutputs +871µs
+launcher:launcher Reusing existing connection: serverID=safeoutputs +803µs
+mcp:connection Sending HTTP request to http://host.docker.internal:3001: method=tools/call, id=3 +4.9m
+mcp:connection Using session ID from context: ruaJOiT0gGqS7rqOSIllrMycyhvZV8uSfvINTicUGLm7c2B2QzvSYJ9 +371µs
+mcp:connection Received HTTP response: status=200, body_len=113 +2ms
+guard:context Labeling response: tool=create_issue, using resource labels (no fine-grained labeling) +36ms
+middleware:jqschema Payload within threshold: tool=safeoutputs___create_issue, queryID=234f2d93d605cfceb22da79ace4d9715, size=79 bytes, threshold=524288 bytes, returning inline +50ms
+server:response_writer Writing response body: 120 bytes +51ms
+server:response_writer Retrieving captured body: 120 bytes +318µs
+server:response_writer Retrieving captured status code: 200 +344µs
+server:sdk-frontend <<< SDK Response [routed:safeoutputs] status=200 duration=53.881782ms (non-JSON or stream) +53ms
+server:sdk-frontend     Raw response: event: message
+data: {"jsonrpc":"2.0","id":3,"result":{"content":[{"type":"text","text":"{\"result\":\"success\"}"}]}}
+
+ +305µs
+server:response_writer Retrieving captured body: 0 bytes +21.1s
+server:response_writer Retrieving captured body: 0 bytes +109µs
+server:response_writer Retrieving captured status code: 200 +644µs
+server:sdk-frontend <<< SDK Response [routed:github] status=200 duration=5m2.611969229s (empty body) +21.1s
+server:response_writer Retrieving captured status code: 200 +953µs
+server:sdk-frontend <<< SDK Response [routed:safeoutputs] status=200 duration=5m2.628653177s (empty body) +983µs
+server:response_writer Creating new response writer with default status 200 +11.1s
+server:auth Authenticating request: method=POST, path=/close, remote=[::1]:59910 +32.3s
+server:auth Authentication successful +399µs
+server:handlers Close request received: remote=[::1]:59910, method=POST, path=/close +5.5m
+2026/04/06 08:20:33 [[::1]:59910] POST /close
+server:handlers Initiating gateway shutdown +648µs
+2026/04/06 08:20:33 Initiating gateway shutdown...
+launcher:launcher Retrieved server IDs: count=2, ids=[github safeoutputs] +32.2s
+2026/04/06 08:20:33 Terminating 2 backend server(s)...
+launcher:launcher Closing launcher: connections=2, hasSessionPool=true +570µs
+launcher:launcher Closing 2 connections +372µs
+mcp:connection Closing connection: serverID=github, isHTTP=false +32.2s
+mcp:connection Closing connection: serverID=safeoutputs, isHTTP=true +5ms
+launcher:launcher Stopping session connection pool +6ms
+launcher:pool Stopping connection pool +5.5m
+launcher:pool Context cancelled, stopping cleanup +552µs
+launcher:pool Cleanup goroutine stopped +432µs
+launcher:pool Connection pool stopped +436µs
+launcher:launcher Launcher closed successfully +2ms
+2026/04/06 08:20:33 Backend servers terminated
+server:handlers Shutdown completed: servers_terminated=2 +11ms
+server:response_writer Setting response status code: 200 +14ms
+server:response_writer Writing response body: 81 bytes +328µs
+2026/04/06 08:20:33 Gateway shutdown initiated. Terminated 2 server(s)
+server:response_writer Retrieving captured body: 81 bytes +590µs
+server:response_writer Retrieving captured body: 81 bytes +247µs
+server:response_writer Retrieving captured status code: 200 +1ms
+2026/04/06 08:20:33 [[::1]:59910] POST /close - Status: 200, Response: {"message":"Gateway shutdown initiated","serversTerminated":2,"status":"closed"}

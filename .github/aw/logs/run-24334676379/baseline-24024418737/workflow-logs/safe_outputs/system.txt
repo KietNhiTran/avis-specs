@@ -1,0 +1,9 @@
+2026-04-06T08:21:40.0270000Z Evaluating safe_outputs.if
+2026-04-06T08:21:40.0270000Z Evaluating: ((((!cancelled()) && ((needs.agent.result != 'skipped')))) && ((needs.agent.outputs.detection_success == 'true')))
+2026-04-06T08:21:40.0270000Z Expanded: ((!false && ('success' != 'skipped')) && ('true' == 'true'))
+2026-04-06T08:21:40.0270000Z Result: true
+2026-04-06T08:21:40.0290000Z Requested labels: ubuntu-slim
+2026-04-06T08:21:40.0290000Z Job defined at: KietNhiTran/avis-prototype/.github/workflows/ama-judge-review.lock.yml@refs/heads/master
+2026-04-06T08:21:40.0290000Z Waiting for a runner to pick up this job...
+2026-04-06T08:21:40.5770000Z Job is about to start running on the hosted runner: GitHub Actions 1000000701
+2026-04-06T08:21:40.5770000Z Job is waiting for a hosted runner to come online.

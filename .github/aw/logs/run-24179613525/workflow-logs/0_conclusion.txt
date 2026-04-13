@@ -1,0 +1,780 @@
+﻿2026-04-09T08:29:35.8080464Z Current runner version: '2.333.1'
+2026-04-09T08:29:35.8105398Z ##[group]Runner Image Provisioner
+2026-04-09T08:29:35.8106231Z Hosted Compute Agent
+2026-04-09T08:29:35.8106726Z Version: 20260213.493
+2026-04-09T08:29:35.8107288Z Commit: 5c115507f6dd24b8de37d8bbe0bb4509d0cc0fa3
+2026-04-09T08:29:35.8107971Z Build Date: 2026-02-13T00:28:41Z
+2026-04-09T08:29:35.8109016Z Worker ID: {c356a1a3-c5fc-4a8b-8fa0-b1ba76fcc39c}
+2026-04-09T08:29:35.8109666Z Azure Region: eastus
+2026-04-09T08:29:35.8110234Z ##[endgroup]
+2026-04-09T08:29:35.8111631Z ##[group]VM Image
+2026-04-09T08:29:35.8112157Z - OS: Linux (x64)
+2026-04-09T08:29:35.8112696Z - Source: Docker
+2026-04-09T08:29:35.8113136Z - Name: ubuntu:24.04
+2026-04-09T08:29:35.8113625Z - Version: 20260323.53.1
+2026-04-09T08:29:35.8114119Z ##[endgroup]
+2026-04-09T08:29:35.8115369Z ##[group]GITHUB_TOKEN Permissions
+2026-04-09T08:29:35.8117322Z Contents: read
+2026-04-09T08:29:35.8117920Z Discussions: write
+2026-04-09T08:29:35.8118374Z Issues: write
+2026-04-09T08:29:35.8119500Z Metadata: read
+2026-04-09T08:29:35.8120035Z PullRequests: write
+2026-04-09T08:29:35.8120499Z ##[endgroup]
+2026-04-09T08:29:35.8122572Z Secret source: Actions
+2026-04-09T08:29:35.8123203Z Prepare workflow directory
+2026-04-09T08:29:35.8894186Z Prepare all required actions
+2026-04-09T08:29:35.8974681Z Getting action download info
+2026-04-09T08:29:36.4223924Z Download action repository 'github/gh-aw@32b3a711a9ee97d38e3989c90af0385aff0066a7' (SHA:32b3a711a9ee97d38e3989c90af0385aff0066a7)
+2026-04-09T08:29:47.8220945Z Download action repository 'actions/download-artifact@70fc10c6e5e1ce46ad2ea6f2b72d43f7d47b13c3' (SHA:70fc10c6e5e1ce46ad2ea6f2b72d43f7d47b13c3)
+2026-04-09T08:29:48.3588088Z Download action repository 'actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd' (SHA:ed597411d8f924073f98dfc5c65a23a2325f34cd)
+2026-04-09T08:29:48.7226149Z Complete job name: conclusion
+2026-04-09T08:29:48.7857190Z ##[group]Run github/gh-aw/actions/setup@32b3a711a9ee97d38e3989c90af0385aff0066a7
+2026-04-09T08:29:48.7858786Z with:
+2026-04-09T08:29:48.7859117Z   destination: /opt/gh-aw/actions
+2026-04-09T08:29:48.7859794Z   safe-output-custom-tokens: false
+2026-04-09T08:29:48.7865342Z ##[endgroup]
+2026-04-09T08:29:48.8007920Z ##[group]Run /home/runner/work/_actions/github/gh-aw/32b3a711a9ee97d38e3989c90af0385aff0066a7/actions/setup/setup.sh
+2026-04-09T08:29:48.8009248Z [36;1m/home/runner/work/_actions/github/gh-aw/32b3a711a9ee97d38e3989c90af0385aff0066a7/actions/setup/setup.sh[0m
+2026-04-09T08:29:48.8018366Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-04-09T08:29:48.8019259Z env:
+2026-04-09T08:29:48.8019596Z   INPUT_DESTINATION: /opt/gh-aw/actions
+2026-04-09T08:29:48.8020014Z   INPUT_SAFE_OUTPUT_CUSTOM_TOKENS: false
+2026-04-09T08:29:48.8020353Z ##[endgroup]
+2026-04-09T08:29:48.8171099Z Copying activation files to /opt/gh-aw/actions
+2026-04-09T08:29:48.8174217Z Safe-output custom tokens support: false
+2026-04-09T08:29:48.8221579Z Created directory: /opt/gh-aw/actions
+2026-04-09T08:29:48.8239460Z Created /tmp/gh-aw directory
+2026-04-09T08:29:48.8333806Z Script directory: /home/runner/work/_actions/github/gh-aw/32b3a711a9ee97d38e3989c90af0385aff0066a7/actions/setup
+2026-04-09T08:29:48.8383529Z Looking for JavaScript sources in: /home/runner/work/_actions/github/gh-aw/32b3a711a9ee97d38e3989c90af0385aff0066a7/actions/setup/js
+2026-04-09T08:29:48.8386255Z Contents of /home/runner/work/_actions/github/gh-aw/32b3a711a9ee97d38e3989c90af0385aff0066a7/actions/setup:
+2026-04-09T08:29:48.8417693Z total 72
+2026-04-09T08:29:48.8418002Z drwxr-xr-x 6 runner runner  4096 Apr  9 08:29 .
+2026-04-09T08:29:48.8418369Z drwxr-xr-x 4 runner runner  4096 Apr  9 08:29 ..
+2026-04-09T08:29:48.8419118Z -rw-r--r-- 1 runner runner  3435 Mar 10 16:40 README.md
+2026-04-09T08:29:48.8419508Z -rw-r--r-- 1 runner runner   873 Mar 10 16:40 action.yml
+2026-04-09T08:29:48.8419924Z drwxr-xr-x 3 runner runner 32768 Apr  9 08:29 js
+2026-04-09T08:29:48.8420259Z drwxr-xr-x 2 runner runner  4096 Apr  9 08:29 md
+2026-04-09T08:29:48.8420634Z -rwxr-xr-x 1 runner runner 11911 Mar 10 16:40 setup.sh
+2026-04-09T08:29:48.8421361Z drwxr-xr-x 2 runner runner  4096 Apr  9 08:29 sh
+2026-04-09T08:29:48.8421703Z drwxr-xr-x 2 runner runner  4096 Apr  9 08:29 src
+2026-04-09T08:29:48.8422242Z Files in /home/runner/work/_actions/github/gh-aw/32b3a711a9ee97d38e3989c90af0385aff0066a7/actions/setup/js:
+2026-04-09T08:29:48.8422771Z TESTING_LIVE_API.md
+2026-04-09T08:29:48.8422993Z add_comment.cjs
+2026-04-09T08:29:48.8423203Z add_comment.test.cjs
+2026-04-09T08:29:48.8423565Z add_copilot_reviewer.cjs
+2026-04-09T08:29:48.8423824Z add_copilot_reviewer.test.cjs
+2026-04-09T08:29:48.8424083Z add_labels.cjs
+2026-04-09T08:29:48.8424293Z add_labels.test.cjs
+2026-04-09T08:29:48.8424517Z add_reaction.cjs
+2026-04-09T08:29:48.8424733Z add_reaction.test.cjs
+2026-04-09T08:29:48.8424976Z add_reaction_and_edit_comment.cjs
+2026-04-09T08:29:48.8459935Z Found 447 files in /home/runner/work/_actions/github/gh-aw/32b3a711a9ee97d38e3989c90af0385aff0066a7/actions/setup/js
+2026-04-09T08:29:48.8508079Z Copied: add_comment.cjs
+2026-04-09T08:29:48.8520433Z Skipping test file: add_comment.test.cjs
+2026-04-09T08:29:48.8552848Z Copied: add_copilot_reviewer.cjs
+2026-04-09T08:29:48.8563491Z Skipping test file: add_copilot_reviewer.test.cjs
+2026-04-09T08:29:48.8583674Z Copied: add_labels.cjs
+2026-04-09T08:29:48.8593956Z Skipping test file: add_labels.test.cjs
+2026-04-09T08:29:48.8615726Z Copied: add_reaction.cjs
+2026-04-09T08:29:48.8626111Z Skipping test file: add_reaction.test.cjs
+2026-04-09T08:29:48.8646406Z Copied: add_reaction_and_edit_comment.cjs
+2026-04-09T08:29:48.8656830Z Skipping test file: add_reaction_and_edit_comment.test.cjs
+2026-04-09T08:29:48.8676710Z Copied: add_reviewer.cjs
+2026-04-09T08:29:48.8687051Z Skipping test file: add_reviewer.test.cjs
+2026-04-09T08:29:48.8707061Z Copied: add_workflow_run_comment.cjs
+2026-04-09T08:29:48.8717670Z Skipping test file: add_workflow_run_comment.test.cjs
+2026-04-09T08:29:48.8737819Z Copied: assign_agent_helpers.cjs
+2026-04-09T08:29:48.8748140Z Skipping test file: assign_agent_helpers.test.cjs
+2026-04-09T08:29:48.8769458Z Copied: assign_copilot_to_created_issues.cjs
+2026-04-09T08:29:48.8780859Z Skipping test file: assign_copilot_to_created_issues.test.cjs
+2026-04-09T08:29:48.8801127Z Copied: assign_issue.cjs
+2026-04-09T08:29:48.8811447Z Skipping test file: assign_issue.test.cjs
+2026-04-09T08:29:48.8831670Z Copied: assign_milestone.cjs
+2026-04-09T08:29:48.8842006Z Skipping test file: assign_milestone.test.cjs
+2026-04-09T08:29:48.8861999Z Copied: assign_to_agent.cjs
+2026-04-09T08:29:48.8872392Z Skipping test file: assign_to_agent.test.cjs
+2026-04-09T08:29:48.8892304Z Copied: assign_to_user.cjs
+2026-04-09T08:29:48.8902382Z Skipping test file: assign_to_user.test.cjs
+2026-04-09T08:29:48.8923120Z Copied: autofix_code_scanning_alert.cjs
+2026-04-09T08:29:48.8933503Z Skipping test file: autofix_code_scanning_alert.test.cjs
+2026-04-09T08:29:48.8943665Z Skipping test file: check_admin_permissions.test.cjs
+2026-04-09T08:29:48.8962824Z Copied: check_command_position.cjs
+2026-04-09T08:29:48.8973003Z Skipping test file: check_command_position.test.cjs
+2026-04-09T08:29:48.8992809Z Copied: check_membership.cjs
+2026-04-09T08:29:48.9002949Z Skipping test file: check_membership.test.cjs
+2026-04-09T08:29:48.9022294Z Copied: check_permissions.cjs
+2026-04-09T08:29:48.9032447Z Skipping test file: check_permissions.test.cjs
+2026-04-09T08:29:48.9051741Z Copied: check_permissions_utils.cjs
+2026-04-09T08:29:48.9062072Z Skipping test file: check_permissions_utils.test.cjs
+2026-04-09T08:29:48.9082501Z Copied: check_rate_limit.cjs
+2026-04-09T08:29:48.9092904Z Skipping test file: check_rate_limit.test.cjs
+2026-04-09T08:29:48.9112511Z Copied: check_skip_bots.cjs
+2026-04-09T08:29:48.9122612Z Skipping test file: check_skip_bots.test.cjs
+2026-04-09T08:29:48.9141915Z Copied: check_skip_if_match.cjs
+2026-04-09T08:29:48.9152072Z Skipping test file: check_skip_if_match.test.cjs
+2026-04-09T08:29:48.9171671Z Copied: check_skip_if_no_match.cjs
+2026-04-09T08:29:48.9181761Z Skipping test file: check_skip_if_no_match.test.cjs
+2026-04-09T08:29:48.9201380Z Copied: check_skip_roles.cjs
+2026-04-09T08:29:48.9211535Z Skipping test file: check_skip_roles.test.cjs
+2026-04-09T08:29:48.9232551Z Copied: check_stop_time.cjs
+2026-04-09T08:29:48.9242534Z Skipping test file: check_stop_time.test.cjs
+2026-04-09T08:29:48.9261932Z Copied: check_team_member.cjs
+2026-04-09T08:29:48.9272187Z Skipping test file: check_team_member.test.cjs
+2026-04-09T08:29:48.9291869Z Copied: check_workflow_recompile_needed.cjs
+2026-04-09T08:29:49.6816917Z Skipping test file: check_workflow_recompile_needed.test.cjs
+2026-04-09T08:29:49.6935304Z Copied: check_workflow_timestamp.cjs
+2026-04-09T08:29:49.6935711Z Skipping test file: check_workflow_timestamp.test.cjs
+2026-04-09T08:29:49.6936088Z Copied: check_workflow_timestamp_api.cjs
+2026-04-09T08:29:49.6936461Z Skipping test file: check_workflow_timestamp_api.test.cjs
+2026-04-09T08:29:49.6936839Z Copied: checkout_pr_branch.cjs
+2026-04-09T08:29:49.6937139Z Skipping test file: checkout_pr_branch.test.cjs
+2026-04-09T08:29:49.6937494Z Copied: close_discussion.cjs
+2026-04-09T08:29:49.6937787Z Skipping test file: close_discussion.test.cjs
+2026-04-09T08:29:49.6938116Z Copied: close_entity_helpers.cjs
+2026-04-09T08:29:49.6938753Z Skipping test file: close_entity_helpers.test.cjs
+2026-04-09T08:29:49.6939115Z Copied: close_expired_discussions.cjs
+2026-04-09T08:29:49.6939463Z Skipping test file: close_expired_discussions.test.cjs
+2026-04-09T08:29:49.6939802Z Copied: close_expired_issues.cjs
+2026-04-09T08:29:49.6940115Z Skipping test file: close_expired_issues.test.cjs
+2026-04-09T08:29:49.6940446Z Copied: close_expired_pull_requests.cjs
+2026-04-09T08:29:49.6940798Z Skipping test file: close_expired_pull_requests.test.cjs
+2026-04-09T08:29:49.6941135Z Copied: close_issue.cjs
+2026-04-09T08:29:49.6941401Z Skipping test file: close_issue.test.cjs
+2026-04-09T08:29:49.6941886Z Copied: close_older_discussions.cjs
+2026-04-09T08:29:49.6942244Z Skipping test file: close_older_discussions.test.cjs
+2026-04-09T08:29:49.6942588Z Copied: close_older_entities.cjs
+2026-04-09T08:29:49.6942899Z Skipping test file: close_older_entities.test.cjs
+2026-04-09T08:29:49.6943229Z Copied: close_older_issues.cjs
+2026-04-09T08:29:49.6943521Z Skipping test file: close_older_issues.test.cjs
+2026-04-09T08:29:49.6943847Z Copied: close_pull_request.cjs
+2026-04-09T08:29:49.6944132Z Skipping test file: close_pull_request.test.cjs
+2026-04-09T08:29:49.6944454Z Copied: collect_ndjson_output.cjs
+2026-04-09T08:29:49.6944773Z Skipping test file: collect_ndjson_output.test.cjs
+2026-04-09T08:29:49.6945109Z Copied: comment_limit_helpers.cjs
+2026-04-09T08:29:49.6945416Z Skipping test file: comment_limit_helpers.test.cjs
+2026-04-09T08:29:49.6945733Z Copied: compute_text.cjs
+2026-04-09T08:29:49.6946002Z Skipping test file: compute_text.test.cjs
+2026-04-09T08:29:49.6946297Z Copied: constants.cjs
+2026-04-09T08:29:49.6946557Z Skipping test file: constants.test.cjs
+2026-04-09T08:29:49.6946855Z Copied: create_agent_session.cjs
+2026-04-09T08:29:49.6947154Z Skipping test file: create_agent_session.test.cjs
+2026-04-09T08:29:49.6947481Z Copied: create_code_scanning_alert.cjs
+2026-04-09T08:29:49.6947818Z Skipping test file: create_code_scanning_alert.test.cjs
+2026-04-09T08:29:49.6948155Z Copied: create_discussion.cjs
+2026-04-09T08:29:49.6948721Z Skipping test file: create_discussion_category_normalization.test.cjs
+2026-04-09T08:29:49.6949171Z Skipping test file: create_discussion_fallback.test.cjs
+2026-04-09T08:29:49.6949548Z Skipping test file: create_discussion_labels.test.cjs
+2026-04-09T08:29:49.6949879Z Copied: create_issue.cjs
+2026-04-09T08:29:49.6950141Z Skipping test file: create_issue.test.cjs
+2026-04-09T08:29:49.6950468Z Skipping test file: create_issue_group.test.cjs
+2026-04-09T08:29:49.6950813Z Skipping test file: create_issue_new_arch.test.cjs
+2026-04-09T08:29:49.6951150Z Copied: create_missing_data_issue.cjs
+2026-04-09T08:29:49.6951443Z Copied: create_missing_tool_issue.cjs
+2026-04-09T08:29:49.6951734Z Copied: create_pr_review_comment.cjs
+2026-04-09T08:29:49.6952067Z Skipping test file: create_pr_review_comment.test.cjs
+2026-04-09T08:29:49.6952546Z Copied: create_project.cjs
+2026-04-09T08:29:49.6952827Z Copied: create_project_status_update.cjs
+2026-04-09T08:29:49.6953182Z Skipping test file: create_project_status_update.test.cjs
+2026-04-09T08:29:49.6953540Z Copied: create_pull_request.cjs
+2026-04-09T08:29:49.6953836Z Skipping test file: create_pull_request.test.cjs
+2026-04-09T08:29:49.6954160Z Copied: demo_enhanced_errors.cjs
+2026-04-09T08:29:49.6954444Z Copied: determine_automatic_lockdown.cjs
+2026-04-09T08:29:49.6954803Z Skipping test file: determine_automatic_lockdown.test.cjs
+2026-04-09T08:29:49.6955157Z Copied: dispatch_workflow.cjs
+2026-04-09T08:29:49.6955449Z Skipping test file: dispatch_workflow.test.cjs
+2026-04-09T08:29:49.6955769Z Copied: display_file_helpers.cjs
+2026-04-09T08:29:49.6956069Z Skipping test file: display_file_helpers.test.cjs
+2026-04-09T08:29:49.6956405Z Copied: dynamic_checkout.cjs
+2026-04-09T08:29:49.6956690Z Skipping test file: dynamic_checkout.test.cjs
+2026-04-09T08:29:49.6957005Z Copied: ephemerals.cjs
+2026-04-09T08:29:49.6957276Z Skipping test file: ephemerals.test.cjs
+2026-04-09T08:29:49.6957567Z Copied: error_codes.cjs
+2026-04-09T08:29:49.6957815Z Copied: error_helpers.cjs
+2026-04-09T08:29:49.6958082Z Skipping test file: error_helpers.test.cjs
+2026-04-09T08:29:49.6958388Z Copied: error_recovery.cjs
+2026-04-09T08:29:49.6958885Z Skipping test file: error_recovery.test.cjs
+2026-04-09T08:29:49.6959206Z Copied: estimate_tokens.cjs
+2026-04-09T08:29:49.6959489Z Skipping test file: estimate_tokens.test.cjs
+2026-04-09T08:29:49.6959799Z Copied: expiration_helpers.cjs
+2026-04-09T08:29:49.6960083Z Copied: expired_entity_cleanup_helpers.cjs
+2026-04-09T08:29:49.6960386Z Copied: expired_entity_main_flow.cjs
+2026-04-09T08:29:49.6960718Z Skipping test file: expired_entity_main_flow.test.cjs
+2026-04-09T08:29:49.6961171Z Copied: expired_entity_search_helpers.cjs
+2026-04-09T08:29:49.6961544Z Skipping test file: expired_entity_search_helpers.test.cjs
+2026-04-09T08:29:49.6961892Z Copied: extra_empty_commit.cjs
+2026-04-09T08:29:49.6962194Z Skipping test file: extra_empty_commit.test.cjs
+2026-04-09T08:29:49.6962499Z Copied: file_helpers.cjs
+2026-04-09T08:29:49.6962769Z Skipping test file: file_helpers.test.cjs
+2026-04-09T08:29:49.6963069Z Copied: find_repo_checkout.cjs
+2026-04-09T08:29:49.6963359Z Skipping test file: find_repo_checkout.test.cjs
+2026-04-09T08:29:49.6963682Z Copied: firewall_blocked_domains.cjs
+2026-04-09T08:29:49.6964011Z Skipping test file: firewall_blocked_domains.test.cjs
+2026-04-09T08:29:49.6964352Z Copied: frontmatter_hash.cjs
+2026-04-09T08:29:49.6964637Z Skipping test file: frontmatter_hash.test.cjs
+2026-04-09T08:29:49.6964998Z Skipping test file: frontmatter_hash_github_api.test.cjs
+2026-04-09T08:29:49.6965337Z Copied: frontmatter_hash_pure.cjs
+2026-04-09T08:29:49.6965649Z Skipping test file: frontmatter_hash_pure.test.cjs
+2026-04-09T08:29:49.6966022Z Copied: fuzz_markdown_code_region_balancer_harness.cjs
+2026-04-09T08:29:49.6966353Z Copied: fuzz_mentions_harness.cjs
+2026-04-09T08:29:49.6966664Z Copied: fuzz_runtime_import_expressions_harness.cjs
+2026-04-09T08:29:49.6967071Z Skipping test file: fuzz_runtime_import_expressions_harness.test.cjs
+2026-04-09T08:29:49.6967488Z Copied: fuzz_sanitize_incoming_text_harness.cjs
+2026-04-09T08:29:49.6967810Z Copied: fuzz_sanitize_label_harness.cjs
+2026-04-09T08:29:49.6968109Z Copied: fuzz_sanitize_output_harness.cjs
+2026-04-09T08:29:49.6969235Z Copied: fuzz_template_substitution_harness.cjs
+2026-04-09T08:29:49.6969642Z Skipping test file: fuzz_template_substitution_harness.test.cjs
+2026-04-09T08:29:49.6970016Z Copied: fuzz_update_body_harness.cjs
+2026-04-09T08:29:49.6970303Z Copied: generate_aw_info.cjs
+2026-04-09T08:29:49.6970581Z Skipping test file: generate_aw_info.test.cjs
+2026-04-09T08:29:49.6970898Z Copied: generate_compact_schema.cjs
+2026-04-09T08:29:49.6971222Z Skipping test file: generate_compact_schema.test.cjs
+2026-04-09T08:29:49.6971548Z Copied: generate_footer.cjs
+2026-04-09T08:29:49.6971816Z Skipping test file: generate_footer.test.cjs
+2026-04-09T08:29:49.6972260Z Copied: generate_git_patch.cjs
+2026-04-09T08:29:49.6972559Z Skipping test file: generate_git_patch.test.cjs
+2026-04-09T08:29:49.6972882Z Copied: generate_history_link.cjs
+2026-04-09T08:29:49.6973200Z Skipping test file: generate_history_link.test.cjs
+2026-04-09T08:29:49.6973538Z Copied: generate_mcp_scripts_config.cjs
+2026-04-09T08:29:49.6973898Z Skipping test file: generate_mcp_scripts_config.test.cjs
+2026-04-09T08:29:49.6974251Z Copied: generate_workflow_overview.cjs
+2026-04-09T08:29:49.6974593Z Skipping test file: generate_workflow_overview.test.cjs
+2026-04-09T08:29:49.6974926Z Copied: get_base_branch.cjs
+2026-04-09T08:29:49.6975202Z Skipping test file: get_base_branch.test.cjs
+2026-04-09T08:29:49.6975505Z Copied: get_current_branch.cjs
+2026-04-09T08:29:49.6975789Z Skipping test file: get_current_branch.test.cjs
+2026-04-09T08:29:49.6976109Z Copied: get_repository_url.cjs
+2026-04-09T08:29:49.6976390Z Skipping test file: get_repository_url.test.cjs
+2026-04-09T08:29:49.6976704Z Copied: get_tracker_id.cjs
+2026-04-09T08:29:49.6976965Z Skipping test file: get_tracker_id.test.cjs
+2026-04-09T08:29:49.6977261Z Copied: git_helpers.cjs
+2026-04-09T08:29:49.6977513Z Skipping test file: git_helpers.test.cjs
+2026-04-09T08:29:49.6977845Z Skipping test file: git_patch_integration.test.cjs
+2026-04-09T08:29:49.6978167Z Copied: github_api_helpers.cjs
+2026-04-09T08:29:49.6978640Z Skipping test file: github_api_helpers.test.cjs
+2026-04-09T08:29:49.6978971Z Copied: glob_pattern_helpers.cjs
+2026-04-09T08:29:49.6979271Z Skipping test file: glob_pattern_helpers.test.cjs
+2026-04-09T08:29:49.6979594Z Copied: handle_agent_failure.cjs
+2026-04-09T08:29:49.6979886Z Skipping test file: handle_agent_failure.test.cjs
+2026-04-09T08:29:49.6980217Z Copied: handle_create_pr_error.cjs
+2026-04-09T08:29:49.6980520Z Skipping test file: handle_create_pr_error.test.cjs
+2026-04-09T08:29:49.6980952Z Copied: handle_noop_message.cjs
+2026-04-09T08:29:49.6981256Z Skipping test file: handle_noop_message.test.cjs
+2026-04-09T08:29:49.6981578Z Copied: handler_auth.cjs
+2026-04-09T08:29:49.6981842Z Skipping test file: handler_auth.test.cjs
+2026-04-09T08:29:49.6982135Z Copied: hide_comment.cjs
+2026-04-09T08:29:49.6982386Z Copied: interpolate_prompt.cjs
+2026-04-09T08:29:49.6982675Z Skipping test file: interpolate_prompt.test.cjs
+2026-04-09T08:29:49.6983057Z Skipping test file: interpolate_prompt_additional.test.cjs
+2026-04-09T08:29:49.6983396Z Copied: is_truthy.cjs
+2026-04-09T08:29:49.6983645Z Skipping test file: is_truthy.test.cjs
+2026-04-09T08:29:49.6983929Z Copied: json_repair_helpers.cjs
+2026-04-09T08:29:49.6984227Z Skipping test file: json_repair_helpers.test.cjs
+2026-04-09T08:29:49.6984557Z Copied: limit_enforcement_helpers.cjs
+2026-04-09T08:29:49.6984887Z Skipping test file: limit_enforcement_helpers.test.cjs
+2026-04-09T08:29:49.6985223Z Copied: link_sub_issue.cjs
+2026-04-09T08:29:49.6985489Z Skipping test file: link_sub_issue.test.cjs
+2026-04-09T08:29:49.6985789Z Copied: load_agent_output.cjs
+2026-04-09T08:29:49.6986079Z Skipping test file: load_agent_output.test.cjs
+2026-04-09T08:29:49.6986457Z Copied: lock-issue.cjs
+2026-04-09T08:29:49.6986703Z Skipping test file: lock-issue.test.cjs
+2026-04-09T08:29:49.6986998Z Copied: log_parser_bootstrap.cjs
+2026-04-09T08:29:49.6987293Z Skipping test file: log_parser_bootstrap.test.cjs
+2026-04-09T08:29:49.6987733Z Copied: log_parser_shared.cjs
+2026-04-09T08:29:49.6988023Z Skipping test file: log_parser_shared.test.cjs
+2026-04-09T08:29:49.6988334Z Copied: manifest_file_helpers.cjs
+2026-04-09T08:29:49.6988826Z Skipping test file: manifest_file_helpers.test.cjs
+2026-04-09T08:29:49.6989175Z Copied: mark_pull_request_as_ready_for_review.cjs
+2026-04-09T08:29:49.6989504Z Copied: markdown_code_region_balancer.cjs
+2026-04-09T08:29:49.6989851Z Skipping test file: markdown_code_region_balancer.test.cjs
+2026-04-09T08:29:49.6990207Z Copied: markdown_transformer.cjs
+2026-04-09T08:29:49.6990502Z Skipping test file: markdown_transformer.test.cjs
+2026-04-09T08:29:49.6990822Z Copied: markdown_unfencing.cjs
+2026-04-09T08:29:49.6991235Z Skipping test file: markdown_unfencing.test.cjs
+2026-04-09T08:29:49.6991552Z Copied: mcp-scripts-runner.cjs
+2026-04-09T08:29:49.6991855Z Skipping test file: mcp-scripts-runner.test.cjs
+2026-04-09T08:29:49.6992170Z Copied: mcp_enhanced_errors.cjs
+2026-04-09T08:29:49.6992469Z Skipping test file: mcp_enhanced_errors.test.cjs
+2026-04-09T08:29:49.6992778Z Copied: mcp_handler_go.cjs
+2026-04-09T08:29:49.6993051Z Skipping test file: mcp_handler_go.test.cjs
+2026-04-09T08:29:49.6993354Z Copied: mcp_handler_javascript.cjs
+2026-04-09T08:29:49.6993670Z Skipping test file: mcp_handler_javascript.test.cjs
+2026-04-09T08:29:49.6994007Z Copied: mcp_handler_python.cjs
+2026-04-09T08:29:49.6994274Z Copied: mcp_handler_shell.cjs
+2026-04-09T08:29:49.6994542Z Copied: mcp_http_transport.cjs
+2026-04-09T08:29:49.6994835Z Skipping test file: mcp_http_transport.test.cjs
+2026-04-09T08:29:49.6995150Z Copied: mcp_logger.cjs
+2026-04-09T08:29:49.6995393Z Skipping test file: mcp_logger.test.cjs
+2026-04-09T08:29:49.6995697Z Copied: mcp_scripts_bootstrap.cjs
+2026-04-09T08:29:49.6996002Z Skipping test file: mcp_scripts_bootstrap.test.cjs
+2026-04-09T08:29:49.6996335Z Copied: mcp_scripts_config_loader.cjs
+2026-04-09T08:29:49.6996656Z Skipping test file: mcp_scripts_config_loader.test.cjs
+2026-04-09T08:29:49.6996994Z Copied: mcp_scripts_mcp_server.cjs
+2026-04-09T08:29:49.6997304Z Skipping test file: mcp_scripts_mcp_server.test.cjs
+2026-04-09T08:29:49.6997636Z Copied: mcp_scripts_mcp_server_http.cjs
+2026-04-09T08:29:49.6997978Z Skipping test file: mcp_scripts_mcp_server_http.test.cjs
+2026-04-09T08:29:49.6998321Z Copied: mcp_scripts_tool_factory.cjs
+2026-04-09T08:29:49.6999188Z Skipping test file: mcp_scripts_tool_factory.test.cjs
+2026-04-09T08:29:49.6999536Z Copied: mcp_scripts_validation.cjs
+2026-04-09T08:29:49.6999865Z Skipping test file: mcp_scripts_validation.test.cjs
+2026-04-09T08:29:49.7000321Z Copied: mcp_server_core.cjs
+2026-04-09T08:29:49.7000616Z Skipping test file: mcp_server_core.test.cjs
+2026-04-09T08:29:49.7000943Z Copied: merge_remote_agent_github_folder.cjs
+2026-04-09T08:29:49.7001250Z Copied: messages.cjs
+2026-04-09T08:29:49.7001493Z Skipping test file: messages.test.cjs
+2026-04-09T08:29:49.7001797Z Copied: messages_close_discussion.cjs
+2026-04-09T08:29:49.7002073Z Copied: messages_core.cjs
+2026-04-09T08:29:49.7002326Z Copied: messages_footer.cjs
+2026-04-09T08:29:49.7002578Z Copied: messages_run_status.cjs
+2026-04-09T08:29:49.7002841Z Copied: messages_staged.cjs
+2026-04-09T08:29:49.7003086Z Copied: missing_data.cjs
+2026-04-09T08:29:49.7003349Z Skipping test file: missing_data.test.cjs
+2026-04-09T08:29:49.7003650Z Copied: missing_info_formatter.cjs
+2026-04-09T08:29:49.7003955Z Skipping test file: missing_info_formatter.test.cjs
+2026-04-09T08:29:49.7004287Z Copied: missing_issue_helpers.cjs
+2026-04-09T08:29:49.7004588Z Skipping test file: missing_issue_helpers.test.cjs
+2026-04-09T08:29:49.7004922Z Copied: missing_messages_helper.cjs
+2026-04-09T08:29:49.7005238Z Skipping test file: missing_messages_helper.test.cjs
+2026-04-09T08:29:49.7005568Z Copied: missing_tool.cjs
+2026-04-09T08:29:49.7005824Z Skipping test file: missing_tool.test.cjs
+2026-04-09T08:29:49.7006111Z Copied: noop.cjs
+2026-04-09T08:29:49.7006344Z Skipping test file: noop.test.cjs
+2026-04-09T08:29:49.7006610Z Copied: noop_handler.cjs
+2026-04-09T08:29:49.7006869Z Skipping test file: noop_handler.test.cjs
+2026-04-09T08:29:49.7007165Z Copied: normalize_branch_name.cjs
+2026-04-09T08:29:49.7007476Z Skipping test file: normalize_branch_name.test.cjs
+2026-04-09T08:29:49.7007795Z Copied: notify_comment_error.cjs
+2026-04-09T08:29:49.7008091Z Skipping test file: notify_comment_error.test.cjs
+2026-04-09T08:29:49.7008405Z Copied: parse_claude_log.cjs
+2026-04-09T08:29:49.7008896Z Skipping test file: parse_claude_log.test.cjs
+2026-04-09T08:29:49.7009198Z Copied: parse_codex_log.cjs
+2026-04-09T08:29:49.7009485Z Skipping test file: parse_codex_log.test.cjs
+2026-04-09T08:29:49.7009795Z Copied: parse_copilot_log.cjs
+2026-04-09T08:29:49.7010077Z Skipping test file: parse_copilot_log.test.cjs
+2026-04-09T08:29:49.7010508Z Copied: parse_custom_log.cjs
+2026-04-09T08:29:49.7010790Z Skipping test file: parse_custom_log.test.cjs
+2026-04-09T08:29:49.7011103Z Copied: parse_firewall_logs.cjs
+2026-04-09T08:29:49.7011397Z Skipping test file: parse_firewall_logs.test.cjs
+2026-04-09T08:29:49.7011716Z Copied: parse_gemini_log.cjs
+2026-04-09T08:29:49.7011995Z Skipping test file: parse_gemini_log.test.cjs
+2026-04-09T08:29:49.7012310Z Copied: parse_mcp_gateway_log.cjs
+2026-04-09T08:29:49.7012621Z Skipping test file: parse_mcp_gateway_log.test.cjs
+2026-04-09T08:29:49.7012941Z Copied: parse_mcp_scripts_logs.cjs
+2026-04-09T08:29:49.7013256Z Skipping test file: parse_mcp_scripts_logs.test.cjs
+2026-04-09T08:29:49.7013604Z Copied: parse_threat_detection_results.cjs
+2026-04-09T08:29:49.7013909Z Copied: pr_helpers.cjs
+2026-04-09T08:29:49.7014168Z Skipping test file: pr_helpers.test.cjs
+2026-04-09T08:29:49.7014469Z Copied: pr_review_buffer.cjs
+2026-04-09T08:29:49.7014748Z Skipping test file: pr_review_buffer.test.cjs
+2026-04-09T08:29:49.7015068Z Copied: push_repo_memory.cjs
+2026-04-09T08:29:49.7015346Z Skipping test file: push_repo_memory.test.cjs
+2026-04-09T08:29:49.7015665Z Copied: push_to_pull_request_branch.cjs
+2026-04-09T08:29:49.7016009Z Skipping test file: push_to_pull_request_branch.test.cjs
+2026-04-09T08:29:49.7016343Z Copied: read_buffer.cjs
+2026-04-09T08:29:49.7016602Z Skipping test file: read_buffer.test.cjs
+2026-04-09T08:29:49.7016890Z Copied: redact_secrets.cjs
+2026-04-09T08:29:49.7017163Z Skipping test file: redact_secrets.test.cjs
+2026-04-09T08:29:49.7017461Z Copied: remove_duplicate_title.cjs
+2026-04-09T08:29:49.7017772Z Skipping test file: remove_duplicate_title.test.cjs
+2026-04-09T08:29:49.7018087Z Copied: remove_labels.cjs
+2026-04-09T08:29:49.7018352Z Skipping test file: remove_labels.test.cjs
+2026-04-09T08:29:49.7018847Z Copied: render_template.cjs
+2026-04-09T08:29:49.7019223Z Skipping test file: render_template.test.cjs
+2026-04-09T08:29:49.7019852Z Copied: reply_to_pr_review_comment.cjs
+2026-04-09T08:29:49.7020205Z Skipping test file: reply_to_pr_review_comment.test.cjs
+2026-04-09T08:29:49.7020668Z Copied: repo_helpers.cjs
+2026-04-09T08:29:49.7020930Z Skipping test file: repo_helpers.test.cjs
+2026-04-09T08:29:49.7021231Z Copied: resolve_mentions.cjs
+2026-04-09T08:29:49.7021511Z Skipping test file: resolve_mentions.test.cjs
+2026-04-09T08:29:49.7021832Z Copied: resolve_mentions_from_payload.cjs
+2026-04-09T08:29:49.7022149Z Copied: resolve_pr_review_thread.cjs
+2026-04-09T08:29:49.7022473Z Skipping test file: resolve_pr_review_thread.test.cjs
+2026-04-09T08:29:49.7022814Z Copied: run_operation_update_upgrade.cjs
+2026-04-09T08:29:49.7023154Z Skipping test file: run_operation_update_upgrade.test.cjs
+2026-04-09T08:29:49.7023499Z Copied: runtime_import.cjs
+2026-04-09T08:29:49.7023763Z Skipping test file: runtime_import.test.cjs
+2026-04-09T08:29:49.7024090Z Copied: safe-outputs-mcp-server.cjs
+2026-04-09T08:29:49.7024378Z Copied: safe_output_handler_manager.cjs
+2026-04-09T08:29:49.7024719Z Skipping test file: safe_output_handler_manager.test.cjs
+2026-04-09T08:29:49.7025064Z Copied: safe_output_helpers.cjs
+2026-04-09T08:29:49.7025363Z Skipping test file: safe_output_helpers.test.cjs
+2026-04-09T08:29:49.7025684Z Copied: safe_output_manifest.cjs
+2026-04-09T08:29:49.7025984Z Skipping test file: safe_output_manifest.test.cjs
+2026-04-09T08:29:49.7026312Z Copied: safe_output_processor.cjs
+2026-04-09T08:29:49.7026615Z Skipping test file: safe_output_processor.test.cjs
+2026-04-09T08:29:49.7026945Z Copied: safe_output_summary.cjs
+2026-04-09T08:29:49.7027230Z Skipping test file: safe_output_summary.test.cjs
+2026-04-09T08:29:49.7027562Z Copied: safe_output_topological_sort.cjs
+2026-04-09T08:29:49.7027907Z Skipping test file: safe_output_topological_sort.test.cjs
+2026-04-09T08:29:49.7028263Z Copied: safe_output_type_validator.cjs
+2026-04-09T08:29:49.7029036Z Skipping test file: safe_output_type_validator.test.cjs
+2026-04-09T08:29:49.7029429Z Skipping test file: safe_output_types_validation.test.cjs
+2026-04-09T08:29:49.7029909Z Copied: safe_output_validator.cjs
+2026-04-09T08:29:49.7030212Z Skipping test file: safe_output_validator.test.cjs
+2026-04-09T08:29:49.7030546Z Copied: safe_outputs_action_outputs.cjs
+2026-04-09T08:29:49.7030886Z Skipping test file: safe_outputs_action_outputs.test.cjs
+2026-04-09T08:29:49.7031234Z Copied: safe_outputs_append.cjs
+2026-04-09T08:29:49.7031526Z Skipping test file: safe_outputs_append.test.cjs
+2026-04-09T08:29:49.7031856Z Copied: safe_outputs_bootstrap.cjs
+2026-04-09T08:29:49.7032173Z Skipping test file: safe_outputs_bootstrap.test.cjs
+2026-04-09T08:29:49.7032552Z Skipping test file: safe_outputs_branch_detection.test.cjs
+2026-04-09T08:29:49.7032903Z Copied: safe_outputs_config.cjs
+2026-04-09T08:29:49.7033195Z Skipping test file: safe_outputs_config.test.cjs
+2026-04-09T08:29:49.7033516Z Copied: safe_outputs_handlers.cjs
+2026-04-09T08:29:49.7033822Z Skipping test file: safe_outputs_handlers.test.cjs
+2026-04-09T08:29:49.7034237Z Skipping test file: safe_outputs_mcp_add_comment_constraints.test.cjs
+2026-04-09T08:29:49.7034641Z Copied: safe_outputs_mcp_client.cjs
+2026-04-09T08:29:49.7034954Z Skipping test file: safe_outputs_mcp_client.test.cjs
+2026-04-09T08:29:49.7035369Z Skipping test file: safe_outputs_mcp_error_messages.test.cjs
+2026-04-09T08:29:49.7035781Z Skipping test file: safe_outputs_mcp_large_content.test.cjs
+2026-04-09T08:29:49.7036205Z Skipping test file: safe_outputs_mcp_schema_validation.test.cjs
+2026-04-09T08:29:49.7036574Z Copied: safe_outputs_mcp_server.cjs
+2026-04-09T08:29:49.7036895Z Skipping test file: safe_outputs_mcp_server.test.cjs
+2026-04-09T08:29:49.7037730Z Skipping test file: safe_outputs_mcp_server_defaults.test.cjs
+2026-04-09T08:29:49.7040529Z Copied: safe_outputs_mcp_server_http.cjs
+2026-04-09T08:29:49.7040992Z Skipping test file: safe_outputs_mcp_server_http_dispatch.test.cjs
+2026-04-09T08:29:49.7041621Z Skipping test file: safe_outputs_mcp_server_patch.test.cjs
+2026-04-09T08:29:49.7042020Z Copied: safe_outputs_tools_loader.cjs
+2026-04-09T08:29:49.7042364Z Skipping test file: safe_outputs_tools_loader.test.cjs
+2026-04-09T08:29:49.7042772Z Skipping test file: safe_outputs_type_validation.test.cjs
+2026-04-09T08:29:49.7043115Z Copied: sanitize_content.cjs
+2026-04-09T08:29:49.7043406Z Skipping test file: sanitize_content.test.cjs
+2026-04-09T08:29:49.7043717Z Copied: sanitize_content_core.cjs
+2026-04-09T08:29:49.7044002Z Copied: sanitize_incoming_text.cjs
+2026-04-09T08:29:49.7044285Z Copied: sanitize_label_content.cjs
+2026-04-09T08:29:49.7045228Z Skipping test file: sanitize_label_content.test.cjs
+2026-04-09T08:29:49.7045573Z Copied: sanitize_output.cjs
+2026-04-09T08:29:49.7045855Z Skipping test file: sanitize_output.test.cjs
+2026-04-09T08:29:49.7046166Z Copied: sanitize_title.cjs
+2026-04-09T08:29:49.7046429Z Skipping test file: sanitize_title.test.cjs
+2026-04-09T08:29:49.7046734Z Copied: sanitize_workflow_name.cjs
+2026-04-09T08:29:49.7047047Z Skipping test file: sanitize_workflow_name.test.cjs
+2026-04-09T08:29:49.7047373Z Copied: sanitized_logging.cjs
+2026-04-09T08:29:49.7047666Z Skipping test file: sanitized_logging.test.cjs
+2026-04-09T08:29:49.7047987Z Copied: set_issue_type.cjs
+2026-04-09T08:29:49.7048255Z Skipping test file: set_issue_type.test.cjs
+2026-04-09T08:29:49.7048755Z Copied: setup_globals.cjs
+2026-04-09T08:29:49.7049039Z Skipping test file: setup_sh_file_lists.test.cjs
+2026-04-09T08:29:49.7049362Z Copied: setup_threat_detection.cjs
+2026-04-09T08:29:49.7049629Z Copied: shim.cjs
+2026-04-09T08:29:49.7049850Z Copied: staged_preview.cjs
+2026-04-09T08:29:49.7050117Z Skipping test file: staged_preview.test.cjs
+2026-04-09T08:29:49.7050451Z Copied: sub_issue_helpers.cjs
+2026-04-09T08:29:49.7050753Z Skipping test file: sub_issue_helpers.test.cjs
+2026-04-09T08:29:49.7051071Z Copied: submit_pr_review.cjs
+2026-04-09T08:29:49.7051355Z Skipping test file: submit_pr_review.test.cjs
+2026-04-09T08:29:49.7051677Z Copied: substitute_placeholders.cjs
+2026-04-09T08:29:49.7051999Z Skipping test file: substitute_placeholders.test.cjs
+2026-04-09T08:29:49.7052329Z Copied: templatable.cjs
+2026-04-09T08:29:49.7052732Z Skipping test file: templatable.test.cjs
+2026-04-09T08:29:49.7053036Z Copied: temporary_id.cjs
+2026-04-09T08:29:49.7053298Z Skipping test file: temporary_id.test.cjs
+2026-04-09T08:29:49.7053608Z Copied: test-live-github-api.cjs
+2026-04-09T08:29:49.7053889Z Copied: unassign_from_user.cjs
+2026-04-09T08:29:49.7054182Z Skipping test file: unassign_from_user.test.cjs
+2026-04-09T08:29:49.7054486Z Copied: unlock-issue.cjs
+2026-04-09T08:29:49.7054754Z Skipping test file: unlock-issue.test.cjs
+2026-04-09T08:29:49.7055063Z Copied: update_activation_comment.cjs
+2026-04-09T08:29:49.7055393Z Skipping test file: update_activation_comment.test.cjs
+2026-04-09T08:29:49.7055742Z Copied: update_context_helpers.cjs
+2026-04-09T08:29:49.7056050Z Skipping test file: update_context_helpers.test.cjs
+2026-04-09T08:29:49.7056386Z Copied: update_discussion.cjs
+2026-04-09T08:29:49.7056659Z Copied: update_handler_factory.cjs
+2026-04-09T08:29:49.7056976Z Skipping test file: update_handler_factory.test.cjs
+2026-04-09T08:29:49.7057305Z Copied: update_issue.cjs
+2026-04-09T08:29:49.7057565Z Skipping test file: update_issue.test.cjs
+2026-04-09T08:29:49.7057897Z Skipping test file: update_issue_generator.test.cjs
+2026-04-09T08:29:49.7058232Z Copied: update_pr_description_helpers.cjs
+2026-04-09T08:29:49.7058783Z Skipping test file: update_pr_description_helpers.test.cjs
+2026-04-09T08:29:49.7059133Z Copied: update_project.cjs
+2026-04-09T08:29:49.7059401Z Skipping test file: update_project.test.cjs
+2026-04-09T08:29:49.7059697Z Copied: update_pull_request.cjs
+2026-04-09T08:29:49.7059990Z Skipping test file: update_pull_request.test.cjs
+2026-04-09T08:29:49.7060297Z Copied: update_release.cjs
+2026-04-09T08:29:49.7060560Z Skipping test file: update_release.test.cjs
+2026-04-09T08:29:49.7060854Z Copied: update_runner.cjs
+2026-04-09T08:29:49.7061112Z Skipping test file: update_runner.test.cjs
+2026-04-09T08:29:49.7061511Z Copied: upload_assets.cjs
+2026-04-09T08:29:49.7061792Z Skipping test file: upload_assets.test.cjs
+2026-04-09T08:29:49.7062114Z Copied: validate_context_variables.cjs
+2026-04-09T08:29:49.7062451Z Skipping test file: validate_context_variables.test.cjs
+2026-04-09T08:29:49.7062803Z Copied: validate_lockdown_requirements.cjs
+2026-04-09T08:29:49.7063155Z Skipping test file: validate_lockdown_requirements.test.cjs
+2026-04-09T08:29:49.7063514Z Copied: validate_memory_files.cjs
+2026-04-09T08:29:49.7063827Z Skipping test file: validate_memory_files.test.cjs
+2026-04-09T08:29:49.7064153Z Copied: validate_secrets.cjs
+2026-04-09T08:29:49.7064438Z Skipping test file: validate_secrets.test.cjs
+2026-04-09T08:29:49.7064749Z Copied: workflow_metadata_helpers.cjs
+2026-04-09T08:29:49.7065079Z Skipping test file: workflow_metadata_helpers.test.cjs
+2026-04-09T08:29:49.7065421Z Copied: write_large_content_to_file.cjs
+2026-04-09T08:29:49.7065762Z Skipping test file: write_large_content_to_file.test.cjs
+2026-04-09T08:29:49.7066114Z Copied: package-lock.json
+2026-04-09T08:29:49.7066365Z Copied: package.json
+2026-04-09T08:29:49.7066602Z Copied: safe_outputs_tools.json
+2026-04-09T08:29:49.7066874Z Copied: tsconfig.build.json
+2026-04-09T08:29:49.7067123Z Copied: tsconfig.json
+2026-04-09T08:29:49.7067666Z Found shell scripts directory: /home/runner/work/_actions/github/gh-aw/32b3a711a9ee97d38e3989c90af0385aff0066a7/actions/setup/sh
+2026-04-09T08:29:49.7068291Z Copied shell script: append_agent_step_summary.sh
+2026-04-09T08:29:49.7068792Z Copied shell script: check_mcp_servers.sh
+2026-04-09T08:29:49.7069115Z Copied shell script: check_mcp_servers_test.sh
+2026-04-09T08:29:49.7069438Z Copied shell script: clean_git_credentials.sh
+2026-04-09T08:29:49.7069775Z Copied shell script: clean_git_credentials_test.sh
+2026-04-09T08:29:49.7070114Z Copied shell script: clone_repo_memory_branch.sh
+2026-04-09T08:29:49.7070469Z Copied shell script: convert_gateway_config_claude.sh
+2026-04-09T08:29:49.7070844Z Copied shell script: convert_gateway_config_codex.sh
+2026-04-09T08:29:49.7071216Z Copied shell script: convert_gateway_config_codex_test.sh
+2026-04-09T08:29:49.7071744Z Copied shell script: convert_gateway_config_copilot.sh
+2026-04-09T08:29:49.7072108Z Copied shell script: convert_gateway_config_gemini.sh
+2026-04-09T08:29:49.7072564Z Copied shell script: create_cache_memory_dir.sh
+2026-04-09T08:29:49.7072895Z Copied shell script: create_gh_aw_tmp_dir.sh
+2026-04-09T08:29:49.7073213Z Copied shell script: create_prompt_first.sh
+2026-04-09T08:29:49.7073561Z Copied shell script: detect_inference_access_error.sh
+2026-04-09T08:29:49.7073901Z Copied shell script: download_docker_images.sh
+2026-04-09T08:29:49.7074244Z Copied shell script: download_docker_images_test.sh
+2026-04-09T08:29:49.7074578Z Copied shell script: generate_git_patch.sh
+2026-04-09T08:29:49.7074885Z Copied shell script: install_awf_binary.sh
+2026-04-09T08:29:49.7075192Z Copied shell script: install_copilot_cli.sh
+2026-04-09T08:29:49.7075511Z Copied shell script: install_docker_macos.sh
+2026-04-09T08:29:49.7075824Z Copied shell script: print_prompt_summary.sh
+2026-04-09T08:29:49.7076130Z Copied shell script: sanitize_path.sh
+2026-04-09T08:29:49.7076431Z Copied shell script: sanitize_path_test.sh
+2026-04-09T08:29:49.7076726Z Copied shell script: start_mcp_gateway.sh
+2026-04-09T08:29:49.7077042Z Copied shell script: start_mcp_gateway_test.sh
+2026-04-09T08:29:49.7077368Z Copied shell script: start_mcp_scripts_server.sh
+2026-04-09T08:29:49.7077706Z Copied shell script: start_safe_outputs_server.sh
+2026-04-09T08:29:49.7078026Z Copied shell script: stop_mcp_gateway.sh
+2026-04-09T08:29:49.7078339Z Copied shell script: validate_gatewayed_server.sh
+2026-04-09T08:29:49.7078871Z Copied shell script: validate_gatewayed_server_test.sh
+2026-04-09T08:29:49.7079227Z Copied shell script: validate_multi_secret.sh
+2026-04-09T08:29:49.7079584Z Copied shell script: validate_prompt_placeholders.sh
+2026-04-09T08:29:49.7079966Z Copied shell script: validate_prompt_placeholders_test.sh
+2026-04-09T08:29:49.7080438Z Copied shell script: verify_mcp_gateway_health.sh
+2026-04-09T08:29:49.7080804Z Successfully copied 266 files to /opt/gh-aw/actions
+2026-04-09T08:29:49.7081193Z Copying prompt markdown files to /opt/gh-aw/prompts
+2026-04-09T08:29:49.7081832Z Found markdown prompts directory: /home/runner/work/_actions/github/gh-aw/32b3a711a9ee97d38e3989c90af0385aff0066a7/actions/setup/md
+2026-04-09T08:29:49.7082445Z Copied prompt: agent_failure_comment.md
+2026-04-09T08:29:49.7082749Z Copied prompt: agent_failure_issue.md
+2026-04-09T08:29:49.7083039Z Copied prompt: cache_memory_prompt.md
+2026-04-09T08:29:49.7083340Z Copied prompt: cache_memory_prompt_multi.md
+2026-04-09T08:29:49.7083648Z Copied prompt: inference_access_error.md
+2026-04-09T08:29:49.7083949Z Copied prompt: issue_group_parent.md
+2026-04-09T08:29:49.7084281Z Copied prompt: manifest_protection_create_pr_fallback.md
+2026-04-09T08:29:49.7084681Z Copied prompt: manifest_protection_push_failed_fallback.md
+2026-04-09T08:29:49.7085081Z Copied prompt: manifest_protection_push_to_pr_fallback.md
+2026-04-09T08:29:49.7085424Z Copied prompt: markdown.md
+2026-04-09T08:29:49.7085680Z Copied prompt: missing_data_issue.md
+2026-04-09T08:29:49.7085969Z Copied prompt: missing_tool_issue.md
+2026-04-09T08:29:49.7086286Z Copied prompt: noop_comment.md
+2026-04-09T08:29:49.7086550Z Copied prompt: noop_runs_issue.md
+2026-04-09T08:29:49.7086830Z Copied prompt: playwright_prompt.md
+2026-04-09T08:29:49.7087112Z Copied prompt: pr_checkout_failure.md
+2026-04-09T08:29:49.7087403Z Copied prompt: pr_context_prompt.md
+2026-04-09T08:29:49.7087683Z Copied prompt: repo_memory_prompt.md
+2026-04-09T08:29:49.7087976Z Copied prompt: repo_memory_prompt_multi.md
+2026-04-09T08:29:49.7088294Z Copied prompt: safe_outputs_auto_create_issue.md
+2026-04-09T08:29:49.7088843Z Copied prompt: safe_outputs_create_pull_request.md
+2026-04-09T08:29:49.7089179Z Copied prompt: safe_outputs_prompt.md
+2026-04-09T08:29:49.7089493Z Copied prompt: safe_outputs_push_to_pr_branch.md
+2026-04-09T08:29:49.7089825Z Copied prompt: temp_folder_prompt.md
+2026-04-09T08:29:49.7090111Z Copied prompt: threat_detection.md
+2026-04-09T08:29:49.7090401Z Copied prompt: workflow_install_note.md
+2026-04-09T08:29:49.7090826Z Copied prompt: workflow_recompile_issue.md
+2026-04-09T08:29:49.7091128Z Copied prompt: xpia.md
+2026-04-09T08:29:49.7091429Z Successfully copied 28 prompt files to /opt/gh-aw/prompts
+2026-04-09T08:29:49.7091819Z Copying mcp-scripts files to /opt/gh-aw/mcp-scripts
+2026-04-09T08:29:49.7092170Z Copied mcp-scripts: mcp_scripts_bootstrap.cjs
+2026-04-09T08:29:49.7092507Z Copied mcp-scripts: mcp_scripts_config_loader.cjs
+2026-04-09T08:29:49.7092854Z Copied mcp-scripts: mcp_scripts_mcp_server.cjs
+2026-04-09T08:29:49.7093191Z Copied mcp-scripts: mcp_scripts_mcp_server_http.cjs
+2026-04-09T08:29:49.7093578Z Copied mcp-scripts: mcp_scripts_tool_factory.cjs
+2026-04-09T08:29:49.7093909Z Copied mcp-scripts: mcp_scripts_validation.cjs
+2026-04-09T08:29:49.7094227Z Copied mcp-scripts: mcp_server_core.cjs
+2026-04-09T08:29:49.7094520Z Copied mcp-scripts: mcp_logger.cjs
+2026-04-09T08:29:49.7094812Z Copied mcp-scripts: mcp_http_transport.cjs
+2026-04-09T08:29:49.7095119Z Copied mcp-scripts: mcp_handler_shell.cjs
+2026-04-09T08:29:49.7095426Z Copied mcp-scripts: mcp_handler_python.cjs
+2026-04-09T08:29:49.7095729Z Copied mcp-scripts: mcp_handler_go.cjs
+2026-04-09T08:29:49.7096034Z Copied mcp-scripts: mcp_handler_javascript.cjs
+2026-04-09T08:29:49.7096348Z Copied mcp-scripts: read_buffer.cjs
+2026-04-09T08:29:49.7096653Z Copied mcp-scripts: generate_mcp_scripts_config.cjs
+2026-04-09T08:29:49.7096980Z Copied mcp-scripts: setup_globals.cjs
+2026-04-09T08:29:49.7097263Z Copied mcp-scripts: error_helpers.cjs
+2026-04-09T08:29:49.7097544Z Copied mcp-scripts: error_codes.cjs
+2026-04-09T08:29:49.7097831Z Copied mcp-scripts: mcp_enhanced_errors.cjs
+2026-04-09T08:29:49.7098124Z Copied mcp-scripts: shim.cjs
+2026-04-09T08:29:49.7098403Z Copied mcp-scripts: mcp-scripts-runner.cjs
+2026-04-09T08:29:49.7099096Z Successfully copied 21 mcp-scripts files to /opt/gh-aw/mcp-scripts
+2026-04-09T08:29:49.7099551Z Copying safe-outputs files to /opt/gh-aw/safeoutputs
+2026-04-09T08:29:49.7099912Z Copied safe-outputs: safe_outputs_mcp_server.cjs
+2026-04-09T08:29:49.7100276Z Copied safe-outputs: safe_outputs_mcp_server_http.cjs
+2026-04-09T08:29:49.7100631Z Copied safe-outputs: safe_outputs_bootstrap.cjs
+2026-04-09T08:29:49.7100973Z Copied safe-outputs: safe_outputs_tools_loader.cjs
+2026-04-09T08:29:49.7101315Z Copied safe-outputs: safe_outputs_config.cjs
+2026-04-09T08:29:49.7101635Z Copied safe-outputs: safe_outputs_handlers.cjs
+2026-04-09T08:29:49.7101964Z Copied safe-outputs: safe_outputs_append.cjs
+2026-04-09T08:29:49.7102272Z Copied safe-outputs: mcp_server_core.cjs
+2026-04-09T08:29:49.7102571Z Copied safe-outputs: mcp_logger.cjs
+2026-04-09T08:29:49.7102859Z Copied safe-outputs: mcp_http_transport.cjs
+2026-04-09T08:29:49.7103172Z Copied safe-outputs: mcp_handler_python.cjs
+2026-04-09T08:29:49.7103480Z Copied safe-outputs: mcp_handler_shell.cjs
+2026-04-09T08:29:49.7103787Z Copied safe-outputs: mcp_handler_go.cjs
+2026-04-09T08:29:49.7104106Z Copied safe-outputs: mcp_handler_javascript.cjs
+2026-04-09T08:29:49.7104419Z Copied safe-outputs: read_buffer.cjs
+2026-04-09T08:29:49.7104737Z Copied safe-outputs: mcp_scripts_validation.cjs
+2026-04-09T08:29:49.7105048Z Copied safe-outputs: messages.cjs
+2026-04-09T08:29:49.7105330Z Copied safe-outputs: messages_core.cjs
+2026-04-09T08:29:49.7105617Z Copied safe-outputs: messages_footer.cjs
+2026-04-09T08:29:49.7105942Z Copied safe-outputs: messages_run_status.cjs
+2026-04-09T08:29:49.7106244Z Copied safe-outputs: messages_staged.cjs
+2026-04-09T08:29:49.7106565Z Copied safe-outputs: messages_close_discussion.cjs
+2026-04-09T08:29:49.7106895Z Copied safe-outputs: estimate_tokens.cjs
+2026-04-09T08:29:49.7107190Z Copied safe-outputs: generate_git_patch.cjs
+2026-04-09T08:29:49.7107495Z Copied safe-outputs: get_base_branch.cjs
+2026-04-09T08:29:49.7107788Z Copied safe-outputs: get_current_branch.cjs
+2026-04-09T08:29:49.7108113Z Copied safe-outputs: normalize_branch_name.cjs
+2026-04-09T08:29:49.7108639Z Copied safe-outputs: write_large_content_to_file.cjs
+2026-04-09T08:29:49.7109006Z Copied safe-outputs: generate_compact_schema.cjs
+2026-04-09T08:29:49.7109434Z Copied safe-outputs: setup_globals.cjs
+2026-04-09T08:29:49.7109731Z Copied safe-outputs: error_helpers.cjs
+2026-04-09T08:29:49.7110015Z Copied safe-outputs: error_codes.cjs
+2026-04-09T08:29:49.7110298Z Copied safe-outputs: git_helpers.cjs
+2026-04-09T08:29:49.7110590Z Copied safe-outputs: find_repo_checkout.cjs
+2026-04-09T08:29:49.7110903Z Copied safe-outputs: mcp_enhanced_errors.cjs
+2026-04-09T08:29:49.7111229Z Copied safe-outputs: comment_limit_helpers.cjs
+2026-04-09T08:29:49.7111534Z Copied safe-outputs: shim.cjs
+2026-04-09T08:29:49.7111802Z Copied safe-outputs: repo_helpers.cjs
+2026-04-09T08:29:49.7112103Z Copied safe-outputs: glob_pattern_helpers.cjs
+2026-04-09T08:29:49.7112410Z Copied safe-outputs: handler_auth.cjs
+2026-04-09T08:29:49.7112711Z Copied safe-outputs: missing_messages_helper.cjs
+2026-04-09T08:29:49.7113056Z Copied safe-outputs: firewall_blocked_domains.cjs
+2026-04-09T08:29:49.7113400Z Copied safe-outputs: missing_info_formatter.cjs
+2026-04-09T08:29:49.7113735Z Copied safe-outputs: sanitize_content_core.cjs
+2026-04-09T08:29:49.7114087Z Copied safe-outputs: markdown_code_region_balancer.cjs
+2026-04-09T08:29:49.7114418Z Copied safe-outputs: temporary_id.cjs
+2026-04-09T08:29:49.7114736Z Copied safe-outputs MCP entry point: mcp-server.cjs
+2026-04-09T08:29:49.7115084Z Copied safe-outputs tools definition: tools.json
+2026-04-09T08:29:49.7115424Z Created empty config.json for safe-outputs server
+2026-04-09T08:29:49.7115823Z Successfully copied 48 safe-outputs files to /opt/gh-aw/safeoutputs
+2026-04-09T08:29:49.7116291Z Custom tokens not enabled - skipping @actions/github installation
+2026-04-09T08:29:49.7424386Z ##[group]Run actions/download-artifact@70fc10c6e5e1ce46ad2ea6f2b72d43f7d47b13c3
+2026-04-09T08:29:49.7424894Z with:
+2026-04-09T08:29:49.7425105Z   name: agent-output
+2026-04-09T08:29:49.7425359Z   path: /tmp/gh-aw/safeoutputs/
+2026-04-09T08:29:49.7425636Z   merge-multiple: false
+2026-04-09T08:29:49.7425901Z   repository: KietNhiTran/avis-prototype
+2026-04-09T08:29:49.7426202Z   run-id: 24179613525
+2026-04-09T08:29:49.7426447Z   skip-decompress: false
+2026-04-09T08:29:49.7426687Z   digest-mismatch: error
+2026-04-09T08:29:49.7426925Z ##[endgroup]
+2026-04-09T08:29:49.9920909Z Downloading single artifact
+2026-04-09T08:29:50.1077170Z ##[error]Unable to download artifact(s): Artifact not found for name: agent-output
+        Please ensure that your artifact is not expired and the artifact was uploaded using a compatible version of toolkit/upload-artifact.
+        For more information, visit the GitHub Artifacts FAQ: https://github.com/actions/toolkit/blob/main/packages/artifact/docs/faq.md
+2026-04-09T08:29:50.1300617Z ##[group]Run actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd
+2026-04-09T08:29:50.1301103Z with:
+2026-04-09T08:29:50.1301650Z   github-token: ***
+2026-04-09T08:29:50.1302406Z   script: const { setupGlobals } = require('/opt/gh-aw/actions/setup_globals.cjs');
+setupGlobals(core, github, context, exec, io);
+const { main } = require('/opt/gh-aw/actions/noop.cjs');
+await main();
+
+2026-04-09T08:29:50.1303218Z   debug: false
+2026-04-09T08:29:50.1303445Z   user-agent: actions/github-script
+2026-04-09T08:29:50.1303726Z   result-encoding: json
+2026-04-09T08:29:50.1303952Z   retries: 0
+2026-04-09T08:29:50.1304192Z   retry-exempt-status-codes: 400,401,403,404,422
+2026-04-09T08:29:50.1304500Z env:
+2026-04-09T08:29:50.1304696Z   GH_AW_AGENT_OUTPUT: 
+2026-04-09T08:29:50.1304930Z   GH_AW_NOOP_MAX: 1
+2026-04-09T08:29:50.1305222Z   GH_AW_WORKFLOW_NAME: AMA Judge — Project Progress Review
+2026-04-09T08:29:50.1305554Z ##[endgroup]
+2026-04-09T08:29:50.2156665Z No GH_AW_AGENT_OUTPUT environment variable found
+2026-04-09T08:29:50.2311515Z ##[group]Run actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd
+2026-04-09T08:29:50.2312006Z with:
+2026-04-09T08:29:50.2312484Z   github-token: ***
+2026-04-09T08:29:50.2313288Z   script: const { setupGlobals } = require('/opt/gh-aw/actions/setup_globals.cjs');
+setupGlobals(core, github, context, exec, io);
+const { main } = require('/opt/gh-aw/actions/missing_tool.cjs');
+await main();
+
+2026-04-09T08:29:50.2314335Z   debug: false
+2026-04-09T08:29:50.2314576Z   user-agent: actions/github-script
+2026-04-09T08:29:50.2314856Z   result-encoding: json
+2026-04-09T08:29:50.2315094Z   retries: 0
+2026-04-09T08:29:50.2315329Z   retry-exempt-status-codes: 400,401,403,404,422
+2026-04-09T08:29:50.2315630Z env:
+2026-04-09T08:29:50.2315821Z   GH_AW_AGENT_OUTPUT: 
+2026-04-09T08:29:50.2316122Z   GH_AW_WORKFLOW_NAME: AMA Judge — Project Progress Review
+2026-04-09T08:29:50.2316443Z ##[endgroup]
+2026-04-09T08:29:50.3402799Z Max count: unlimited
+2026-04-09T08:29:50.3538794Z ##[group]Run actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd
+2026-04-09T08:29:50.3539283Z with:
+2026-04-09T08:29:50.3539740Z   github-token: ***
+2026-04-09T08:29:50.3540567Z   script: const { setupGlobals } = require('/opt/gh-aw/actions/setup_globals.cjs');
+setupGlobals(core, github, context, exec, io);
+const { main } = require('/opt/gh-aw/actions/handle_agent_failure.cjs');
+await main();
+
+2026-04-09T08:29:50.3541450Z   debug: false
+2026-04-09T08:29:50.3541681Z   user-agent: actions/github-script
+2026-04-09T08:29:50.3541958Z   result-encoding: json
+2026-04-09T08:29:50.3542188Z   retries: 0
+2026-04-09T08:29:50.3542436Z   retry-exempt-status-codes: 400,401,403,404,422
+2026-04-09T08:29:50.3542731Z env:
+2026-04-09T08:29:50.3542930Z   GH_AW_AGENT_OUTPUT: 
+2026-04-09T08:29:50.3543223Z   GH_AW_WORKFLOW_NAME: AMA Judge — Project Progress Review
+2026-04-09T08:29:50.3543718Z   GH_AW_RUN_URL: https://github.com/KietNhiTran/avis-prototype/actions/runs/24179613525
+2026-04-09T08:29:50.3544199Z   GH_AW_AGENT_CONCLUSION: failure
+2026-04-09T08:29:50.3544471Z   GH_AW_WORKFLOW_ID: ama-judge-review
+2026-04-09T08:29:50.3544766Z   GH_AW_SECRET_VERIFICATION_RESULT: success
+2026-04-09T08:29:50.3545055Z   GH_AW_CHECKOUT_PR_SUCCESS: true
+2026-04-09T08:29:50.3545322Z   GH_AW_INFERENCE_ACCESS_ERROR: false
+2026-04-09T08:29:50.3545598Z   GH_AW_GROUP_REPORTS: false
+2026-04-09T08:29:50.3545856Z   GH_AW_FAILURE_REPORT_AS_ISSUE: true
+2026-04-09T08:29:50.3546125Z   GH_AW_TIMEOUT_MINUTES: 20
+2026-04-09T08:29:50.3546356Z ##[endgroup]
+2026-04-09T08:29:50.4503196Z Agent conclusion: failure
+2026-04-09T08:29:50.4508058Z Workflow name: AMA Judge — Project Progress Review
+2026-04-09T08:29:50.4511226Z Workflow ID: ama-judge-review
+2026-04-09T08:29:50.4513681Z Secret verification result: success
+2026-04-09T08:29:50.4516109Z Assignment error count: 0
+2026-04-09T08:29:50.4518794Z Create discussion error count: 0
+2026-04-09T08:29:50.4521291Z Code push failure count: 0
+2026-04-09T08:29:50.4523689Z Checkout PR success: true
+2026-04-09T08:29:50.4526088Z Inference access error: false
+2026-04-09T08:29:50.4530533Z Push repo-memory result: 
+2026-04-09T08:29:50.4699627Z Searching for pull request from branch: master
+2026-04-09T08:29:50.6662352Z No pull request found for branch: master
+2026-04-09T08:29:50.6665567Z Parent issue creation is disabled (group-reports: false)
+2026-04-09T08:29:50.6688299Z Checking for existing issue with title: "[aw] AMA Judge — Project Progress Review failed"
+2026-04-09T08:29:50.8070156Z No existing issue found, creating a new one
+2026-04-09T08:29:50.8109952Z No GH_AW_AGENT_OUTPUT environment variable found
+2026-04-09T08:29:51.2580481Z ✓ Created new issue #79: https://github.com/KietNhiTran/avis-prototype/issues/79
+2026-04-09T08:29:51.2722255Z ##[group]Run actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd
+2026-04-09T08:29:51.2722704Z with:
+2026-04-09T08:29:51.2723134Z   github-token: ***
+2026-04-09T08:29:51.2723956Z   script: const { setupGlobals } = require('/opt/gh-aw/actions/setup_globals.cjs');
+setupGlobals(core, github, context, exec, io);
+const { main } = require('/opt/gh-aw/actions/handle_noop_message.cjs');
+await main();
+
+2026-04-09T08:29:51.2724813Z   debug: false
+2026-04-09T08:29:51.2725037Z   user-agent: actions/github-script
+2026-04-09T08:29:51.2725316Z   result-encoding: json
+2026-04-09T08:29:51.2725541Z   retries: 0
+2026-04-09T08:29:51.2725785Z   retry-exempt-status-codes: 400,401,403,404,422
+2026-04-09T08:29:51.2726271Z env:
+2026-04-09T08:29:51.2726476Z   GH_AW_AGENT_OUTPUT: 
+2026-04-09T08:29:51.2726769Z   GH_AW_WORKFLOW_NAME: AMA Judge — Project Progress Review
+2026-04-09T08:29:51.2727261Z   GH_AW_RUN_URL: https://github.com/KietNhiTran/avis-prototype/actions/runs/24179613525
+2026-04-09T08:29:51.2727732Z   GH_AW_AGENT_CONCLUSION: failure
+2026-04-09T08:29:51.2727995Z   GH_AW_NOOP_MESSAGE: 
+2026-04-09T08:29:51.2728234Z   GH_AW_NOOP_REPORT_AS_ISSUE: true
+2026-04-09T08:29:51.2728868Z ##[endgroup]
+2026-04-09T08:29:51.3550309Z Workflow name: AMA Judge — Project Progress Review
+2026-04-09T08:29:51.3555367Z Run URL: https://github.com/KietNhiTran/avis-prototype/actions/runs/24179613525
+2026-04-09T08:29:51.3558123Z No-op message: 
+2026-04-09T08:29:51.3560995Z Agent conclusion: failure
+2026-04-09T08:29:51.3563462Z Report as issue: true
+2026-04-09T08:29:51.3565900Z No no-op message found, skipping
+2026-04-09T08:29:51.3777788Z Evaluate and set job outputs
+2026-04-09T08:29:51.3784917Z Cleaning up orphan processes
