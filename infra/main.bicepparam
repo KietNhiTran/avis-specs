@@ -36,13 +36,3 @@ param searchServiceName = 'zd-srch-avis-dev-sea'
 param searchSku = 'basic'
 param searchReplicaCount = 1
 param searchPartitionCount = 1
-
-// --- Optional: Container App / APIM Principal IDs ---
-// Leave empty for initial deployment; populate after compute stage
-param orchestratorPrincipalId = ''
-param climatePrincipalId = ''
-param marketPrincipalId = ''
-param dashboardPrincipalId = ''
-param apimPrincipalId = ''
-param searchPrincipalId = ''
-param openAiAccountName = ''

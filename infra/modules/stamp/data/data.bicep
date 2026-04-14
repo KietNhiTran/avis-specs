@@ -84,25 +84,6 @@ param searchReplicaCount int = 1
 @maxValue(1)
 param searchPartitionCount int = 1
 
-// --- RBAC configuration for Container Apps (optional — empty if Container Apps not yet deployed) ---
-
-@description('Principal ID of the Orchestrator Container App managed identity')
-param orchestratorPrincipalId string = ''
-
-@description('Principal ID of the Climate Agent Container App managed identity')
-param climatePrincipalId string = ''
-
-@description('Principal ID of the Market Agent Container App managed identity')
-param marketPrincipalId string = ''
-
-@description('Principal ID of the Dashboard Container App managed identity')
-param dashboardPrincipalId string = ''
-
-// --- Azure AI Foundry V2 configuration (optional — empty if not yet deployed) ---
-
-@description('Name of the Azure AI Foundry V2 account (for AI Search vectorization)')
-param openAiAccountName string = ''
-
 // --- Deployer identity configuration ---
 
 @description('Deployer principal ID for Storage Blob Data Contributor role assignment (e.g., current user or service principal objectId)')
@@ -181,29 +162,22 @@ module storageRbac 'rbac.bicep' = {
   }
 }
 
-// 5. Cosmos DB RBAC (Container Apps + App Identity)
+// 5. Cosmos DB RBAC (App Identity only — Container App MIs owned by Stage 4)
 module cosmosDbRbac 'rbac-cosmosdb.bicep' = {
   name: 'cosmosdb-rbac-${uniqueString(deployment().name)}'
   params: {
     cosmosAccountName: cosmosDb.outputs.cosmosAccountName
-    orchestratorPrincipalId: orchestratorPrincipalId
-    climatePrincipalId: climatePrincipalId
-    marketPrincipalId: marketPrincipalId
-    dashboardPrincipalId: dashboardPrincipalId
     appIdentityPrincipalId: appIdentity.properties.principalId
   }
 }
 
-// 6. AI Search RBAC (Search MI → Storage + AI Foundry V2, Container Apps → Search)
+// 6. AI Search RBAC (Search MI → Storage only — Foundry RBAC owned by Stage 3, Container App RBAC by Stage 4)
 module searchRbac 'rbac-search.bicep' = {
   name: 'search-rbac-${uniqueString(deployment().name)}'
   params: {
     searchServiceName: search.outputs.searchServiceName
     searchServicePrincipalId: search.outputs.searchServicePrincipalId
     storageAccountName: storage.outputs.storageAccountName
-    openAiAccountName: openAiAccountName
-    climatePrincipalId: climatePrincipalId
-    marketPrincipalId: marketPrincipalId
   }
 }
 
