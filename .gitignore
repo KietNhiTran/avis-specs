@@ -46,3 +46,6 @@ infra/**/*.json
 .env
 .env.*
 !.env.example
+
+# gh-aw audit logs (downloaded by 'gh aw audit' / 'gh aw logs')
+.github/aw/logs/
