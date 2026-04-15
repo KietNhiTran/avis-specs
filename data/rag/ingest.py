@@ -358,7 +358,7 @@ def create_index(rebuild: bool = False):
     client.create_or_update_index(index_def)
     print(f"  Index ready: {INDEX_NAME}")
     print(f"  Endpoint: {SEARCH_ENDPOINT}")
-    print(f"  Fields: crop, region, topic, priority (all filterable + facetable)")
+    print("  Fields: crop, region, topic, priority (all filterable + facetable)")
 
 
 # ── Ingestion ──────────────────────────────────────────────────────────────────
@@ -519,7 +519,7 @@ def main():
                         help="Extract and chunk but don't upload (saves JSON preview)")
     args = parser.parse_args()
 
-    print(f"AVIS RAG Ingestion Pipeline")
+    print("AVIS RAG Ingestion Pipeline")
     print(f"  Crop:    {args.crop}")
     print(f"  Index:   {INDEX_NAME}")
     print(f"  Mode:    {'DRY RUN' if args.dry_run else 'LIVE'}")
@@ -565,7 +565,7 @@ def main():
     if args.content_type in ("web-scraped", "all"):
         web_dir = Path(args.data_dir) if args.data_dir else BASE_DIR / "web-scraped"
         if web_dir.exists():
-            print(f"\n── web-scraped content ──")
+            print("\n── web-scraped content ──")
             for md_file in sorted(web_dir.rglob("*.md")):
                 # Infer topic from subfolder
                 rel = md_file.relative_to(web_dir)

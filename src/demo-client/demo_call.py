@@ -22,7 +22,6 @@ import base64
 import json
 import logging
 import os
-import struct
 import sys
 from pathlib import Path
 
@@ -35,7 +34,6 @@ from azure.identity import DefaultAzureCredential, get_bearer_token_provider
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared"))
 
 from avis_shared.models.farmer_profile import FarmerProfile  # noqa: E402
-from avis_shared.verification.normalization import normalize_vietnamese_number  # noqa: E402
 from avis_shared.verification.verify_farmer import verify_farmer  # noqa: E402
 from voice_live_config import SESSION_CONFIG  # noqa: E402
 

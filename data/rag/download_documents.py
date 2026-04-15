@@ -10,7 +10,6 @@ Documents are organized by priority tier:
 
 import os
 import random
-import sys
 import time
 import urllib.request
 import ssl
