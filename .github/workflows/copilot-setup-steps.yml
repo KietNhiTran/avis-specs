@@ -2,13 +2,13 @@ on:
   workflow_dispatch:
 permissions:
   id-token: write
-  contents: read
+  contents: write
 jobs:
   copilot-setup-steps:
     runs-on: ubuntu-latest
     permissions:
       id-token: write
-      contents: read
+      contents: write
     environment: copilot
     steps:
       - name: Install azd
@@ -19,3 +19,5 @@ jobs:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Install Python dependencies
+        run: pip install pymupdf python-dotenv azure-search-documents azure-identity openai requests beautifulsoup4
