@@ -242,13 +242,13 @@ def scrape_section(section_path: str, output_folder: str, description: str):
 
         # Write markdown file with metadata header
         with open(filepath, "w", encoding="utf-8") as f:
-            f.write(f"---\n")
+            f.write("---\n")
             f.write(f"title: \"{title}\"\n")
-            f.write(f"source: IRRI Knowledge Bank\n")
+            f.write("source: IRRI Knowledge Bank\n")
             f.write(f"url: {url}\n")
-            f.write(f"license: CC BY-NC-SA 3.0\n")
-            f.write(f"scraped: true\n")
-            f.write(f"---\n\n")
+            f.write("license: CC BY-NC-SA 3.0\n")
+            f.write("scraped: true\n")
+            f.write("---\n\n")
             f.write(text)
 
         size_kb = os.path.getsize(filepath) / 1024
@@ -270,9 +270,9 @@ def main():
 
     print(f"\n{'='*60}")
     print(f"Total articles saved: {total}")
-    print(f"\nNext steps:")
+    print("\nNext steps:")
     print(f"  1. Review files in {BASE_DIR}/")
-    print(f"  2. Run your ingestion pipeline to chunk → embed → upload to Azure AI Search")
+    print("  2. Run your ingestion pipeline to chunk → embed → upload to Azure AI Search")
 
 
 if __name__ == "__main__":
