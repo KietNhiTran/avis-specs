@@ -73,7 +73,7 @@ SEARCH_API_KEY = os.getenv("AZURE_SEARCH_API_KEY", "")  # optional if using mana
 OPENAI_ENDPOINT = os.getenv("AZURE_OPENAI_ENDPOINT", "")
 OPENAI_API_KEY = os.getenv("AZURE_OPENAI_API_KEY", "")  # optional if using managed identity
 OPENAI_API_VERSION = os.getenv("AZURE_OPENAI_API_VERSION", "2024-06-01")
-EMBEDDING_MODEL = os.getenv("AZURE_OPENAI_EMBEDDING_DEPLOYMENT", "text-embedding-3-small")
+EMBEDDING_MODEL = os.getenv("AZURE_OPENAI_EMBEDDING_DEPLOYMENT", "text-embedding-3-large")
 EMBEDDING_DIMENSIONS = int(os.getenv("AZURE_OPENAI_EMBEDDING_DIMENSIONS", "1536"))
 
 # Chunking settings
@@ -295,14 +295,23 @@ def get_openai_client() -> "AzureOpenAI":
                 api_key=OPENAI_API_KEY,
                 api_version=OPENAI_API_VERSION,
             )
-        else:
-            # Use managed identity
-            credential = DefaultAzureCredential()
+        elif os.getenv("AZURE_OPENAI_TOKEN"):
+            # Pre-fetched AAD token (useful when az CLI subprocess hangs)
             _openai_client = AzureOpenAI(
                 azure_endpoint=OPENAI_ENDPOINT,
-                azure_ad_token_provider=lambda: credential.get_token(
-                    "https://cognitiveservices.azure.com/.default"
-                ).token,
+                azure_ad_token=os.getenv("AZURE_OPENAI_TOKEN"),
+                api_version=OPENAI_API_VERSION,
+            )
+        else:
+            # Use managed identity / Azure CLI credential
+            from azure.identity import get_bearer_token_provider
+            credential = DefaultAzureCredential()
+            token_provider = get_bearer_token_provider(
+                credential, "https://cognitiveservices.azure.com/.default"
+            )
+            _openai_client = AzureOpenAI(
+                azure_endpoint=OPENAI_ENDPOINT,
+                azure_ad_token_provider=token_provider,
                 api_version=OPENAI_API_VERSION,
             )
     return _openai_client
@@ -314,31 +323,39 @@ def embed_texts(texts: list[str], batch_size: int = 16) -> list[list[float]]:
     all_embeddings = []
     for i in range(0, len(texts), batch_size):
         batch = texts[i : i + batch_size]
-        response = client.embeddings.create(input=batch, model=EMBEDDING_MODEL)
+        response = client.embeddings.create(input=batch, model=EMBEDDING_MODEL, dimensions=EMBEDDING_DIMENSIONS)
         all_embeddings.extend([item.embedding for item in response.data])
     return all_embeddings
 
 
 # ── Search Client ──────────────────────────────────────────────────────────────
 
+def _search_credential():
+    """Return the best available credential for Azure AI Search."""
+    if SEARCH_API_KEY:
+        from azure.core.credentials import AzureKeyCredential
+        return AzureKeyCredential(SEARCH_API_KEY)
+    token = os.getenv("AZURE_SEARCH_TOKEN")
+    if token:
+        from azure.core.credentials import AccessToken
+        import time
+        class _StaticTokenCredential:
+            def get_token(self, *scopes, **kwargs):
+                return AccessToken(token, int(time.time()) + 3600)
+        return _StaticTokenCredential()
+    return DefaultAzureCredential()
+
+
 def get_search_index_client() -> "SearchIndexClient":
     if SearchClient is None:
         print("  ERROR: azure-search-documents not installed.")
         print("  Run: pip install azure-search-documents azure-identity")
         sys.exit(1)
-    if SEARCH_API_KEY:
-        from azure.core.credentials import AzureKeyCredential
-        return SearchIndexClient(SEARCH_ENDPOINT, AzureKeyCredential(SEARCH_API_KEY))
-    else:
-        return SearchIndexClient(SEARCH_ENDPOINT, DefaultAzureCredential())
+    return SearchIndexClient(SEARCH_ENDPOINT, _search_credential())
 
 
 def get_search_client() -> "SearchClient":
-    if SEARCH_API_KEY:
-        from azure.core.credentials import AzureKeyCredential
-        return SearchClient(SEARCH_ENDPOINT, INDEX_NAME, AzureKeyCredential(SEARCH_API_KEY))
-    else:
-        return SearchClient(SEARCH_ENDPOINT, INDEX_NAME, DefaultAzureCredential())
+    return SearchClient(SEARCH_ENDPOINT, INDEX_NAME, _search_credential())
 
 
 # ── Index Management ───────────────────────────────────────────────────────────
