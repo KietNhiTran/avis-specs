@@ -87,14 +87,20 @@ VERIFY_FARMER_TOOL = {
 SESSION_CONFIG = {
     "modalities": ["text", "audio"],
     "instructions": SYSTEM_INSTRUCTIONS,
-    "voice": "sage",
+    "voice": {
+        "name": "vi-VN-HoaiMyNeural",
+        "type": "azure-standard",
+    },
     "input_audio_format": "pcm16",
     "output_audio_format": "pcm16",
     "input_audio_transcription": {
-        "model": "whisper-1",
+        "model": "azure-speech",
+        "language": "vi",
     },
+    "input_audio_noise_reduction": {"type": "azure_deep_noise_suppression"},
+    "input_audio_echo_cancellation": {"type": "server_echo_cancellation"},
     "turn_detection": {
-        "type": "server_vad",
+        "type": "azure_semantic_vad",
         "threshold": 0.6,
         "prefix_padding_ms": 400,
         "silence_duration_ms": 600,
