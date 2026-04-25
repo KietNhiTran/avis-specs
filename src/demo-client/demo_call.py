@@ -1,6 +1,6 @@
-"""AVIS Voice Live demo client — WebSocket-based Realtime Audio API.
+"""AVIS Voice Live demo client — WebSocket-based Voice Live API.
 
-Connects to Azure AI Foundry Realtime API, sends microphone audio,
+Connects to Azure AI Foundry Voice Live API, sends microphone audio,
 handles verify_farmer function calls locally against Cosmos DB,
 and plays back synthesised speech.
 
@@ -49,8 +49,8 @@ COSMOS_ENDPOINT = os.environ.get(
     "COSMOS_ENDPOINT",
     "https://zd-cosmos-avis-dev-sea.documents.azure.com:443/",
 )
-DEPLOYMENT = os.environ.get("DEPLOYMENT_NAME", "gpt-4.1")
-API_VERSION = "2025-04-01-preview"
+MODEL = os.environ.get("VOICE_LIVE_MODEL", "gpt-4.1")
+API_VERSION = "2025-10-01"
 
 # ── Audio settings (PCM 16-bit, 24 kHz mono — Realtime API default) ─
 SAMPLE_RATE = 24_000
@@ -287,9 +287,9 @@ async def main():
 
     ws_url = (
         f"{AZURE_AI_ENDPOINT.replace('https://', 'wss://')}"
-        f"/openai/realtime"
+        f"/voice-live/realtime"
         f"?api-version={API_VERSION}"
-        f"&deployment={DEPLOYMENT}"
+        f"&model={MODEL}"
     )
 
     logger.info("Connecting to %s", ws_url)
