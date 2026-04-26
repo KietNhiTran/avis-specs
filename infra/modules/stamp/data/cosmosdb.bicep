@@ -263,14 +263,50 @@ resource alertRecordsContainer 'Microsoft.DocumentDB/databaseAccounts/sqlDatabas
           }
         ]
       }
-      // TTL enabled for alert expiry (7 days)
-      defaultTtl: 604800
+      // TTL enabled for alert expiry (90 days)
+      defaultTtl: 7776000
     }
   }
 }
 
 // ---------------------------------------------------------------------------
-// Container 6: agent-registry
+// Container 7: weather-observations
+// Partition key: /regionId
+// Purpose: Simulated daily weather data consumed by Climate Risk Alert Agent
+// ---------------------------------------------------------------------------
+
+resource weatherObservationsContainer 'Microsoft.DocumentDB/databaseAccounts/sqlDatabases/containers@2024-11-15' = {
+  parent: database
+  name: 'weather-observations'
+  properties: {
+    resource: {
+      id: 'weather-observations'
+      partitionKey: {
+        paths: [
+          '/regionId'
+        ]
+        kind: 'Hash'
+      }
+      indexingPolicy: {
+        indexingMode: 'consistent'
+        automatic: true
+        includedPaths: [
+          {
+            path: '/*'
+          }
+        ]
+        excludedPaths: [
+          {
+            path: '/"_etag"/?'
+          }
+        ]
+      }
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Container 8: agent-registry
 // Partition key: /agentId
 // Purpose: Agent-to-Agent (A2A) capability registry
 // ---------------------------------------------------------------------------
@@ -328,5 +364,6 @@ output containerNames array = [
   conversationsContainer.name
   matchingRecordsContainer.name
   alertRecordsContainer.name
+  weatherObservationsContainer.name
   agentRegistryContainer.name
 ]
