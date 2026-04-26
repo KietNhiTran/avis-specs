@@ -1,0 +1,138 @@
+[
+  {
+    "id": "agent-orchestrator",
+    "agentId": "agent-orchestrator",
+    "name": "AVIS Orchestrator Agent",
+    "description": "Central orchestrator that routes farmer requests to specialised agents, manages conversation flow, and coordinates multi-agent workflows.",
+    "version": "0.1.0",
+    "status": "active",
+    "capabilities": [
+      "conversation-routing",
+      "farmer-verification",
+      "multi-agent-coordination",
+      "buyer-seller-matching"
+    ],
+    "endpoint": "https://zd-ca-orchestrator-dev-sea.internal",
+    "protocol": "a2a-wrapper",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "farmerId": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "language": {
+          "type": "string",
+          "default": "vi-VN"
+        }
+      },
+      "required": [
+        "farmerId",
+        "message"
+      ]
+    },
+    "registeredAt": "2026-04-26T01:19:18.299618+00:00",
+    "lastHeartbeat": "2026-04-26T01:19:18.299618+00:00"
+  },
+  {
+    "id": "agent-climate-risk",
+    "agentId": "agent-climate-risk",
+    "name": "Climate Risk Alert Agent",
+    "description": "Monitors weather data across regions and generates severity-classified alerts with agronomic remediation advice using RAG knowledge base.",
+    "version": "0.1.0",
+    "status": "active",
+    "capabilities": [
+      "weather-monitoring",
+      "climate-risk-assessment",
+      "alert-generation",
+      "agronomic-remediation"
+    ],
+    "endpoint": "https://zd-ca-climate-dev-sea.internal",
+    "protocol": "a2a-wrapper",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "regionId": {
+          "type": "string"
+        },
+        "farmerId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "regionId"
+      ]
+    },
+    "registeredAt": "2026-04-26T01:19:18.299618+00:00",
+    "lastHeartbeat": "2026-04-26T01:19:18.299618+00:00"
+  },
+  {
+    "id": "agent-market-intelligence",
+    "agentId": "agent-market-intelligence",
+    "name": "Market Intelligence Agent",
+    "description": "Analyses rice market prices, identifies trends, and provides pricing recommendations for farmers and buyer-seller matching.",
+    "version": "0.1.0",
+    "status": "active",
+    "capabilities": [
+      "price-analysis",
+      "market-trends",
+      "buyer-matching",
+      "price-recommendations"
+    ],
+    "endpoint": "https://zd-ca-market-dev-sea.internal",
+    "protocol": "a2a-wrapper",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "regionId": {
+          "type": "string"
+        },
+        "varietyCode": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "regionId"
+      ]
+    },
+    "registeredAt": "2026-04-26T01:19:18.299618+00:00",
+    "lastHeartbeat": "2026-04-26T01:19:18.299618+00:00"
+  },
+  {
+    "id": "agent-agronomic-advisory",
+    "agentId": "agent-agronomic-advisory",
+    "name": "Agronomic Advisory Agent",
+    "description": "Provides personalised crop management advice based on growth stage, local conditions, and RAG knowledge base of FAO/IRRI best practices.",
+    "version": "0.1.0",
+    "status": "planned",
+    "capabilities": [
+      "crop-stage-guidance",
+      "pest-disease-identification",
+      "fertiliser-recommendations",
+      "harvest-timing"
+    ],
+    "endpoint": null,
+    "protocol": "a2a-wrapper",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "farmerId": {
+          "type": "string"
+        },
+        "cropVariety": {
+          "type": "string"
+        },
+        "growthStage": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "farmerId"
+      ]
+    },
+    "registeredAt": "2026-04-26T01:19:18.299618+00:00",
+    "lastHeartbeat": null
+  }
+]

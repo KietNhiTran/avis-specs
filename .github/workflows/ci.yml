@@ -131,6 +131,11 @@ jobs:
           python-version: "3.12"
       - name: Install dependencies
         run: |
+          # Pre-install shared library (local dependency for multiple services)
+          if [ -f "src/shared/pyproject.toml" ] && [ "${{ matrix.app.name }}" != "shared" ]; then
+            pip install -e src/shared
+          fi
+
           if [ -f "${{ matrix.app.path }}/pyproject.toml" ]; then
             pip install -e "${{ matrix.app.path }}[dev]" 2>/dev/null || pip install -e "${{ matrix.app.path }}"
           elif [ -f "${{ matrix.app.path }}/requirements.txt" ]; then

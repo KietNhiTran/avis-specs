@@ -1,0 +1,80 @@
+[
+  {
+    "id": "match-001-minh-thanhlong",
+    "matchId": "match-001-minh-thanhlong",
+    "farmerId": "farmer-001-minh",
+    "buyerId": "buyer-001-thanhlong-mill",
+    "regionId": "VN-CT-codo",
+    "varietyCode": "IR50404",
+    "varietyName": "IR 50404",
+    "estimatedQuantityKg": 600,
+    "proposedPricePerKgVnd": 8200,
+    "matchScore": 0.82,
+    "matchDimensions": {
+      "price": 0.85,
+      "speed": 0.7,
+      "distance": 0.95,
+      "relationship": 0.5,
+      "cost": 0.8
+    },
+    "consentStatus": "consent-granted",
+    "consentGrantedAt": "2026-04-11T09:00:00Z",
+    "farmerNotifiedAt": "2026-04-11T08:30:00Z",
+    "buyerNotifiedAt": "2026-04-11T09:05:00Z",
+    "status": "active",
+    "createdAt": "2026-04-26T01:19:18.302864+00:00",
+    "lastUpdated": "2026-04-26T01:19:18.302864+00:00"
+  },
+  {
+    "id": "match-002-thanh-mekong",
+    "matchId": "match-002-thanh-mekong",
+    "farmerId": "farmer-006-thanh",
+    "buyerId": "buyer-002-mekong-export",
+    "regionId": "VN-AG-chaudoc",
+    "varietyCode": "Jasmine85",
+    "varietyName": "Jasmine 85",
+    "estimatedQuantityKg": 900,
+    "proposedPricePerKgVnd": 10500,
+    "matchScore": 0.76,
+    "matchDimensions": {
+      "price": 0.7,
+      "speed": 0.6,
+      "distance": 0.8,
+      "relationship": 0.85,
+      "cost": 0.75
+    },
+    "consentStatus": "consent-requested",
+    "consentGrantedAt": null,
+    "farmerNotifiedAt": "2026-04-12T07:36:00Z",
+    "buyerNotifiedAt": null,
+    "status": "pending-consent",
+    "createdAt": "2026-04-26T01:19:18.302864+00:00",
+    "lastUpdated": "2026-04-26T01:19:18.302864+00:00"
+  },
+  {
+    "id": "match-003-binh-caolanh",
+    "matchId": "match-003-binh-caolanh",
+    "farmerId": "farmer-009-binh",
+    "buyerId": "buyer-004-caolanh-wholesaler",
+    "regionId": "VN-DT-caolanh",
+    "varietyCode": "IR50404",
+    "varietyName": "IR 50404",
+    "estimatedQuantityKg": 2000,
+    "proposedPricePerKgVnd": 8000,
+    "matchScore": 0.88,
+    "matchDimensions": {
+      "price": 0.9,
+      "speed": 0.85,
+      "distance": 0.95,
+      "relationship": 0.6,
+      "cost": 0.9
+    },
+    "consentStatus": "consent-granted",
+    "consentGrantedAt": "2026-04-15T10:00:00Z",
+    "farmerNotifiedAt": "2026-04-15T09:30:00Z",
+    "buyerNotifiedAt": "2026-04-15T10:05:00Z",
+    "status": "active",
+    "createdAt": "2026-04-26T01:19:18.302864+00:00",
+    "lastUpdated": "2026-04-26T01:19:18.302864+00:00"
+  }
+]

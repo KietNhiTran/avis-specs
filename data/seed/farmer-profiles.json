@@ -1,0 +1,739 @@
+[
+  {
+    "id": "farmer-001-minh",
+    "farmerId": "farmer-001-minh",
+    "regionId": "VN-CT-codo",
+    "name": "Nguyễn Văn Minh",
+    "personalVerification": {
+      "birthday": "1985",
+      "village": "Đông Thắng",
+      "nationalId": "362185004321",
+      "phoneNumber": "0901234567"
+    },
+    "location": {
+      "type": "Point",
+      "coordinates": [
+        105.7,
+        9.9
+      ]
+    },
+    "phone": "0901234567",
+    "language": "vi-VN",
+    "cooperativeName": "Đông Thắng Agricultural Cooperative",
+    "farms": [
+      {
+        "farmId": "farm-minh-01",
+        "locationDescription": "Đông Thắng commune, Cờ Đỏ district, Cần Thơ province",
+        "totalAreaHectares": 1.8,
+        "fields": [
+          {
+            "fieldId": "field-minh-01",
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                105.698,
+                9.902
+              ]
+            },
+            "currentSeasonalField": {
+              "seasonalFieldId": "sf-minh-01-2026-ws",
+              "season": "winter-spring",
+              "year": 2026,
+              "crop": "rice",
+              "variety": "IR 50404",
+              "plantingDate": "2025-12-15T00:00:00Z",
+              "expectedHarvestDate": "2026-04-20T00:00:00Z",
+              "areaHectares": 0.6,
+              "statusPhase": "dough"
+            }
+          },
+          {
+            "fieldId": "field-minh-02",
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                105.701,
+                9.899
+              ]
+            },
+            "currentSeasonalField": {
+              "seasonalFieldId": "sf-minh-02-2026-sa",
+              "season": "summer-autumn",
+              "year": 2026,
+              "crop": "rice",
+              "variety": "OM 18",
+              "plantingDate": "2026-04-01T00:00:00Z",
+              "expectedHarvestDate": "2026-07-15T00:00:00Z",
+              "areaHectares": 0.6,
+              "statusPhase": "seedling"
+            }
+          },
+          {
+            "fieldId": "field-minh-03",
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                105.703,
+                9.897
+              ]
+            },
+            "currentSeasonalField": {
+              "seasonalFieldId": "sf-minh-03-2026-aw",
+              "season": "autumn-winter",
+              "year": 2026,
+              "crop": "rice",
+              "variety": "IR 50404",
+              "plantingDate": null,
+              "expectedHarvestDate": null,
+              "areaHectares": 0.6,
+              "statusPhase": "not-planted"
+            }
+          }
+        ]
+      }
+    ],
+    "consentSettings": {
+      "allowMarketRecommendations": true,
+      "allowDataSharingWithBuyers": true,
+      "consentGivenDate": "2026-01-15T05:30:00Z"
+    },
+    "createdAt": "2026-04-26T01:19:18.267972+00:00",
+    "lastUpdated": "2026-04-26T01:19:18.267972+00:00"
+  },
+  {
+    "id": "farmer-002-lan",
+    "farmerId": "farmer-002-lan",
+    "regionId": "VN-CT-codo",
+    "name": "Trần Thị Lan",
+    "personalVerification": {
+      "birthday": "1978",
+      "village": "Thới Hưng",
+      "nationalId": "362178009876",
+      "phoneNumber": "0917654321"
+    },
+    "location": {
+      "type": "Point",
+      "coordinates": [
+        105.65,
+        9.85
+      ]
+    },
+    "phone": "0917654321",
+    "language": "vi-VN",
+    "cooperativeName": "Thới Hưng Agricultural Cooperative",
+    "farms": [
+      {
+        "farmId": "farm-lan-01",
+        "locationDescription": "Thới Hưng commune, Cờ Đỏ district, Cần Thơ province",
+        "totalAreaHectares": 1.2,
+        "fields": [
+          {
+            "fieldId": "field-lan-01",
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                105.648,
+                9.852
+              ]
+            },
+            "currentSeasonalField": {
+              "seasonalFieldId": "sf-lan-01-2026-ws",
+              "season": "winter-spring",
+              "year": 2026,
+              "crop": "rice",
+              "variety": "Jasmine 85",
+              "plantingDate": "2025-12-20T00:00:00Z",
+              "expectedHarvestDate": "2026-04-25T00:00:00Z",
+              "areaHectares": 0.6,
+              "statusPhase": "flowering"
+            }
+          },
+          {
+            "fieldId": "field-lan-02",
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                105.652,
+                9.849
+              ]
+            },
+            "currentSeasonalField": {
+              "seasonalFieldId": "sf-lan-02-2026-sa",
+              "season": "summer-autumn",
+              "year": 2026,
+              "crop": "rice",
+              "variety": "OM 18",
+              "plantingDate": null,
+              "expectedHarvestDate": null,
+              "areaHectares": 0.6,
+              "statusPhase": "not-planted"
+            }
+          }
+        ]
+      }
+    ],
+    "consentSettings": {
+      "allowMarketRecommendations": true,
+      "allowDataSharingWithBuyers": false,
+      "consentGivenDate": "2026-01-15T05:30:00Z"
+    },
+    "createdAt": "2026-04-26T01:19:18.267972+00:00",
+    "lastUpdated": "2026-04-26T01:19:18.267972+00:00"
+  },
+  {
+    "id": "farmer-004-hoa",
+    "farmerId": "farmer-004-hoa",
+    "regionId": "VN-CT-codo",
+    "name": "Phạm Thị Hoa",
+    "personalVerification": {
+      "birthday": "1992",
+      "village": "Thới Đông",
+      "nationalId": "362192005678",
+      "phoneNumber": "0909876543"
+    },
+    "location": {
+      "type": "Point",
+      "coordinates": [
+        105.72,
+        9.91
+      ]
+    },
+    "phone": "0909876543",
+    "language": "vi-VN",
+    "cooperativeName": "Thới Đông Agricultural Cooperative",
+    "farms": [
+      {
+        "farmId": "farm-hoa-01",
+        "locationDescription": "Thới Đông commune, Cờ Đỏ district, Cần Thơ province",
+        "totalAreaHectares": 0.8,
+        "fields": [
+          {
+            "fieldId": "field-hoa-01",
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                105.718,
+                9.912
+              ]
+            },
+            "currentSeasonalField": {
+              "seasonalFieldId": "sf-hoa-01-2026-ws",
+              "season": "winter-spring",
+              "year": 2026,
+              "crop": "rice",
+              "variety": "ST25",
+              "plantingDate": "2025-12-18T00:00:00Z",
+              "expectedHarvestDate": "2026-04-22T00:00:00Z",
+              "areaHectares": 0.8,
+              "statusPhase": "flowering"
+            }
+          }
+        ]
+      }
+    ],
+    "consentSettings": {
+      "allowMarketRecommendations": true,
+      "allowDataSharingWithBuyers": true,
+      "consentGivenDate": "2026-01-15T05:30:00Z"
+    },
+    "createdAt": "2026-04-26T01:19:18.267972+00:00",
+    "lastUpdated": "2026-04-26T01:19:18.267972+00:00"
+  },
+  {
+    "id": "farmer-003-hung",
+    "farmerId": "farmer-003-hung",
+    "regionId": "VN-CT-thotnot",
+    "name": "Lê Văn Hùng",
+    "personalVerification": {
+      "birthday": "1990-06-15",
+      "village": "Trung An",
+      "nationalId": null,
+      "phoneNumber": "0938765432"
+    },
+    "location": {
+      "type": "Point",
+      "coordinates": [
+        105.78,
+        10.02
+      ]
+    },
+    "phone": "0938765432",
+    "language": "vi-VN",
+    "cooperativeName": "Trung An Agricultural Cooperative",
+    "farms": [
+      {
+        "farmId": "farm-hung-01",
+        "locationDescription": "Trung An commune, Thốt Nốt district, Cần Thơ province",
+        "totalAreaHectares": 1.2,
+        "fields": [
+          {
+            "fieldId": "field-hung-01",
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                105.781,
+                10.021
+              ]
+            },
+            "currentSeasonalField": {
+              "seasonalFieldId": "sf-hung-01-2026-ws",
+              "season": "winter-spring",
+              "year": 2026,
+              "crop": "rice",
+              "variety": "IR 50404",
+              "plantingDate": "2025-12-10T00:00:00Z",
+              "expectedHarvestDate": "2026-04-15T00:00:00Z",
+              "areaHectares": 1.2,
+              "statusPhase": "maturity"
+            }
+          }
+        ]
+      }
+    ],
+    "consentSettings": {
+      "allowMarketRecommendations": true,
+      "allowDataSharingWithBuyers": true,
+      "consentGivenDate": "2026-01-15T05:30:00Z"
+    },
+    "createdAt": "2026-04-26T01:19:18.267972+00:00",
+    "lastUpdated": "2026-04-26T01:19:18.267972+00:00"
+  },
+  {
+    "id": "farmer-005-tuan",
+    "farmerId": "farmer-005-tuan",
+    "regionId": "VN-CT-thotnot",
+    "name": "Võ Văn Tuấn",
+    "personalVerification": {
+      "birthday": "1988",
+      "village": "Trung Nhứt",
+      "nationalId": "362188007654",
+      "phoneNumber": "0976543210"
+    },
+    "location": {
+      "type": "Point",
+      "coordinates": [
+        105.76,
+        10.01
+      ]
+    },
+    "phone": "0976543210",
+    "language": "vi-VN",
+    "cooperativeName": "Trung Nhứt Agricultural Cooperative",
+    "farms": [
+      {
+        "farmId": "farm-tuan-01",
+        "locationDescription": "Trung Nhứt commune, Thốt Nốt district, Cần Thơ province",
+        "totalAreaHectares": 1.5,
+        "fields": [
+          {
+            "fieldId": "field-tuan-01",
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                105.762,
+                10.008
+              ]
+            },
+            "currentSeasonalField": {
+              "seasonalFieldId": "sf-tuan-01-2026-ws",
+              "season": "winter-spring",
+              "year": 2026,
+              "crop": "rice",
+              "variety": "OM 18",
+              "plantingDate": "2025-12-12T00:00:00Z",
+              "expectedHarvestDate": "2026-04-18T00:00:00Z",
+              "areaHectares": 1.0,
+              "statusPhase": "dough"
+            }
+          },
+          {
+            "fieldId": "field-tuan-02",
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                105.758,
+                10.012
+              ]
+            },
+            "currentSeasonalField": {
+              "seasonalFieldId": "sf-tuan-02-2026-sa",
+              "season": "summer-autumn",
+              "year": 2026,
+              "crop": "rice",
+              "variety": "IR 50404",
+              "plantingDate": null,
+              "expectedHarvestDate": null,
+              "areaHectares": 0.5,
+              "statusPhase": "not-planted"
+            }
+          }
+        ]
+      }
+    ],
+    "consentSettings": {
+      "allowMarketRecommendations": true,
+      "allowDataSharingWithBuyers": true,
+      "consentGivenDate": "2026-01-15T05:30:00Z"
+    },
+    "createdAt": "2026-04-26T01:19:18.267972+00:00",
+    "lastUpdated": "2026-04-26T01:19:18.267972+00:00"
+  },
+  {
+    "id": "farmer-006-thanh",
+    "farmerId": "farmer-006-thanh",
+    "regionId": "VN-AG-chaudoc",
+    "name": "Nguyễn Thị Thanh",
+    "personalVerification": {
+      "birthday": "1975",
+      "village": "Vĩnh Tế",
+      "nationalId": "891175003456",
+      "phoneNumber": "0965432109"
+    },
+    "location": {
+      "type": "Point",
+      "coordinates": [
+        105.13,
+        10.71
+      ]
+    },
+    "phone": "0965432109",
+    "language": "vi-VN",
+    "cooperativeName": "Vĩnh Tế Agricultural Cooperative",
+    "farms": [
+      {
+        "farmId": "farm-thanh-01",
+        "locationDescription": "Vĩnh Tế commune, Châu Đốc district, An Giang province",
+        "totalAreaHectares": 1.4,
+        "fields": [
+          {
+            "fieldId": "field-thanh-01",
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                105.128,
+                10.712
+              ]
+            },
+            "currentSeasonalField": {
+              "seasonalFieldId": "sf-thanh-01-2026-ws",
+              "season": "winter-spring",
+              "year": 2026,
+              "crop": "rice",
+              "variety": "Jasmine 85",
+              "plantingDate": "2025-12-25T00:00:00Z",
+              "expectedHarvestDate": "2026-04-28T00:00:00Z",
+              "areaHectares": 0.9,
+              "statusPhase": "tillering"
+            }
+          },
+          {
+            "fieldId": "field-thanh-02",
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                105.132,
+                10.708
+              ]
+            },
+            "currentSeasonalField": {
+              "seasonalFieldId": "sf-thanh-02-2026-sa",
+              "season": "summer-autumn",
+              "year": 2026,
+              "crop": "rice",
+              "variety": "ST25",
+              "plantingDate": null,
+              "expectedHarvestDate": null,
+              "areaHectares": 0.5,
+              "statusPhase": "not-planted"
+            }
+          }
+        ]
+      }
+    ],
+    "consentSettings": {
+      "allowMarketRecommendations": true,
+      "allowDataSharingWithBuyers": true,
+      "consentGivenDate": "2026-01-15T05:30:00Z"
+    },
+    "createdAt": "2026-04-26T01:19:18.267972+00:00",
+    "lastUpdated": "2026-04-26T01:19:18.267972+00:00"
+  },
+  {
+    "id": "farmer-007-duc",
+    "farmerId": "farmer-007-duc",
+    "regionId": "VN-AG-chaudoc",
+    "name": "Trần Văn Đức",
+    "personalVerification": {
+      "birthday": "1982",
+      "village": "Châu Phú",
+      "nationalId": "891182006789",
+      "phoneNumber": "0943210987"
+    },
+    "location": {
+      "type": "Point",
+      "coordinates": [
+        105.1,
+        10.68
+      ]
+    },
+    "phone": "0943210987",
+    "language": "vi-VN",
+    "cooperativeName": "Châu Phú Agricultural Cooperative",
+    "farms": [
+      {
+        "farmId": "farm-duc-01",
+        "locationDescription": "Châu Phú commune, Châu Đốc district, An Giang province",
+        "totalAreaHectares": 1.5,
+        "fields": [
+          {
+            "fieldId": "field-duc-01",
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                105.098,
+                10.682
+              ]
+            },
+            "currentSeasonalField": {
+              "seasonalFieldId": "sf-duc-01-2026-ws",
+              "season": "winter-spring",
+              "year": 2026,
+              "crop": "rice",
+              "variety": "IR 50404",
+              "plantingDate": "2025-12-08T00:00:00Z",
+              "expectedHarvestDate": "2026-04-12T00:00:00Z",
+              "areaHectares": 1.5,
+              "statusPhase": "maturity"
+            }
+          }
+        ]
+      }
+    ],
+    "consentSettings": {
+      "allowMarketRecommendations": true,
+      "allowDataSharingWithBuyers": true,
+      "consentGivenDate": "2026-01-15T05:30:00Z"
+    },
+    "createdAt": "2026-04-26T01:19:18.267972+00:00",
+    "lastUpdated": "2026-04-26T01:19:18.267972+00:00"
+  },
+  {
+    "id": "farmer-008-mai",
+    "farmerId": "farmer-008-mai",
+    "regionId": "VN-DT-caolanh",
+    "name": "Lê Thị Mai",
+    "personalVerification": {
+      "birthday": "1995",
+      "village": "Mỹ Hiệp",
+      "nationalId": "871195008901",
+      "phoneNumber": "0954321098"
+    },
+    "location": {
+      "type": "Point",
+      "coordinates": [
+        105.64,
+        10.47
+      ]
+    },
+    "phone": "0954321098",
+    "language": "vi-VN",
+    "cooperativeName": "Mỹ Hiệp Agricultural Cooperative",
+    "farms": [
+      {
+        "farmId": "farm-mai-01",
+        "locationDescription": "Mỹ Hiệp commune, Cao Lãnh district, Đồng Tháp province",
+        "totalAreaHectares": 0.7,
+        "fields": [
+          {
+            "fieldId": "field-mai-01",
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                105.638,
+                10.472
+              ]
+            },
+            "currentSeasonalField": {
+              "seasonalFieldId": "sf-mai-01-2026-ws",
+              "season": "winter-spring",
+              "year": 2026,
+              "crop": "rice",
+              "variety": "ST25",
+              "plantingDate": "2025-12-22T00:00:00Z",
+              "expectedHarvestDate": "2026-04-26T00:00:00Z",
+              "areaHectares": 0.7,
+              "statusPhase": "flowering"
+            }
+          }
+        ]
+      }
+    ],
+    "consentSettings": {
+      "allowMarketRecommendations": true,
+      "allowDataSharingWithBuyers": true,
+      "consentGivenDate": "2026-01-15T05:30:00Z"
+    },
+    "createdAt": "2026-04-26T01:19:18.267972+00:00",
+    "lastUpdated": "2026-04-26T01:19:18.267972+00:00"
+  },
+  {
+    "id": "farmer-009-binh",
+    "farmerId": "farmer-009-binh",
+    "regionId": "VN-DT-caolanh",
+    "name": "Phạm Văn Bình",
+    "personalVerification": {
+      "birthday": "1970",
+      "village": "Mỹ Thọ",
+      "nationalId": "871170002345",
+      "phoneNumber": "0932109876"
+    },
+    "location": {
+      "type": "Point",
+      "coordinates": [
+        105.62,
+        10.45
+      ]
+    },
+    "phone": "0932109876",
+    "language": "vi-VN",
+    "cooperativeName": "Mỹ Thọ Agricultural Cooperative",
+    "farms": [
+      {
+        "farmId": "farm-binh-01",
+        "locationDescription": "Mỹ Thọ commune, Cao Lãnh district, Đồng Tháp province",
+        "totalAreaHectares": 3.0,
+        "fields": [
+          {
+            "fieldId": "field-binh-01",
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                105.618,
+                10.452
+              ]
+            },
+            "currentSeasonalField": {
+              "seasonalFieldId": "sf-binh-01-2026-ws",
+              "season": "winter-spring",
+              "year": 2026,
+              "crop": "rice",
+              "variety": "IR 50404",
+              "plantingDate": "2025-12-05T00:00:00Z",
+              "expectedHarvestDate": "2026-04-10T00:00:00Z",
+              "areaHectares": 2.0,
+              "statusPhase": "harvest-ready"
+            }
+          },
+          {
+            "fieldId": "field-binh-02",
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                105.622,
+                10.448
+              ]
+            },
+            "currentSeasonalField": {
+              "seasonalFieldId": "sf-binh-02-2026-sa",
+              "season": "summer-autumn",
+              "year": 2026,
+              "crop": "rice",
+              "variety": "Jasmine 85",
+              "plantingDate": "2026-04-15T00:00:00Z",
+              "expectedHarvestDate": "2026-07-30T00:00:00Z",
+              "areaHectares": 1.0,
+              "statusPhase": "seedling"
+            }
+          }
+        ]
+      }
+    ],
+    "consentSettings": {
+      "allowMarketRecommendations": true,
+      "allowDataSharingWithBuyers": true,
+      "consentGivenDate": "2026-01-15T05:30:00Z"
+    },
+    "createdAt": "2026-04-26T01:19:18.267972+00:00",
+    "lastUpdated": "2026-04-26T01:19:18.267972+00:00"
+  },
+  {
+    "id": "farmer-010-linh",
+    "farmerId": "farmer-010-linh",
+    "regionId": "VN-BT-binhdai",
+    "name": "Đỗ Thị Linh",
+    "personalVerification": {
+      "birthday": "1987",
+      "village": "Bình Thắng",
+      "nationalId": "832187001234",
+      "phoneNumber": "0921098765"
+    },
+    "location": {
+      "type": "Point",
+      "coordinates": [
+        106.61,
+        10.19
+      ]
+    },
+    "phone": "0921098765",
+    "language": "vi-VN",
+    "cooperativeName": "Bình Thắng Agricultural Cooperative",
+    "farms": [
+      {
+        "farmId": "farm-linh-01",
+        "locationDescription": "Bình Thắng commune, Bình Đại district, Bến Tre province",
+        "totalAreaHectares": 0.9,
+        "fields": [
+          {
+            "fieldId": "field-linh-01",
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                106.608,
+                10.192
+              ]
+            },
+            "currentSeasonalField": {
+              "seasonalFieldId": "sf-linh-01-2026-ws",
+              "season": "winter-spring",
+              "year": 2026,
+              "crop": "rice",
+              "variety": "OM 18",
+              "plantingDate": "2025-12-28T00:00:00Z",
+              "expectedHarvestDate": "2026-04-30T00:00:00Z",
+              "areaHectares": 0.5,
+              "statusPhase": "tillering"
+            }
+          },
+          {
+            "fieldId": "field-linh-02",
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                106.612,
+                10.188
+              ]
+            },
+            "currentSeasonalField": {
+              "seasonalFieldId": "sf-linh-02-2026-sa",
+              "season": "summer-autumn",
+              "year": 2026,
+              "crop": "rice",
+              "variety": "Nàng Hoa 9",
+              "plantingDate": null,
+              "expectedHarvestDate": null,
+              "areaHectares": 0.4,
+              "statusPhase": "not-planted"
+            }
+          }
+        ]
+      }
+    ],
+    "consentSettings": {
+      "allowMarketRecommendations": true,
+      "allowDataSharingWithBuyers": true,
+      "consentGivenDate": "2026-01-15T05:30:00Z"
+    },
+    "createdAt": "2026-04-26T01:19:18.267972+00:00",
+    "lastUpdated": "2026-04-26T01:19:18.267972+00:00"
+  }
+]
