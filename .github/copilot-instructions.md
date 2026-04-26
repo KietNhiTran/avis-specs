@@ -167,7 +167,59 @@ Example: zd-ca-orchestrator-dev-sea
 - Validate all external input at API boundaries
 - Follow OWASP Top 10 guidelines
 
-## 7. Querying Microsoft Documentation
+## 7. Microsoft Agent Framework (Python)
+
+**All agent services MUST be built using the [Microsoft Agent Framework](https://github.com/microsoft/agent-framework).**
+
+The framework is installed via `pip install agent-framework` (with provider extras like `agent-framework-foundry`). See `docs/research/microsoft-agent-framework-learning.md` for a getting-started overview, but always consult the latest documentation and code samples at https://github.com/microsoft/agent-framework for deeper reuse.
+
+### Core Pattern — FoundryChatClient + Agent + @tool
+
+All AVIS agents connect to Azure AI Foundry V2 models via `FoundryChatClient`:
+
+```python
+from agent_framework import Agent, tool
+from agent_framework.foundry import FoundryChatClient
+from azure.identity import DefaultAzureCredential
+
+client = FoundryChatClient(
+    project_endpoint=settings.foundry_project_endpoint,
+    model=settings.foundry_model,
+    credential=DefaultAzureCredential(),
+)
+
+@tool(approval_mode="never_require")
+def my_tool(param: str) -> str:
+    """Tool description — docstring becomes the LLM tool schema."""
+    ...
+
+agent = Agent(
+    client=client,
+    name="MyAgent",
+    instructions="System prompt...",
+    tools=[my_tool],
+)
+
+result = await agent.run("user query")
+```
+
+### Key Rules
+- **`FoundryChatClient`** is the standard provider for all deployed agents (Azure AI Foundry Responses API)
+- **`@tool`** decorator converts Python functions into LLM-callable tools; the docstring and type hints auto-generate the JSON schema
+- **Do NOT** use the raw `openai.AzureOpenAI` SDK directly — always go through the Agent Framework's `Agent.run()`
+- Use `DefaultAzureCredential` (not `AzureCliCredential`) in production code; CLI credential is for local dev samples only
+- Environment variables for Foundry: `FOUNDRY_PROJECT_ENDPOINT`, `FOUNDRY_MODEL`
+- Use `AgentSession` for multi-turn conversations; `HistoryProvider` for persistence
+- Use middleware (`AgentMiddleware`, `ChatMiddleware`, `FunctionMiddleware`) for cross-cutting concerns (logging, telemetry)
+- Use context providers for injecting dynamic context (memory, RAG) before each agent run
+- For multi-agent orchestration, use the framework's built-in patterns (sequential, concurrent, handoff, group chat, magentic)
+
+### What NOT to do
+- Do not use `openai.AzureOpenAI` or `openai.AsyncAzureOpenAI` directly
+- Do not manually construct chat completion messages — let `Agent.run()` handle the message lifecycle
+- Do not manually implement tool-call parsing — the framework handles function invocation automatically
+
+## 8. Querying Microsoft Documentation
 
 You have access to MCP tools called `microsoft_docs_search`, `microsoft_docs_fetch`, and `microsoft_code_sample_search` - these tools allow you to search through and fetch Microsoft's latest official documentation and code samples, and that information might be more detailed or newer than what's in your training data set.
 

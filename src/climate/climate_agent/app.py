@@ -1,0 +1,228 @@
+"""FastAPI application for the Climate Risk Alert Agent.
+
+Endpoints:
+  POST /api/v1/assess   — single-region risk assessment
+  GET  /api/v1/alerts/{regionId} — recent alerts for a region
+  POST /api/v1/scan     — multi-region scan
+  GET  /healthz          — liveness probe
+  GET  /readyz           — readiness probe (checks Cosmos DB)
+"""
+from __future__ import annotations
+
+import logging
+import time
+from contextlib import asynccontextmanager
+from datetime import datetime, timezone
+
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
+from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
+
+from climate_agent.agent import build_agent
+from climate_agent.config import get_settings
+from climate_agent.models import (
+    AgentRegistryEntry,
+    AssessRequest,
+    RiskAssessmentResponse,
+    ScanRequest,
+    ScanResponse,
+    AssessmentMetadata,
+)
+from climate_agent.services.cosmos_service import CosmosService
+from climate_agent.telemetry import setup_telemetry
+from climate_agent.tools import init_tools
+
+logger = logging.getLogger(__name__)
+
+# Module-level singletons (initialised in lifespan)
+_cosmos: CosmosService | None = None
+_agent = None
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Startup / shutdown lifecycle for the Climate Agent."""
+    global _cosmos, _agent  # noqa: PLW0603
+
+    settings = get_settings()
+
+    # 1. Telemetry
+    setup_telemetry()
+
+    # 2. Cosmos DB service
+    _cosmos = CosmosService()
+
+    # 3. Wire tools
+    init_tools(_cosmos)
+
+    # 4. Build agent
+    _agent = build_agent()
+
+    # 5. Self-register in agent-registry
+    _register_agent(settings, _cosmos)
+
+    logger.info("Climate Agent started — %s", settings.agent_name)
+    yield
+    logger.info("Climate Agent shutting down")
+
+
+def _register_agent(settings, cosmos: CosmosService) -> None:
+    """Upsert the agent card into Cosmos DB agent-registry."""
+    now = datetime.now(timezone.utc).isoformat()
+    entry = AgentRegistryEntry(
+        id=settings.agent_id,
+        agentId=settings.agent_id,
+        name=settings.agent_name,
+        description=(
+            "Climate risk assessment agent for smallholder farmers. "
+            "Classifies severity from weather data and provides RAG-grounded remediation."
+        ),
+        version=settings.service_version,
+        status="active",
+        intents=[
+            "climate-risk-assessment",
+            "weather-alert",
+            "remediation-guidance",
+            "regional-scan",
+        ],
+        protocol="a2a-wrapper",
+        registeredAt=now,
+        lastHeartbeat=now,
+    )
+    try:
+        cosmos.register_agent(entry)
+        logger.info("Agent registered: %s", settings.agent_id)
+    except Exception:
+        logger.warning("Agent self-registration failed — continuing", exc_info=True)
+
+
+# ---------------------------------------------------------------------------
+# FastAPI app
+# ---------------------------------------------------------------------------
+
+app = FastAPI(
+    title="AVIS Climate Risk Alert Agent",
+    version="0.1.0",
+    lifespan=lifespan,
+)
+
+FastAPIInstrumentor.instrument_app(app)
+
+
+# ---------------------------------------------------------------------------
+# POST /api/v1/assess
+# ---------------------------------------------------------------------------
+
+@app.post("/api/v1/assess", response_model=RiskAssessmentResponse)
+async def assess(request: AssessRequest):
+    """Run a climate risk assessment for a single farmer + region."""
+    start = time.perf_counter()
+
+    if _agent is None:
+        raise HTTPException(status_code=503, detail="Agent not initialised")
+
+    prompt = (
+        f"Assess climate risk for farmer '{request.farmer_id}' in region "
+        f"'{request.region_id}'. Query weather data, classify severity, and if "
+        f"hazards are found create an alert with RAG-grounded remediation. "
+        f"For severity 3+ send a simulated SMS."
+    )
+
+    try:
+        result = await _agent.run(prompt)
+    except Exception:
+        logger.exception("Agent run failed for %s / %s", request.farmer_id, request.region_id)
+        raise HTTPException(status_code=500, detail="Agent run failed")
+
+    elapsed_ms = int((time.perf_counter() - start) * 1000)
+
+    # Parse agent output into structured response
+    import json
+    try:
+        data = json.loads(result.content if hasattr(result, "content") else str(result))
+    except (json.JSONDecodeError, TypeError):
+        data = {}
+
+    response = RiskAssessmentResponse(
+        alertId=data.get("alertId", ""),
+        regionId=data.get("regionId", request.region_id),
+        farmerId=data.get("farmerId", request.farmer_id),
+        severity=data.get("severity", 0),
+        severityLabel=data.get("severityLabel", "None"),
+        hazardType=data.get("hazardType", "none"),
+        title=data.get("title", ""),
+        description=data.get("description", ""),
+        remediation=data.get("remediation", ""),
+        sourceReferences=data.get("sourceReferences", []),
+        smsPayload=data.get("smsPayload"),
+        humanReviewRequired=data.get("humanReviewRequired", False),
+        opsReviewFlag=data.get("opsReviewFlag", False),
+        metadata=AssessmentMetadata(
+            confidenceScore=data.get("confidenceScore", 0.0),
+            llmTokensUsed=data.get("llmTokensUsed", 0),
+            processingTimeMs=elapsed_ms,
+        ),
+        timestamp=datetime.now(timezone.utc).isoformat(),
+    )
+    return response
+
+
+# ---------------------------------------------------------------------------
+# GET /api/v1/alerts/{regionId}
+# ---------------------------------------------------------------------------
+
+@app.get("/api/v1/alerts/{region_id}")
+async def get_alerts(region_id: str, limit: int = 20):
+    """Return recent alerts for a region."""
+    if _cosmos is None:
+        raise HTTPException(status_code=503, detail="Service not initialised")
+    alerts = _cosmos.get_alerts_by_region(region_id, limit=limit)
+    return {"regionId": region_id, "count": len(alerts), "alerts": alerts}
+
+
+# ---------------------------------------------------------------------------
+# POST /api/v1/scan
+# ---------------------------------------------------------------------------
+
+@app.post("/api/v1/scan", response_model=ScanResponse)
+async def scan(request: ScanRequest):
+    """Scan multiple regions for climate risks."""
+    if _agent is None or _cosmos is None:
+        raise HTTPException(status_code=503, detail="Agent not initialised")
+
+    # Determine regions to scan
+    region_ids = request.region_ids or _cosmos.get_all_region_ids()
+
+    all_alerts: list[RiskAssessmentResponse] = []
+    for region_id in region_ids:
+        try:
+            assess_req = AssessRequest(farmerId="system-scan", regionId=region_id)
+            result = await assess(assess_req)
+            if result.severity > 0:
+                all_alerts.append(result)
+        except Exception:
+            logger.warning("Scan failed for region %s", region_id, exc_info=True)
+
+    return ScanResponse(
+        alertsCreated=len(all_alerts),
+        regionsScanned=len(region_ids),
+        alerts=all_alerts,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Health probes
+# ---------------------------------------------------------------------------
+
+@app.get("/healthz")
+async def healthz():
+    """Liveness probe — always 200 if the process is running."""
+    return {"status": "healthy"}
+
+
+@app.get("/readyz")
+async def readyz():
+    """Readiness probe — checks Cosmos DB connectivity."""
+    if _cosmos is None or not _cosmos.check_health():
+        raise HTTPException(status_code=503, detail="Cosmos DB not ready")
+    return {"status": "ready"}

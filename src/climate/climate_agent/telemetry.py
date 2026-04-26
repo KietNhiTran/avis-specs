@@ -1,0 +1,37 @@
+"""OpenTelemetry + Azure Monitor telemetry bootstrap for the Climate Agent."""
+from __future__ import annotations
+
+import logging
+
+from agent_framework.observability import configure_otel_providers
+
+from climate_agent.config import get_settings
+
+logger = logging.getLogger(__name__)
+
+
+def setup_telemetry() -> None:
+    """Configure OpenTelemetry with Azure Monitor exporter.
+
+    Calls the Agent Framework's built-in ``configure_otel_providers()`` and
+    layers on Azure Monitor if a connection string is available.
+    """
+    settings = get_settings()
+
+    # Agent Framework OTel setup (traces + metrics providers)
+    configure_otel_providers()
+
+    conn_str = settings.applicationinsights_connection_string
+    if conn_str:
+        try:
+            from azure.monitor.opentelemetry import configure_azure_monitor
+
+            configure_azure_monitor(
+                connection_string=conn_str,
+                logger_name=settings.service_name,
+            )
+            logger.info("Azure Monitor telemetry configured")
+        except Exception:
+            logger.warning("Failed to configure Azure Monitor — continuing without", exc_info=True)
+    else:
+        logger.info("No App Insights connection string — Azure Monitor telemetry disabled")
