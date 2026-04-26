@@ -17,8 +17,7 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 
 from agent_framework import AgentSession
-from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import JSONResponse
+from fastapi import FastAPI, HTTPException
 from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
 
 from climate_agent.agent import build_agent

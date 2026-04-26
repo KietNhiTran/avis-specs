@@ -1,15 +1,11 @@
 """Unit tests for Pydantic models."""
 from __future__ import annotations
 
-import pytest
 
 from climate_agent.models import (
     AlertRecord,
     AgentRegistryEntry,
     AssessRequest,
-    AssessmentMetadata,
-    HazardType,
-    RiskAssessmentResponse,
     ScanRequest,
     Severity,
     SEVERITY_LABELS,

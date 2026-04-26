@@ -1,7 +1,6 @@
 """Unit tests for the deterministic severity classification engine."""
 from __future__ import annotations
 
-import pytest
 
 from climate_agent.models import HazardType, Severity
 from climate_agent.services.severity_engine import (

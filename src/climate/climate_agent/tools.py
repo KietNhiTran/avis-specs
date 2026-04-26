@@ -14,7 +14,6 @@ from agent_framework import tool
 
 from climate_agent.models import (
     AlertRecord,
-    HazardType,
     SEVERITY_LABELS,
     WeatherObservation,
 )

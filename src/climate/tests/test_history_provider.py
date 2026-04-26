@@ -3,7 +3,6 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock, patch
 
-import pytest
 
 from climate_agent.models import AssessRequest, RiskAssessmentResponse, AssessmentMetadata
 

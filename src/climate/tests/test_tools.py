@@ -2,13 +2,11 @@
 from __future__ import annotations
 
 import json
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 import pytest
 
-from climate_agent.models import SEVERITY_LABELS
 from climate_agent.tools import (
-    _get_cosmos,
     create_alert,
     init_tools,
     query_weather_data,
