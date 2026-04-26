@@ -33,7 +33,6 @@ def _generate_price_series(
 ) -> list[dict]:
     """Generate a price time series with random walk and occasional spikes."""
     mid_price = (variety.price_min_vnd + variety.price_max_vnd) / 2
-    price_range = variety.price_max_vnd - variety.price_min_vnd
     records: list[dict] = []
     current_price = mid_price
 

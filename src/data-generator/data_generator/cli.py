@@ -14,7 +14,6 @@ from __future__ import annotations
 import argparse
 import json
 import logging
-import os
 import sys
 from pathlib import Path
 
@@ -80,8 +79,6 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 def _export_json(container_name: str, items: list[dict]) -> None:
     """Write seed data to data/seed/<container>.json for version control."""
-    repo_root = Path(__file__).resolve().parents[2]  # src/data-generator/data_generator → repo root
-    # Adjust: data_generator is 3 levels deep from repo root
     # __file__ = src/data-generator/data_generator/cli.py
     # parents: [0]=data_generator, [1]=data-generator, [2]=src, [3]=repo root
     seed_dir = Path(__file__).resolve().parents[3] / "data" / "seed"

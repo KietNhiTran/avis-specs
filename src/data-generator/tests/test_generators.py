@@ -20,8 +20,8 @@ from data_generator.generators import (
     matching_records,
     alert_records,
 )
-from data_generator.reference_data.regions import SEED_REGIONS, REGIONS_BY_ID
-from data_generator.reference_data.varieties import SEED_VARIETIES, VARIETIES_BY_CODE
+from data_generator.reference_data.regions import SEED_REGIONS
+from data_generator.reference_data.varieties import SEED_VARIETIES
 
 # Regex for ISO-based regionId: {CC}-{subdivision}-{district-slug}
 REGION_ID_PATTERN = re.compile(r"^[A-Z]{2}-[A-Z]{1,3}-[a-z0-9-]+$")
