@@ -40,6 +40,10 @@ resource foundryAccount 'Microsoft.CognitiveServices/accounts@2024-10-01' = {
     name: 'S0'
   }
   properties: {
+    // Custom subdomain is immutable once set — must be declared explicitly
+    // on every re-deployment or ARM will attempt to null it (UpdatingCustomDomainNotAllowed)
+    customSubDomainName: foundryAccountName
+
     // Disable local auth (RBAC only) for security baseline
     disableLocalAuth: true
 
