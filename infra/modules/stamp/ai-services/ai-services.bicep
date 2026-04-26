@@ -52,6 +52,7 @@ param searchPrincipalId string = ''
 // ---------------------------------------------------------------------------
 
 var foundryAccountName = 'zd-ais-${project}-${environment}-${regionShort}'
+var foundryProjectName = 'zd-aip-${project}-${environment}-${regionShort}'
 
 // ---------------------------------------------------------------------------
 // Existing resources from Stage 1
@@ -71,6 +72,7 @@ module foundry 'foundry.bicep' = {
   name: 'foundry-${uniqueString(deployment().name)}'
   params: {
     foundryAccountName: foundryAccountName
+    foundryProjectName: foundryProjectName
     location: location
     tags: tags
     logAnalyticsWorkspaceId: logAnalyticsWorkspace.id
@@ -104,7 +106,13 @@ output foundryAccountName string = foundry.outputs.accountName
 output foundryAccountId string = foundry.outputs.accountId
 
 @description('Azure AI Foundry account endpoint URL')
-output foundryEndpoint string = foundry.outputs.endpoint
+output foundryAccountEndpoint string = foundry.outputs.accountEndpoint
+
+@description('Azure AI Foundry project endpoint URL (for FoundryChatClient)')
+output foundryProjectEndpoint string = foundry.outputs.projectEndpoint
+
+@description('Azure AI Foundry project name')
+output foundryProjectName string = foundry.outputs.projectName
 
 @description('GPT-4.1 model deployment name')
 output gpt41ModelName string = foundry.outputs.modelRouterDeploymentName
