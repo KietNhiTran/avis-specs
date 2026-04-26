@@ -2,134 +2,50 @@
 
 ## Project Overview
 
-AVIS (Agricultural Value Intelligence System) is a multi-agent platform for smallholder farmers in Southeast Asia. The codebase is a Python-first monorepo built on FastAPI + Microsoft Agent Framework + Azure services, deployed as containerised microservices via Azure Container Apps.
+AVIS (Agricultural Value Intelligence System) is a multi-agent platform for smallholder farmers in Southeast Asia. Python-first monorepo: FastAPI + Microsoft Agent Framework + Azure services, deployed as containerised microservices via Azure Container Apps.
 
 - **Infra:** Bicep modules in `infra/` (stamp-based deployment)
 - **Apps:** Python services in `src/`, shared library in `src/shared/`
-- **Data:** Cosmos DB, Azure AI Search, Azure AI Foundry V2
+- **Data:** Cosmos DB (serverless), Azure AI Search, Azure AI Foundry V2
 
 ## 1. Git Branching
 
-**Always create a feature branch before implementing changes.**
-
-- Branch from `master` using the pattern: `feature/<scope>/<short-description>`
-  - Examples: `feature/infra/apim-rate-limiting`, `feature/orchestrator/a2a-wrapper`, `feature/docs/trade-off-records`, `feature/repo/align-monorepo-structure`
-- For bug fixes: `fix/<scope>/<short-description>`
-- Never commit directly to `master`.
-- Each feature branch should address a single, cohesive change. Do not bundle unrelated changes.
-- Write clear commit messages: `<type>(<scope>): <description>` (e.g., `feat(orchestrator): add A2A agent card wrapper`)
+- Branch from `master`: `feature/<scope>/<short-description>` or `fix/<scope>/<short-description>`
+- Never commit directly to `master`. One cohesive change per branch.
+- Commit messages: `<type>(<scope>): <description>` (e.g., `feat(orchestrator): add A2A agent card wrapper`)
 
 ## 2. Testing Requirements
 
-**Every new implementation must include tests.**
-
-### Unit Tests
-- Create a `tests/` directory inside each service's root (e.g., `src/orchestrator-agent/tests/`)
-- Use `pytest` as the test framework
-- Name test files `test_<module>.py` (e.g., `test_models.py`, `test_repository.py`)
-- Use `conftest.py` for shared fixtures
+- `pytest` in `tests/` inside each service root. Name files `test_<module>.py`.
 - Mock external dependencies (Cosmos DB, Azure Identity, HTTP clients) — never call live Azure services in unit tests
-- Aim for coverage of: model validation, business logic, error paths
-
-### Integration Tests
-- Create integration tests when the change involves:
-  - API endpoint behaviour (test via `httpx.AsyncClient` + FastAPI `TestClient`)
-  - Cross-service communication (e.g., dashboard ↔ registry)
-  - Database interactions (use Cosmos DB emulator or mock container)
-- Place in `tests/integration/` subdirectory
-- Prefix with `test_integration_` for easy filtering: `pytest -k integration`
-
-### Running Tests
-```bash
-cd src/{service-name}
-pip install -e ".[dev]"       # or: pip install -e . && pip install pytest pytest-asyncio httpx
-pytest tests/ -v
-```
+- Integration tests in `tests/integration/`, prefix `test_integration_`
+- Run: `cd src/{service-name} && pip install -e ".[dev]" && pytest tests/ -v`
 
 ## 3. Trade-off Documentation
 
-**When making architectural or design trade-offs, document them.**
-
-- Create a record in `docs/decisions/` using the filename pattern: `YYYY-MM-DD-<short-title>.md`
-- Use this structure:
-  ```
-  # <Title>
-  **Date:** YYYY-MM-DD
-  **Status:** Accepted | Superseded | Deprecated
-  **Context:** Why this decision was needed
-  **Options Considered:** What alternatives were evaluated
-  **Decision:** What was chosen and why
-  **Trade-offs:** What we gain vs. what we lose
-  **Impact:** Which files/stages/services are affected
-  ```
-- Reference the decision record in relevant code comments when the trade-off is non-obvious
-- Examples of decisions worth documenting:
-  - Choosing a wrapper over full A2A compliance
-  - Using a centralised registry vs. self-hosted agent cards
-  - Schema changes that affect multiple stages
+Document architectural decisions in `docs/decisions/YYYY-MM-DD-<short-title>.md` with: Context, Options Considered, Decision, Trade-offs, Impact.
 
 ## 4. Project Structure Conventions
 
-### Monorepo Layout
-```
-avis-prototype/
-├── .github/workflows/         # CI/CD workflows
-├── infra/                     # All Bicep infrastructure
-│   ├── main.bicep             # Stamp entry point (subscription scope, deploys all stages)
-│   ├── main.bicepparam        # Default stamp parameters
-│   ├── modules/
-│   │   ├── platform/          # Platform-wide resources (monitoring)
-│   │   └── stamp/             # Per-stamp modules
-│   │       ├── foundation/    # Stage 1: Identities + Key Vault + Monitoring
-│   │       │   ├── foundation.bicep     # Stage orchestrator
-│   │       │   ├── identity.bicep
-│   │       │   ├── keyvault.bicep
-│   │       │   ├── monitoring.bicep
-│   │       │   └── rbac-keyvault.bicep
-│   │       ├── data/          # Stage 2: Cosmos DB + AI Search + Storage
-│   │       │   ├── data.bicep           # Stage orchestrator
-│   │       │   ├── cosmosdb.bicep
-│   │       │   ├── search.bicep
-│   │       │   ├── storage.bicep
-│   │       │   ├── diagnostics.bicep
-│   │       │   ├── diagnostics-cosmosdb.bicep
-│   │       │   ├── rbac.bicep
-│   │       │   ├── rbac-cosmosdb.bicep
-│   │       │   └── rbac-search.bicep
-│   │       └── ai-services/   # Stage 3: Azure AI Foundry V2
-│   │           ├── ai-services.bicep    # Stage orchestrator
-│   │           ├── foundry.bicep
-│   │           ├── speech.bicep
-│   │           ├── speech-secret.bicep
-│   │           ├── rbac-foundry.bicep
-│   │           └── rbac-speech.bicep
-│   └── parameters/            # Per-stamp parameter overrides
-├── src/                       # All application source code
-│   ├── shared/                # Common library (avis_shared)
-│   ├── orchestrator/          # Orchestrator Agent (has Dockerfile) → zd-ca-orchestrator-dev-sea
-│   ├── climate/               # Climate Risk Agent (has Dockerfile) → zd-ca-climate-dev-sea
-│   ├── market/                # Market Intelligence Agent (has Dockerfile) → zd-ca-market-dev-sea
-│   ├── dashboard/             # Operations Dashboard (has Dockerfile) → zd-ca-dashboard-dev-sea
-│   └── data-generator/        # Data seeding CLI tool (no Dockerfile, not deployed)
-├── concept/docs/              # Architecture documentation
-├── data/                      # RAG knowledge base documents
-├── docs/                      # Decisions, governance, research
-└── prototype.yaml
-```
+### Key Directories
+- `infra/modules/stamp/` — foundation (Stage 1), data (Stage 2), ai-services (Stage 3)
+- `src/shared/` — `avis_shared` common library
+- `src/{orchestrator,climate,market,dashboard}/` — agent services (each has Dockerfile)
+- `src/data-generator/` — seed data CLI (not deployed)
 
 ### Service Layout (Python)
-Follow this structure for each Python service in `src/`:
 ```
 src/{service-name}/
-├── pyproject.toml             # Package metadata + dependencies
-├── Dockerfile                 # Service container image (build context = repo root)
-├── {package-name}/            # Service-named package directory
-│   ├── __init__.py
-│   ├── app.py                 # FastAPI application entry point
-│   ├── agent.py               # Microsoft Agent Framework agent definition
+├── pyproject.toml
+├── Dockerfile                 # build context = repo root
+├── {package_name}/
+│   ├── app.py                 # FastAPI entry point + lifespan
+│   ├── agent.py               # Agent Framework agent definition
 │   ├── config.py              # pydantic-settings, @lru_cache
+│   ├── models.py              # Pydantic request/response models
+│   ├── tools.py               # @tool functions (LLM-callable)
+│   ├── telemetry.py           # OTel + Azure Monitor bootstrap
 │   ├── prompts/               # LLM prompt templates
-│   ├── routes/                # FastAPI routers (if needed)
 │   ├── services/              # Business logic
 │   └── clients/               # HTTP clients to other services
 └── tests/
@@ -139,18 +55,13 @@ src/{service-name}/
 ```
 
 ### Python Conventions
-- Use `from __future__ import annotations` in all modules
-- Pydantic models with `Field(alias="camelCase")` for API contracts
-- `@lru_cache` for singleton settings and credential instances
-- Type hints on all function signatures
-- snake_case for files, modules, functions, variables
-- PascalCase for classes
+- `from __future__ import annotations` in all modules
+- Pydantic `Field(alias="camelCase")` for API contracts
+- `@lru_cache` for singleton settings/credentials
+- Type hints on all signatures; snake_case for everything except PascalCase classes
 
-### Azure Resource Naming (Microsoft ALZ)
-```
-Pattern: {zone_id}-{type}-{service}-{env}-{region_short}
-Example: zd-ca-orchestrator-dev-sea
-```
+### Azure Resource Naming
+`{zone_id}-{type}-{service}-{env}-{region_short}` → e.g. `zd-ca-orchestrator-dev-sea`
 
 ## 5. Code Quality
 
@@ -158,6 +69,7 @@ Example: zd-ca-orchestrator-dev-sea
 - When modifying existing files, preserve the existing style and patterns in that file
 - Validate changes against downstream consumers before altering shared models or API contracts
 - When a model change affects multiple stages, list all impacted files before proceeding
+- Run `ruff check src/` before committing — CI enforces this on every PR (F401 unused imports, F841 unused variables will fail)
 
 ## 6. Security
 
@@ -167,7 +79,84 @@ Example: zd-ca-orchestrator-dev-sea
 - Validate all external input at API boundaries
 - Follow OWASP Top 10 guidelines
 
-## 7. Querying Microsoft Documentation
+## 7. Microsoft Agent Framework (Python)
+
+**All agent services MUST be built using the [Microsoft Agent Framework](https://github.com/microsoft/agent-framework).**
+
+Install via `pip install agent-framework` plus provider extras. Always consult https://github.com/microsoft/agent-framework for the latest API.
+
+### Package → Import Mapping
+
+| pip install | import |
+|---|---|
+| `agent-framework` | `from agent_framework import Agent, tool` |
+| `agent-framework[foundry]` | `from agent_framework.foundry import FoundryChatClient` |
+| `agent-framework-azure-cosmos` | `from agent_framework_azure_cosmos import CosmosHistoryProvider` |
+| `agent-framework-azure-ai-search` | `from agent_framework_azure_ai_search import AzureAISearchContextProvider` |
+
+### Core Pattern — Agent + FoundryChatClient + @tool
+
+```python
+from agent_framework import Agent, AgentSession, tool
+from agent_framework.foundry import FoundryChatClient
+from azure.identity import DefaultAzureCredential
+from azure.identity.aio import DefaultAzureCredential as AsyncDefaultAzureCredential
+
+# Sync credential for FoundryChatClient
+client = FoundryChatClient(
+    project_endpoint=settings.foundry_project_endpoint,
+    model=settings.foundry_model,
+    credential=DefaultAzureCredential(),
+)
+
+# Async credential for context providers (CosmosHistoryProvider, AzureAISearchContextProvider)
+history_provider = CosmosHistoryProvider(
+    endpoint=settings.cosmos_endpoint,
+    database_name=settings.cosmos_database,
+    container_name=settings.cosmos_history_container,
+    credential=AsyncDefaultAzureCredential(),
+    store_inputs=True, store_outputs=True, load_messages=True,
+)
+
+agent = Agent(
+    client=client,
+    name="MyAgent",
+    instructions="System prompt...",
+    tools=[my_tool],
+    context_providers=[search_provider, history_provider],  # HistoryProvider IS a ContextProvider
+)
+
+# Multi-turn: pass AgentSession with session_id
+session = AgentSession(session_id="unique-id")  # No 'state' param
+result = await agent.run("user query", session=session)
+```
+
+### Key Rules
+- **`FoundryChatClient`** uses **sync** `DefaultAzureCredential`
+- **Context providers** (`CosmosHistoryProvider`, `AzureAISearchContextProvider`) use **async** `DefaultAzureCredential` from `azure.identity.aio`
+- **`HistoryProvider` extends `ContextProvider`** — pass it in `context_providers=[]`, NOT as a separate parameter
+- **`AgentSession(session_id=...)`** — constructor takes only `session_id`, no `state` param
+- **`@tool`** decorator: docstring → LLM schema, type hints → JSON schema. Place tools in `tools.py`
+- **Environment variables**: `FOUNDRY_PROJECT_ENDPOINT`, `FOUNDRY_MODEL`
+
+### Telemetry Pattern
+Each agent service must include a `telemetry.py`:
+```python
+from agent_framework.observability import configure_otel_providers
+configure_otel_providers()
+
+# Azure Monitor — logger_name must match Python package (underscores, not hyphens)
+configure_azure_monitor(connection_string=conn_str, logger_name="climate_agent")
+```
+
+### What NOT to do
+- Do not use `openai.AzureOpenAI` or `openai.AsyncAzureOpenAI` directly
+- Do not manually construct chat completion messages — let `Agent.run()` handle the lifecycle
+- Do not manually implement tool-call parsing — the framework handles invocation automatically
+- Do not pass `HistoryProvider` as a standalone kwarg — it goes in `context_providers`
+- Do not mix sync/async credentials — `FoundryChatClient` = sync, context providers = async
+
+## 8. Querying Microsoft Documentation
 
 You have access to MCP tools called `microsoft_docs_search`, `microsoft_docs_fetch`, and `microsoft_code_sample_search` - these tools allow you to search through and fetch Microsoft's latest official documentation and code samples, and that information might be more detailed or newer than what's in your training data set.
 

@@ -49,7 +49,7 @@
       "alert-generation",
       "agronomic-remediation"
     ],
-    "endpoint": "https://zd-ca-climate-dev-sea.internal",
+    "endpoint": "https://zd-ca-climate-dev-sea.internal/api/v1/assess",
     "protocol": "a2a-wrapper",
     "inputSchema": {
       "type": "object",
