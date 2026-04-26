@@ -1,6 +1,7 @@
 // ============================================================================
 // Module: Azure AI Foundry V2 Resource
 // Creates Azure AI Foundry V2 resource (AIServices kind) with:
+//   - Foundry project for agent services (project endpoint)
 //   - GPT-4.1 model deployment for LLM reasoning
 //   - Text embedding 3 large model deployment for RAG (3072 dimensions)
 //   - Voice Live API capabilities (STT/TTS via WebSocket)
@@ -15,6 +16,9 @@
 @description('Name of the Azure AI Foundry account')
 param foundryAccountName string
 
+@description('Name of the Foundry project (child of account)')
+param foundryProjectName string
+
 @description('Azure region for the resource')
 param location string
 
@@ -28,7 +32,7 @@ param logAnalyticsWorkspaceId string
 // Azure AI Foundry V2 Account
 // ---------------------------------------------------------------------------
 
-resource foundryAccount 'Microsoft.CognitiveServices/accounts@2024-10-01' = {
+resource foundryAccount 'Microsoft.CognitiveServices/accounts@2025-06-01' = {
   name: foundryAccountName
   location: location
   tags: tags
@@ -43,6 +47,9 @@ resource foundryAccount 'Microsoft.CognitiveServices/accounts@2024-10-01' = {
     // Custom subdomain is immutable once set — must be declared explicitly
     // on every re-deployment or ARM will attempt to null it (UpdatingCustomDomainNotAllowed)
     customSubDomainName: foundryAccountName
+
+    // Enable Foundry V2 project management (required for child projects)
+    allowProjectManagement: true
 
     // Disable local auth (RBAC only) for security baseline
     disableLocalAuth: true
@@ -64,7 +71,7 @@ resource foundryAccount 'Microsoft.CognitiveServices/accounts@2024-10-01' = {
 
 // GPT-4.1 deployment - primary LLM for agent reasoning and orchestration
 // GlobalStandard SKU — gpt-4o/GlobalStandard not available in southeastasia; gpt-4.1 is the GA successor
-resource gpt41Deployment 'Microsoft.CognitiveServices/accounts/deployments@2024-10-01' = {
+resource gpt41Deployment 'Microsoft.CognitiveServices/accounts/deployments@2025-06-01' = {
   parent: foundryAccount
   name: 'gpt-4.1'
   sku: {
@@ -85,7 +92,7 @@ resource gpt41Deployment 'Microsoft.CognitiveServices/accounts/deployments@2024-
 // Text embedding model deployment for RAG and semantic search
 // text-embedding-3-large: latest embedding model with 3072 dimensions, better multilingual performance
 // Standard (regional) SKU — embedding models are NOT available via GlobalStandard in southeastasia
-resource textEmbeddingDeployment 'Microsoft.CognitiveServices/accounts/deployments@2024-10-01' = {
+resource textEmbeddingDeployment 'Microsoft.CognitiveServices/accounts/deployments@2025-06-01' = {
   parent: foundryAccount
   name: 'text-embedding-3-large'
   sku: {
@@ -147,6 +154,30 @@ resource foundryDiagnosticSettings 'Microsoft.Insights/diagnosticSettings@2021-0
 }
 
 // ---------------------------------------------------------------------------
+// Foundry V2 Project (child of account)
+// The project provides the project endpoint required by FoundryChatClient.
+// Resource type: Microsoft.CognitiveServices/accounts/projects
+// ---------------------------------------------------------------------------
+
+resource foundryProject 'Microsoft.CognitiveServices/accounts/projects@2025-06-01' = {
+  parent: foundryAccount
+  name: foundryProjectName
+  location: location
+  tags: tags
+  identity: {
+    type: 'SystemAssigned'
+  }
+  properties: {
+    description: 'AVIS prototype project — multi-agent platform for smallholder farmers'
+    displayName: 'AVIS Prototype'
+  }
+  dependsOn: [
+    gpt41Deployment
+    textEmbeddingDeployment
+  ]
+}
+
+// ---------------------------------------------------------------------------
 // Outputs
 // ---------------------------------------------------------------------------
 
@@ -157,10 +188,19 @@ output accountName string = foundryAccount.name
 output accountId string = foundryAccount.id
 
 @description('Azure AI Foundry account endpoint URL')
-output endpoint string = foundryAccount.properties.endpoint
+output accountEndpoint string = foundryAccount.properties.endpoint
+
+@description('Azure AI Foundry project endpoint URL (account endpoint + /api/projects/{projectName})')
+output projectEndpoint string = '${foundryAccount.properties.endpoint}api/projects/${foundryProject.name}'
+
+@description('Azure AI Foundry project name')
+output projectName string = foundryProject.name
 
 @description('Azure AI Foundry account system-assigned managed identity principal ID')
 output principalId string = foundryAccount.identity.principalId
+
+@description('Azure AI Foundry project system-assigned managed identity principal ID')
+output projectPrincipalId string = foundryProject.identity.principalId
 
 @description('GPT-4.1 deployment name')
 output modelRouterDeploymentName string = gpt41Deployment.name

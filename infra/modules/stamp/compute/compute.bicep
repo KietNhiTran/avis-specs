@@ -70,6 +70,18 @@ param searchServiceName string
 @description('Azure AI Foundry V2 account name (from Stage 3)')
 param foundryAccountName string
 
+@description('Azure AI Foundry V2 project endpoint (from Stage 3)')
+param foundryProjectEndpoint string
+
+@description('Cosmos DB account endpoint (from Stage 2)')
+param cosmosAccountEndpoint string
+
+@description('AI Search service endpoint (from Stage 2)')
+param searchServiceEndpoint string
+
+@description('Application Insights connection string (from Stage 1)')
+param appInsightsConnectionString string
+
 // --- Stage 4 specific parameters ---
 
 @description('Short region code for naming convention')
@@ -209,7 +221,7 @@ module climateApp 'container-app.bicep' = {
     imageReference: placeholderImageTag
     ingress: {
       external: false
-      targetPort: 80
+      targetPort: 8000
       transport: 'http'
       allowInsecure: false
     }
@@ -219,7 +231,17 @@ module climateApp 'container-app.bicep' = {
     maxReplicas: 1
     acrPullIdentityId: acrPullIdentityId
     acrName: acrName
-    environmentVariables: []
+    environmentVariables: [
+      { name: 'FOUNDRY_PROJECT_ENDPOINT', value: foundryProjectEndpoint }
+      { name: 'FOUNDRY_MODEL', value: 'gpt-4.1' }
+      { name: 'COSMOS_ENDPOINT', value: cosmosAccountEndpoint }
+      { name: 'COSMOS_DATABASE', value: 'avis-db' }
+      { name: 'AZURE_SEARCH_ENDPOINT', value: searchServiceEndpoint }
+      { name: 'AZURE_SEARCH_INDEX_NAME', value: 'rice-knowledge' }
+      { name: 'APPLICATIONINSIGHTS_CONNECTION_STRING', value: appInsightsConnectionString }
+      { name: 'SERVICE_NAME', value: 'avis-climate-agent' }
+      { name: 'SERVICE_VERSION', value: '0.1.0' }
+    ]
     enableLivenessProbe: false
     enableReadinessProbe: false
   }

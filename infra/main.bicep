@@ -237,6 +237,10 @@ module compute 'modules/stamp/compute/compute.bicep' = {
     cosmosAccountName: cosmosAccountName
     searchServiceName: searchServiceName
     foundryAccountName: aiServices.outputs.foundryAccountName
+    foundryProjectEndpoint: aiServices.outputs.foundryProjectEndpoint
+    cosmosAccountEndpoint: data.outputs.cosmosAccountEndpoint
+    searchServiceEndpoint: data.outputs.searchServiceEndpoint
+    appInsightsConnectionString: foundation.outputs.appInsightsConnectionString
     acrName: acrName
     acrPullIdentityId: foundation.outputs.acrPullIdentityId
     acrPullIdentityPrincipalId: foundation.outputs.acrPullIdentityPrincipalId
@@ -281,7 +285,8 @@ output storageBlobEndpoint string = data.outputs.storageBlobEndpoint
 output searchServiceEndpoint string = data.outputs.searchServiceEndpoint
 
 // --- AI Services ---
-output foundryEndpoint string = aiServices.outputs.foundryEndpoint
+output foundryAccountEndpoint string = aiServices.outputs.foundryAccountEndpoint
+output foundryProjectEndpoint string = aiServices.outputs.foundryProjectEndpoint
 
 // --- Compute Layer ---
 output acrLoginServer string = compute.outputs.acrLoginServer
