@@ -242,8 +242,8 @@ module climateApp 'container-app.bicep' = {
       { name: 'SERVICE_NAME', value: 'avis-climate-agent' }
       { name: 'SERVICE_VERSION', value: '0.1.0' }
     ]
-    enableLivenessProbe: true
-    enableReadinessProbe: true
+    enableLivenessProbe: false
+    enableReadinessProbe: false
   }
 }
 
