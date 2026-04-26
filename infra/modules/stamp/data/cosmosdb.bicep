@@ -342,6 +342,42 @@ resource agentRegistryContainer 'Microsoft.DocumentDB/databaseAccounts/sqlDataba
 }
 
 // ---------------------------------------------------------------------------
+// Container 9: market-prices
+// Partition key: /regionId
+// Purpose: Daily commodity price data per region consumed by Market Intelligence Agent
+// ---------------------------------------------------------------------------
+
+resource marketPricesContainer 'Microsoft.DocumentDB/databaseAccounts/sqlDatabases/containers@2024-11-15' = {
+  parent: database
+  name: 'market-prices'
+  properties: {
+    resource: {
+      id: 'market-prices'
+      partitionKey: {
+        paths: [
+          '/regionId'
+        ]
+        kind: 'Hash'
+      }
+      indexingPolicy: {
+        indexingMode: 'consistent'
+        automatic: true
+        includedPaths: [
+          {
+            path: '/*'
+          }
+        ]
+        excludedPaths: [
+          {
+            path: '/"_etag"/?'
+          }
+        ]
+      }
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Outputs
 // ---------------------------------------------------------------------------
 
@@ -366,4 +402,5 @@ output containerNames array = [
   alertRecordsContainer.name
   weatherObservationsContainer.name
   agentRegistryContainer.name
+  marketPricesContainer.name
 ]
