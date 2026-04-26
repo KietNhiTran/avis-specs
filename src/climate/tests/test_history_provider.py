@@ -134,7 +134,7 @@ class TestBuildAgentHistoryProvider:
 
         from climate_agent.agent import build_agent
 
-        agent = build_agent()
+        build_agent()
 
         # Verify CosmosHistoryProvider was created with correct params
         mock_history_cls.assert_called_once()
