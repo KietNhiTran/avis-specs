@@ -42,6 +42,7 @@ class AssessRequest(BaseModel):
 
     farmer_id: str = Field(..., alias="farmerId")
     region_id: str = Field(..., alias="regionId")
+    session_id: Optional[str] = Field(default=None, alias="sessionId")
 
     model_config = {"populate_by_name": True}
 
@@ -68,6 +69,7 @@ class RiskAssessmentResponse(BaseModel):
     """Structured response for POST /api/v1/assess."""
 
     correlation_id: str = Field(default_factory=lambda: str(uuid4()), alias="correlationId")
+    session_id: Optional[str] = Field(default=None, alias="sessionId")
     alert_id: str = Field(..., alias="alertId")
     region_id: str = Field(..., alias="regionId")
     farmer_id: str = Field(..., alias="farmerId")

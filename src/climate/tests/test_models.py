@@ -103,12 +103,26 @@ class TestAlertRecord:
 class TestAgentRegistryEntry:
     def test_to_cosmos_dict(self):
         entry = AgentRegistryEntry(
-            id="climate-risk-agent",
-            agentId="climate-risk-agent",
+            id="agent-climate-risk",
+            agentId="agent-climate-risk",
             name="Climate Risk Agent",
             description="test",
             version="0.1.0",
+            capabilities=["climate-risk-assessment", "alert-generation"],
+            endpoint="https://zd-ca-climate-dev-sea.internal",
+            inputSchema={
+                "type": "object",
+                "properties": {
+                    "regionId": {"type": "string"},
+                    "farmerId": {"type": "string"},
+                },
+                "required": ["regionId"],
+            },
         )
         doc = entry.to_cosmos_dict()
-        assert doc["agentId"] == "climate-risk-agent"
+        assert doc["agentId"] == "agent-climate-risk"
         assert doc["protocol"] == "a2a-wrapper"
+        assert doc["capabilities"] == ["climate-risk-assessment", "alert-generation"]
+        assert doc["endpoint"] == "https://zd-ca-climate-dev-sea.internal"
+        assert doc["inputSchema"]["required"] == ["regionId"]
+        assert "intents" not in doc

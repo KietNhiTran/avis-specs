@@ -5,28 +5,28 @@ AVIS Climate Risk Alert Agent (`zd-ca-climate-dev-sea`) — assesses weather-rel
 ## Architecture
 
 ```
-┌─────────────────────────────────────────────────────────┐
-│ Climate Risk Alert Agent (FastAPI + Agent Framework)    │
-│                                                         │
-│  POST /api/v1/assess   → single-region assessment       │
-│  POST /api/v1/scan     → multi-region scan              │
-│  GET  /api/v1/alerts/  → recent alerts by region        │
-│  GET  /healthz         → liveness probe                 │
-│  GET  /readyz          → readiness probe                │
-│                                                         │
-│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐  │
-│  │ Severity     │  │ @tool        │  │ AI Search    │  │
-│  │ Engine       │  │ Functions    │  │ Context      │  │
-│  │ (4-level)    │  │ (3 tools)    │  │ Provider     │  │
-│  └──────┬───────┘  └──────┬───────┘  └──────┬───────┘  │
-│         │                 │                  │          │
-└─────────┼─────────────────┼──────────────────┼──────────┘
-          │                 │                  │
-    ┌─────▼─────┐    ┌─────▼─────┐     ┌──────▼──────┐
-    │ Cosmos DB │    │ AI Foundry│     │ AI Search   │
-    │ (weather, │    │ V2 (LLM)  │     │ (rice-      │
-    │  alerts)  │    │           │     │  knowledge) │
-    └───────────┘    └───────────┘     └─────────────┘
+┌──────────────────────────────────────────────────────────────┐
+│ Climate Risk Alert Agent (FastAPI + Agent Framework)         │
+│                                                              │
+│  POST /api/v1/assess   → single-region assessment            │
+│  POST /api/v1/scan     → multi-region scan                   │
+│  GET  /api/v1/alerts/  → recent alerts by region             │
+│  GET  /healthz         → liveness probe                      │
+│  GET  /readyz          → readiness probe                     │
+│                                                              │
+│  ┌────────────┐ ┌────────────┐ ┌────────────┐ ┌───────────┐ │
+│  │ Severity   │ │ @tool      │ │ AI Search  │ │ Cosmos    │ │
+│  │ Engine     │ │ Functions  │ │ Context    │ │ History   │ │
+│  │ (4-level)  │ │ (3 tools)  │ │ Provider   │ │ Provider  │ │
+│  └─────┬──────┘ └─────┬──────┘ └─────┬──────┘ └─────┬─────┘ │
+│        │              │              │              │        │
+└────────┼──────────────┼──────────────┼──────────────┼────────┘
+         │              │              │              │
+   ┌─────▼─────┐  ┌─────▼─────┐ ┌─────▼──────┐ ┌────▼────────┐
+   │ Cosmos DB │  │ AI Foundry│ │ AI Search  │ │ Cosmos DB   │
+   │ (weather, │  │ V2 (LLM)  │ │ (rice-     │ │ (convo-     │
+   │  alerts)  │  │           │ │  knowledge)│ │  history)   │
+   └───────────┘  └───────────┘ └────────────┘ └─────────────┘
 ```
 
 ### Key Components
@@ -40,6 +40,10 @@ AVIS Climate Risk Alert Agent (`zd-ca-climate-dev-sea`) — assesses weather-rel
 | `climate_agent/services/cosmos_service.py` | Cosmos DB data access layer (weather, alerts, registry, farmer profiles) |
 | `climate_agent/config.py` | Pydantic-settings configuration from env vars |
 | `climate_agent/telemetry.py` | OpenTelemetry + Azure Monitor setup |
+
+### Conversation History
+
+The agent uses `CosmosHistoryProvider` (from `agent-framework-azure-cosmos`) as a context provider to persist conversation history to Cosmos DB. Each `/assess` request creates an `AgentSession` with a `session_id` (caller-provided or auto-generated UUID). The provider stores input/output messages in a dedicated `conversation-history` container (auto-created with `/session_id` partition key). The dashboard can query this container by `session_id` to retrieve conversation history.
 | `climate_agent/prompts/system_prompt.py` | Vietnamese agricultural advisory system prompt |
 | `climate_agent/models.py` | Request/response models (re-exports shared models from `avis_shared`) |
 
@@ -69,6 +73,7 @@ AVIS Climate Risk Alert Agent (`zd-ca-climate-dev-sea`) — assesses weather-rel
 | `FOUNDRY_MODEL` | No | `gpt-4.1` | Model deployment name |
 | `COSMOS_ENDPOINT` | Yes | — | Cosmos DB account endpoint |
 | `COSMOS_DATABASE` | No | `avis-db` | Cosmos DB database name |
+| `COSMOS_HISTORY_CONTAINER` | No | `conversation-history` | Cosmos DB container for conversation history |
 | `AZURE_SEARCH_ENDPOINT` | Yes | — | Azure AI Search service endpoint |
 | `AZURE_SEARCH_INDEX_NAME` | No | `rice-knowledge` | Search index name |
 | `APPLICATIONINSIGHTS_CONNECTION_STRING` | No | — | App Insights connection string for telemetry |
@@ -87,17 +92,26 @@ pip install -e ".[dev]"
 
 ### 2. Set environment variables
 
+A `.env` file is provided for local development. Load all variables before starting the server.
+
 ```bash
 # Azure login for DefaultAzureCredential (local dev)
 az login
+```
 
-# Required env vars
-export FOUNDRY_PROJECT_ENDPOINT="https://<your-foundry>.services.ai.azure.com/api/projects/<project-id>"
-export COSMOS_ENDPOINT="https://<your-cosmos>.documents.azure.com:443/"
-export AZURE_SEARCH_ENDPOINT="https://<your-search>.search.windows.net"
+**PowerShell:**
+```powershell
+Get-Content .env | Where-Object { $_ -match '^\w' } | ForEach-Object {
+    $k, $v = $_ -split '=', 2
+    [System.Environment]::SetEnvironmentVariable($k, $v, 'Process')
+}
+```
 
-# Optional
-export APPLICATIONINSIGHTS_CONNECTION_STRING="InstrumentationKey=..."
+**Bash / WSL:**
+```bash
+set -a
+source .env
+set +a
 ```
 
 ### 3. Run the server
@@ -131,13 +145,14 @@ pytest tests/integration/ -v
 pytest tests/ -v --cov=climate_agent --cov-report=term-missing
 ```
 
-### Test summary (37 tests)
+### Test summary (44 tests)
 
 | Test file | Count | What it covers |
 |---|---|---|
 | `test_severity_engine.py` | 14 | All hazard thresholds, edge cases, mixed hazards |
 | `test_models.py` | 9 | Pydantic model validation, serialisation, defaults |
 | `test_tools.py` | 5 | Tool functions with mocked Cosmos DB |
+| `test_history_provider.py` | 7 | Session ID in request/response models, CosmosHistoryProvider wiring |
 | `integration/test_integration_api.py` | 9 | All API endpoints via FastAPI TestClient |
 
 ## API Reference
@@ -150,21 +165,35 @@ Single-region risk assessment. The agent queries weather data, runs severity cla
 ```json
 {
   "regionId": "mekong-delta-01",
-  "farmerId": "farmer-001"
+  "farmerId": "farmer-001",
+  "sessionId": "optional-session-id"
 }
 ```
+
+> `sessionId` is optional. If omitted, a UUID is auto-generated. Pass it to continue a conversation.
 
 **Response:**
 ```json
 {
+  "correlationId": "uuid",
+  "sessionId": "session-uuid",
+  "alertId": "alert-...",
   "regionId": "mekong-delta-01",
-  "assessment": "Agent-generated risk assessment with remediation advice...",
+  "farmerId": "farmer-001",
+  "severity": 3,
+  "severityLabel": "High",
+  "hazardType": "flood",
+  "title": "Flood risk detected",
+  "description": "...",
+  "remediation": "...",
+  "sourceReferences": [],
+  "humanReviewRequired": false,
   "metadata": {
-    "agentId": "climate-risk-agent",
-    "model": "gpt-4.1",
-    "processingTimeMs": 2340,
-    "timestamp": "2026-06-14T10:00:00Z"
-  }
+    "confidenceScore": 0.85,
+    "llmTokensUsed": 1200,
+    "processingTimeMs": 2340
+  },
+  "timestamp": "2026-06-14T10:00:00Z"
 }
 ```
 

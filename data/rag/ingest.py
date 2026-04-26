@@ -47,6 +47,10 @@ try:
         SearchField,
         SearchFieldDataType,
         SearchIndex,
+        SemanticConfiguration,
+        SemanticField,
+        SemanticPrioritizedFields,
+        SemanticSearch,
         SimpleField,
         VectorSearch,
         VectorSearchProfile,
@@ -140,7 +144,28 @@ def get_index_definition() -> "SearchIndex":
         ],
     )
 
-    return SearchIndex(name=INDEX_NAME, fields=fields, vector_search=vector_search)
+    return SearchIndex(
+        name=INDEX_NAME,
+        fields=fields,
+        vector_search=vector_search,
+        semantic_search=SemanticSearch(
+            configurations=[
+                SemanticConfiguration(
+                    name="default",
+                    prioritized_fields=SemanticPrioritizedFields(
+                        content_fields=[SemanticField(field_name="content")],
+                        title_field=SemanticField(field_name="title"),
+                        keywords_fields=[
+                            SemanticField(field_name="crop"),
+                            SemanticField(field_name="topic"),
+                            SemanticField(field_name="region"),
+                        ],
+                    ),
+                )
+            ],
+            default_configuration_name="default",
+        ),
+    )
 
 
 # ── Document Metadata ──────────────────────────────────────────────────────────

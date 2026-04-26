@@ -20,10 +20,13 @@ class Settings(BaseSettings):
     # --- Azure Cosmos DB ---
     cosmos_endpoint: str = ""
     cosmos_database: str = "avis-db"
+    cosmos_history_container: str = "conversation-history"
 
     # --- Azure AI Search ---
     azure_search_endpoint: str = ""
     azure_search_index_name: str = "rice-knowledge"
+    azure_search_azure_openai_resource_url: str = ""  # AI Services endpoint for KB vectorizer
+    azure_search_embedding_model: str = "text-embedding-3-large"
 
     # --- Application Insights ---
     applicationinsights_connection_string: str = ""
@@ -33,8 +36,9 @@ class Settings(BaseSettings):
     service_version: str = "0.1.0"
 
     # --- Agent config ---
-    agent_id: str = "climate-risk-agent"
+    agent_id: str = "agent-climate-risk"
     agent_name: str = "Climate Risk Alert Agent"
+    agent_endpoint: str = ""  # Derived from CONTAINER_APP_HOSTNAME at runtime
 
     # --- RAG config ---
     retrieval_reasoning_effort: str = "medium"

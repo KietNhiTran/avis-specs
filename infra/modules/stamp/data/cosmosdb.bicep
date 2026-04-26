@@ -270,6 +270,42 @@ resource alertRecordsContainer 'Microsoft.DocumentDB/databaseAccounts/sqlDatabas
 }
 
 // ---------------------------------------------------------------------------
+// Container 6: conversation-history
+// Partition key: /session_id
+// Purpose: Agent Framework conversation history (per-message storage)
+// ---------------------------------------------------------------------------
+
+resource conversationHistoryContainer 'Microsoft.DocumentDB/databaseAccounts/sqlDatabases/containers@2024-11-15' = {
+  parent: database
+  name: 'conversation-history'
+  properties: {
+    resource: {
+      id: 'conversation-history'
+      partitionKey: {
+        paths: [
+          '/session_id'
+        ]
+        kind: 'Hash'
+      }
+      indexingPolicy: {
+        indexingMode: 'consistent'
+        automatic: true
+        includedPaths: [
+          {
+            path: '/*'
+          }
+        ]
+        excludedPaths: [
+          {
+            path: '/"_etag"/?'
+          }
+        ]
+      }
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Container 7: weather-observations
 // Partition key: /regionId
 // Purpose: Simulated daily weather data consumed by Climate Risk Alert Agent

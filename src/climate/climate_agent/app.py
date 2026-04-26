@@ -10,10 +10,13 @@ Endpoints:
 from __future__ import annotations
 
 import logging
+import os
 import time
+import uuid
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 
+from agent_framework import AgentSession
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
@@ -66,26 +69,51 @@ async def lifespan(app: FastAPI):
     logger.info("Climate Agent shutting down")
 
 
+def _resolve_endpoint(settings) -> str:
+    """Derive the agent endpoint from Azure Container Apps runtime or config.
+
+    Azure injects CONTAINER_APP_HOSTNAME into every container at runtime.
+    Falls back to settings.agent_endpoint for local development.
+    """
+    hostname = os.environ.get("CONTAINER_APP_HOSTNAME", "")
+    if hostname:
+        return f"https://{hostname}/api/v1/assess"
+    if settings.agent_endpoint:
+        base = settings.agent_endpoint.rstrip("/")
+        return f"{base}/api/v1/assess"
+    return ""
+
+
 def _register_agent(settings, cosmos: CosmosService) -> None:
     """Upsert the agent card into Cosmos DB agent-registry."""
     now = datetime.now(timezone.utc).isoformat()
+    endpoint = _resolve_endpoint(settings)
     entry = AgentRegistryEntry(
         id=settings.agent_id,
         agentId=settings.agent_id,
         name=settings.agent_name,
         description=(
-            "Climate risk assessment agent for smallholder farmers. "
-            "Classifies severity from weather data and provides RAG-grounded remediation."
+            "Monitors weather data across regions and generates severity-classified "
+            "alerts with agronomic remediation advice using RAG knowledge base."
         ),
         version=settings.service_version,
         status="active",
-        intents=[
+        capabilities=[
+            "weather-monitoring",
             "climate-risk-assessment",
-            "weather-alert",
-            "remediation-guidance",
-            "regional-scan",
+            "alert-generation",
+            "agronomic-remediation",
         ],
+        endpoint=endpoint,
         protocol="a2a-wrapper",
+        inputSchema={
+            "type": "object",
+            "properties": {
+                "regionId": {"type": "string"},
+                "farmerId": {"type": "string"},
+            },
+            "required": ["regionId"],
+        },
         registeredAt=now,
         lastHeartbeat=now,
     )
@@ -128,8 +156,12 @@ async def assess(request: AssessRequest):
         f"For severity 3+ send a simulated SMS."
     )
 
+    # Build a session so the HistoryProvider persists the conversation
+    session_id = request.session_id or str(uuid.uuid4())
+    session = AgentSession(session_id=session_id)
+
     try:
-        result = await _agent.run(prompt)
+        result = await _agent.run(prompt, session=session)
     except Exception:
         logger.exception("Agent run failed for %s / %s", request.farmer_id, request.region_id)
         raise HTTPException(status_code=500, detail="Agent run failed")
@@ -143,16 +175,25 @@ async def assess(request: AssessRequest):
     except (json.JSONDecodeError, TypeError):
         data = {}
 
+    # Normalise fields that may arrive as dicts/lists from the LLM
+    remediation_raw = data.get("remediation", "")
+    if not isinstance(remediation_raw, str):
+        remediation_raw = json.dumps(remediation_raw, ensure_ascii=False)
+    description_raw = data.get("description", "")
+    if not isinstance(description_raw, str):
+        description_raw = json.dumps(description_raw, ensure_ascii=False)
+
     response = RiskAssessmentResponse(
         alertId=data.get("alertId", ""),
+        sessionId=session_id,
         regionId=data.get("regionId", request.region_id),
         farmerId=data.get("farmerId", request.farmer_id),
         severity=data.get("severity", 0),
         severityLabel=data.get("severityLabel", "None"),
         hazardType=data.get("hazardType", "none"),
         title=data.get("title", ""),
-        description=data.get("description", ""),
-        remediation=data.get("remediation", ""),
+        description=description_raw,
+        remediation=remediation_raw,
         sourceReferences=data.get("sourceReferences", []),
         smsPayload=data.get("smsPayload"),
         humanReviewRequired=data.get("humanReviewRequired", False),
