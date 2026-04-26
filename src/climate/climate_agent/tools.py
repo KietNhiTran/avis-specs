@@ -171,7 +171,7 @@ def create_alert(
             f"{title}. {description[:100]}..."
         )
         alert.sms_payload = sms_payload
-        logger.info("SMS payload generated for alert %s: %s", alert.id, sms_payload[:80])
+        logger.warning("SMS payload generated for alert %s: %s", alert.id, sms_payload[:80])
 
     cosmos.create_alert(alert)
 
@@ -217,7 +217,7 @@ def send_simulated_sms(
         "sentAt": now,
     }
 
-    logger.info(
+    logger.warning(
         "SIMULATED SMS to %s [severity=%d]: %s",
         farmer_id,
         severity,

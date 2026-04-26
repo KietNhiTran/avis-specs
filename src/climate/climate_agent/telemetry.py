@@ -28,7 +28,7 @@ def setup_telemetry() -> None:
 
             configure_azure_monitor(
                 connection_string=conn_str,
-                logger_name=settings.service_name,
+                logger_name="climate_agent",
             )
             logger.info("Azure Monitor telemetry configured")
         except Exception:
