@@ -1,0 +1,119 @@
+# ---------------------------------------------------------------------------
+# Seed Data — Deploy seed data to a Cosmos DB stamp
+#
+# Runs the AVIS unified data generator (avis-seed) against a target stamp.
+# Manual dispatch only — never runs automatically on push.
+# Uses OIDC (workload identity federation) for Azure auth.
+#
+# Required secrets:
+#   AZURE_CLIENT_ID        — avis-github-deploy app registration client ID
+#   AZURE_TENANT_ID        — Entra tenant ID
+#   AZURE_SUBSCRIPTION_ID  — Target subscription
+#
+# The deployer SP must have "Cosmos DB Built-in Data Contributor" role on the
+# target Cosmos DB account (assigned by infra Stage 2 RBAC).
+# ---------------------------------------------------------------------------
+name: Seed Data
+
+on:
+  workflow_dispatch:
+    inputs:
+      cosmos_endpoint:
+        description: "Cosmos DB endpoint URL"
+        required: true
+        default: "https://zd-cosmos-avis-dev-sea.documents.azure.com:443/"
+        type: string
+      cosmos_database:
+        description: "Cosmos DB database name"
+        required: true
+        default: "avis-db"
+        type: string
+      container:
+        description: "Seed a specific container (blank = all)"
+        required: false
+        default: ""
+        type: string
+      clear:
+        description: "Clear existing data before seeding"
+        required: false
+        default: false
+        type: boolean
+      dry_run:
+        description: "Dry run — generate data without writing"
+        required: false
+        default: false
+        type: boolean
+      export:
+        description: "Export seed data as JSON artifacts"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: seed-data-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  seed:
+    name: Seed Cosmos DB
+    runs-on: ubuntu-latest
+    environment: dev
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install data generator
+        run: |
+          pip install --upgrade pip
+          pip install ./src/shared ./src/data-generator
+
+      - name: Azure Login (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Run seed generator
+        env:
+          COSMOS_ENDPOINT: ${{ inputs.cosmos_endpoint }}
+          COSMOS_DATABASE: ${{ inputs.cosmos_database }}
+        run: |
+          ARGS=""
+
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            ARGS="$ARGS --dry-run"
+          fi
+
+          if [ "${{ inputs.clear }}" = "true" ]; then
+            ARGS="$ARGS --clear"
+          fi
+
+          if [ -n "${{ inputs.container }}" ]; then
+            ARGS="$ARGS --container ${{ inputs.container }}"
+          fi
+
+          if [ "${{ inputs.export }}" = "true" ]; then
+            ARGS="$ARGS --export"
+          fi
+
+          ARGS="$ARGS --verbose"
+
+          echo "Running: avis-seed $ARGS"
+          avis-seed $ARGS
+
+      - name: Upload seed data artifacts
+        if: inputs.export
+        uses: actions/upload-artifact@v4
+        with:
+          name: seed-data-json
+          path: data/seed/*.json
+          retention-days: 30
