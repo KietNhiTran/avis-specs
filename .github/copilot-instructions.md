@@ -106,11 +106,11 @@ avis-prototype/
 │   └── parameters/            # Per-stamp parameter overrides
 ├── src/                       # All application source code
 │   ├── shared/                # Common library (avis_shared)
-│   ├── orchestrator-agent/    # Orchestrator Agent (has Dockerfile)
-│   ├── climate-agent/         # Climate Risk Agent (has Dockerfile)
-│   ├── market-agent/          # Market Intelligence Agent (has Dockerfile)
-│   ├── ops-dashboard/         # Operations Dashboard (has Dockerfile)
-│   └── data-generator/        # Data seeding CLI tool
+│   ├── orchestrator/          # Orchestrator Agent (has Dockerfile) → zd-ca-orchestrator-dev-sea
+│   ├── climate/               # Climate Risk Agent (has Dockerfile) → zd-ca-climate-dev-sea
+│   ├── market/                # Market Intelligence Agent (has Dockerfile) → zd-ca-market-dev-sea
+│   ├── dashboard/             # Operations Dashboard (has Dockerfile) → zd-ca-dashboard-dev-sea
+│   └── data-generator/        # Data seeding CLI tool (no Dockerfile, not deployed)
 ├── concept/docs/              # Architecture documentation
 ├── data/                      # RAG knowledge base documents
 ├── docs/                      # Decisions, governance, research
