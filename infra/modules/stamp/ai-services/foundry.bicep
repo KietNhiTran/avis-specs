@@ -76,7 +76,7 @@ resource gpt41Deployment 'Microsoft.CognitiveServices/accounts/deployments@2025-
   name: 'gpt-4.1'
   sku: {
     name: 'GlobalStandard'
-    capacity: 10
+    capacity: 100
   }
   properties: {
     model: {

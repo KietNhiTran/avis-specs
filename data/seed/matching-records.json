@@ -18,12 +18,19 @@
       "cost": 0.8
     },
     "consentStatus": "consent-granted",
+    "farmerConsentStatus": "granted",
+    "farmerConsentGrantedAt": "2026-04-11T08:30:00Z",
+    "farmerConsentScope": [
+      "name",
+      "estimatedQuantityKg",
+      "varietyName"
+    ],
     "consentGrantedAt": "2026-04-11T09:00:00Z",
     "farmerNotifiedAt": "2026-04-11T08:30:00Z",
     "buyerNotifiedAt": "2026-04-11T09:05:00Z",
     "status": "active",
-    "createdAt": "2026-04-26T01:19:18.302864+00:00",
-    "lastUpdated": "2026-04-26T01:19:18.302864+00:00"
+    "createdAt": "2026-04-27T07:47:38.156895+00:00",
+    "lastUpdated": "2026-04-27T07:47:38.156895+00:00"
   },
   {
     "id": "match-002-thanh-mekong",
@@ -44,12 +51,19 @@
       "cost": 0.75
     },
     "consentStatus": "consent-requested",
+    "farmerConsentStatus": "granted",
+    "farmerConsentGrantedAt": "2026-04-12T07:30:00Z",
+    "farmerConsentScope": [
+      "name",
+      "estimatedQuantityKg",
+      "varietyName"
+    ],
     "consentGrantedAt": null,
     "farmerNotifiedAt": "2026-04-12T07:36:00Z",
     "buyerNotifiedAt": null,
     "status": "pending-consent",
-    "createdAt": "2026-04-26T01:19:18.302864+00:00",
-    "lastUpdated": "2026-04-26T01:19:18.302864+00:00"
+    "createdAt": "2026-04-27T07:47:38.156895+00:00",
+    "lastUpdated": "2026-04-27T07:47:38.156895+00:00"
   },
   {
     "id": "match-003-binh-caolanh",
@@ -70,11 +84,18 @@
       "cost": 0.9
     },
     "consentStatus": "consent-granted",
+    "farmerConsentStatus": "granted",
+    "farmerConsentGrantedAt": "2026-04-15T09:30:00Z",
+    "farmerConsentScope": [
+      "name",
+      "estimatedQuantityKg",
+      "varietyName"
+    ],
     "consentGrantedAt": "2026-04-15T10:00:00Z",
     "farmerNotifiedAt": "2026-04-15T09:30:00Z",
     "buyerNotifiedAt": "2026-04-15T10:05:00Z",
     "status": "active",
-    "createdAt": "2026-04-26T01:19:18.302864+00:00",
-    "lastUpdated": "2026-04-26T01:19:18.302864+00:00"
+    "createdAt": "2026-04-27T07:47:38.156895+00:00",
+    "lastUpdated": "2026-04-27T07:47:38.156895+00:00"
   }
 ]

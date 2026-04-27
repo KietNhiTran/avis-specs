@@ -211,7 +211,7 @@ Translation:
 
 > 🧑‍🌾 **Minh:** *"Đồng ý, chia sẻ được."* ("Agreed, you can share.")
 
-> **Tech:** Consent recorded in Cosmos DB `matching-records` container with timestamp, farmer ID, buyer ID, and scope of data shared. **Privacy-gated consent model** — buyer details only released after farmer agrees AND buyer confirms willingness to receive.
+> **Tech:** Consent recorded in Cosmos DB `matching-records` container with timestamp, farmer ID, buyer ID, and scope of data shared. **Privacy-gated consent model** — buyer details only released after farmer agrees AND buyer confirms willingness to receive and disclose their detail.
 
 > 🔊 **AVIS:**  
 > *"Đã ghi nhận. Tôi sẽ gửi thông tin đến công ty xay xát. Khi họ phản hồi, tôi sẽ gọi lại cho anh. Thường trong vòng 4 đến 6 giờ."*  

@@ -5,6 +5,7 @@ import logging
 import os
 
 from agent_framework.observability import configure_otel_providers
+from opentelemetry.sdk.resources import Resource
 
 from climate_agent.config import get_settings
 
@@ -30,13 +31,20 @@ def setup_telemetry() -> None:
         try:
             from azure.monitor.opentelemetry import configure_azure_monitor
 
+            # Explicit resource ensures cloud_RoleName is never null
+            resource = Resource.create({
+                "service.name": settings.service_name,
+                "service.version": settings.service_version,
+                "service.instance.id": os.environ.get("CONTAINER_APP_REVISION", "local"),
+            })
             configure_azure_monitor(
                 connection_string=conn_str,
                 logger_name="climate_agent",
+                resource=resource,
             )
             # Ensure INFO+ logs flow to the App Insights traces table
             logging.getLogger("climate_agent").setLevel(logging.INFO)
-            logger.info("Azure Monitor telemetry configured")
+            logger.info("Azure Monitor telemetry configured — cloud_RoleName=%s", settings.service_name)
         except Exception:
             logger.warning("Failed to configure Azure Monitor — continuing without", exc_info=True)
     else:

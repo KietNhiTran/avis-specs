@@ -1,0 +1,2 @@
+"""Market Agent prompts package."""
+from __future__ import annotations

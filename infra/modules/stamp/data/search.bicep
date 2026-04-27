@@ -56,8 +56,8 @@ resource searchService 'Microsoft.Search/searchServices@2024-06-01-preview' = {
     // Public network access — enabled for prototype
     publicNetworkAccess: 'enabled'
 
-    // Semantic search disabled (requires Standard SKU or higher)
-    semanticSearch: 'disabled'
+    // Semantic search — free tier (supported on Basic SKU and above)
+    semanticSearch: 'free'
 
     // Hosting mode — default (not high density, which is Standard3+ only)
     hostingMode: 'default'
