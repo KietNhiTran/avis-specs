@@ -112,8 +112,23 @@ param acrName string = 'zdacr${project}${environment}${regionShort}'
 @description('Container Apps Environment name')
 param containerAppsEnvironmentName string = 'zd-cae-${project}-${environment}-${regionShort}'
 
-@description('Placeholder/hello-world container image for initial deployment')
-param placeholderImageTag string = 'mcr.microsoft.com/azuredocs/containerapps-helloworld:latest'
+@description('Default container image for initial deployment (before CI/CD pushes real images)')
+param defaultImageTag string = 'mcr.microsoft.com/azuredocs/containerapps-helloworld:latest'
+
+// Per-app image overrides — pass current images on infra re-deploy to avoid revert.
+// Usage: az deployment sub create --parameters orchestratorImageTag=<current-image> ...
+
+@description('Orchestrator container image (override on re-deploy)')
+param orchestratorImageTag string = defaultImageTag
+
+@description('Climate Agent container image (override on re-deploy)')
+param climateImageTag string = defaultImageTag
+
+@description('Market Agent container image (override on re-deploy)')
+param marketImageTag string = defaultImageTag
+
+@description('Dashboard container image (override on re-deploy)')
+param dashboardImageTag string = defaultImageTag
 
 @description('Azure API Management name (must be globally unique, 1-50 alphanumeric/hyphens)')
 param apimName string = 'zd-apim-gateway-${environment}-${regionShort}'
@@ -238,6 +253,7 @@ module compute 'modules/stamp/compute/compute.bicep' = {
     searchServiceName: searchServiceName
     foundryAccountName: aiServices.outputs.foundryAccountName
     foundryProjectEndpoint: aiServices.outputs.foundryProjectEndpoint
+    foundryAccountEndpoint: aiServices.outputs.foundryAccountEndpoint
     cosmosAccountEndpoint: data.outputs.cosmosAccountEndpoint
     searchServiceEndpoint: data.outputs.searchServiceEndpoint
     appInsightsConnectionString: foundation.outputs.appInsightsConnectionString
@@ -245,7 +261,11 @@ module compute 'modules/stamp/compute/compute.bicep' = {
     acrPullIdentityId: foundation.outputs.acrPullIdentityId
     acrPullIdentityPrincipalId: foundation.outputs.acrPullIdentityPrincipalId
     containerAppsEnvironmentName: containerAppsEnvironmentName
-    placeholderImageTag: placeholderImageTag
+    defaultImageTag: defaultImageTag
+    orchestratorImageTag: orchestratorImageTag
+    climateImageTag: climateImageTag
+    marketImageTag: marketImageTag
+    dashboardImageTag: dashboardImageTag
     apimName: apimName
     apimPublisherName: apimPublisherName
     apimPublisherEmail: apimPublisherEmail

@@ -58,6 +58,38 @@ jobs:
           echo "deployer_principal_id=${SP_OBJECT_ID}" >> "$GITHUB_OUTPUT"
           echo "Resolved deployer SP object ID: ${SP_OBJECT_ID}"
 
+      # ---------------------------------------------------------------
+      # Resolve current Container App images so Bicep re-deploy doesn't
+      # revert to the placeholder. If a CA doesn't exist yet (first
+      # deploy), the default placeholder image is used automatically.
+      # ---------------------------------------------------------------
+      - name: Resolve current container images
+        id: images
+        run: |
+          RG="zd-rg-avis-dev-sea"
+          get_image() {
+            local name="$1"
+            az containerapp show \
+              --name "$name" --resource-group "$RG" \
+              --query "properties.template.containers[0].image" -o tsv 2>/dev/null || echo ""
+          }
+
+          ORCHESTRATOR=$(get_image "zd-ca-orchestrator-dev-sea")
+          CLIMATE=$(get_image "zd-ca-climate-dev-sea")
+          MARKET=$(get_image "zd-ca-market-dev-sea")
+          DASHBOARD=$(get_image "zd-ca-dashboard-dev-sea")
+
+          echo "orchestrator=${ORCHESTRATOR}" >> "$GITHUB_OUTPUT"
+          echo "climate=${CLIMATE}" >> "$GITHUB_OUTPUT"
+          echo "market=${MARKET}" >> "$GITHUB_OUTPUT"
+          echo "dashboard=${DASHBOARD}" >> "$GITHUB_OUTPUT"
+
+          echo "Current images:"
+          echo "  orchestrator: ${ORCHESTRATOR:-<not deployed>}"
+          echo "  climate:      ${CLIMATE:-<not deployed>}"
+          echo "  market:       ${MARKET:-<not deployed>}"
+          echo "  dashboard:    ${DASHBOARD:-<not deployed>}"
+
       - name: Deploy stamp infrastructure
         env:
           DEPLOYER_PRINCIPAL_ID: ${{ steps.resolve-deployer.outputs.deployer_principal_id }}
@@ -65,10 +97,22 @@ jobs:
         run: |
           DEPLOY_NAME="stamp-$(date +%Y%m%d%H%M%S)"
 
+          # Build image override params — only pass if the CA already exists
+          IMAGE_PARAMS=""
+          [ -n "${{ steps.images.outputs.orchestrator }}" ] && \
+            IMAGE_PARAMS="${IMAGE_PARAMS} --parameters orchestratorImageTag=${{ steps.images.outputs.orchestrator }}"
+          [ -n "${{ steps.images.outputs.climate }}" ] && \
+            IMAGE_PARAMS="${IMAGE_PARAMS} --parameters climateImageTag=${{ steps.images.outputs.climate }}"
+          [ -n "${{ steps.images.outputs.market }}" ] && \
+            IMAGE_PARAMS="${IMAGE_PARAMS} --parameters marketImageTag=${{ steps.images.outputs.market }}"
+          [ -n "${{ steps.images.outputs.dashboard }}" ] && \
+            IMAGE_PARAMS="${IMAGE_PARAMS} --parameters dashboardImageTag=${{ steps.images.outputs.dashboard }}"
+
           az deployment sub create \
             --location southeastasia \
             --template-file infra/main.bicep \
             --parameters infra/main.bicepparam \
             --parameters deployerPrincipalType=ServicePrincipal \
+            ${IMAGE_PARAMS} \
             --name "${DEPLOY_NAME}" \
             --verbose
