@@ -279,7 +279,7 @@ module marketApp 'container-app.bicep' = {
     imageReference: marketImageTag
     ingress: {
       external: false
-      targetPort: 80
+      targetPort: 8000
       transport: 'http'
       allowInsecure: false
     }
@@ -289,9 +289,20 @@ module marketApp 'container-app.bicep' = {
     maxReplicas: 1
     acrPullIdentityId: acrPullIdentityId
     acrName: acrName
-    environmentVariables: []
-    enableLivenessProbe: false
-    enableReadinessProbe: false
+    environmentVariables: [
+      { name: 'FOUNDRY_PROJECT_ENDPOINT', value: foundryProjectEndpoint }
+      { name: 'FOUNDRY_MODEL', value: 'gpt-4.1' }
+      { name: 'COSMOS_ENDPOINT', value: cosmosAccountEndpoint }
+      { name: 'COSMOS_DATABASE', value: 'avis-db' }
+      { name: 'AZURE_SEARCH_ENDPOINT', value: searchServiceEndpoint }
+      { name: 'AZURE_SEARCH_INDEX_NAME', value: 'avis-rag-knowledge' }
+      { name: 'AZURE_SEARCH_AZURE_OPENAI_RESOURCE_URL', value: foundryAccountEndpoint }
+      { name: 'APPLICATIONINSIGHTS_CONNECTION_STRING', value: appInsightsConnectionString }
+      { name: 'SERVICE_NAME', value: 'avis-market-agent' }
+      { name: 'SERVICE_VERSION', value: '0.1.0' }
+    ]
+    enableLivenessProbe: true
+    enableReadinessProbe: true
   }
 }
 
