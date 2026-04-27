@@ -1,7 +1,6 @@
 """Unit tests for the weighted scoring algorithm."""
 from __future__ import annotations
 
-import pytest
 
 from avis_shared.models.matching_record import CriteriaWeights
 from market_agent.services.scoring_engine import (

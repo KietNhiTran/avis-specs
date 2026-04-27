@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from avis_shared.models.matching_record import ConsentStatus, MatchingRecord
+from avis_shared.models.matching_record import ConsentStatus
 from market_agent.services.consent_machine import (
     FARMER_CONSENT_SCOPE,
     InvalidTransitionError,

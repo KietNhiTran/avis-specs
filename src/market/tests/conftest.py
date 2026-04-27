@@ -6,7 +6,6 @@ import pytest
 from avis_shared.models.matching_record import (
     ConsentStatus,
     CriteriaWeights,
-    MatchDimensions,
     MatchingRecord,
 )
 

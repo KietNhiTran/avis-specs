@@ -1,7 +1,6 @@
 """Matching record Cosmos DB document model."""
 from __future__ import annotations
 
-from datetime import datetime
 from enum import Enum
 from typing import Optional
 

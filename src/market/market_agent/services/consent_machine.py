@@ -119,7 +119,7 @@ def record_farmer_consent(
         record.farmer_consent_scope = scope or list(FARMER_CONSENT_SCOPE)
 
     audit = ConsentAuditEntry(
-        fromState=f"farmer-consent-pending",
+        fromState="farmer-consent-pending",
         toState=f"farmer-consent-{status}",
         timestamp=now,
         reason=reason or f"Farmer {'granted' if granted else 'denied'} consent to share info",

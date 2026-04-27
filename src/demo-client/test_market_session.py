@@ -133,7 +133,7 @@ def print_response(data: dict) -> None:
             message = parsed.get("message", message) if isinstance(parsed, dict) else message
         except (json.JSONDecodeError, TypeError):
             pass
-        print(f"\n  Agent says:\n")
+        print("\n  Agent says:\n")
         # Word-wrap at ~68 chars
         for line in message.split("\n"):
             while len(line) > 68:
@@ -186,7 +186,7 @@ def main() -> None:
     try:
         health = requests.get(f"{base_url}/healthz", timeout=5)
         health.raise_for_status()
-        print(f"  ✓ Agent is healthy\n")
+        print("  ✓ Agent is healthy\n")
     except requests.RequestException as exc:
         print(f"  ✗ Health check failed: {exc}")
         print(f"    Make sure the market agent is running on {base_url}")
