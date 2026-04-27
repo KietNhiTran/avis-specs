@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import os
 
 from agent_framework.observability import configure_otel_providers
 
@@ -18,6 +19,9 @@ def setup_telemetry() -> None:
     """
     settings = get_settings()
 
+    # Set OTEL_SERVICE_NAME so cloud_RoleName appears correctly in App Insights
+    os.environ.setdefault("OTEL_SERVICE_NAME", settings.service_name)
+
     # Agent Framework OTel setup (traces + metrics providers)
     configure_otel_providers()
 
@@ -30,6 +34,8 @@ def setup_telemetry() -> None:
                 connection_string=conn_str,
                 logger_name="climate_agent",
             )
+            # Ensure INFO+ logs flow to the App Insights traces table
+            logging.getLogger("climate_agent").setLevel(logging.INFO)
             logger.info("Azure Monitor telemetry configured")
         except Exception:
             logger.warning("Failed to configure Azure Monitor — continuing without", exc_info=True)
