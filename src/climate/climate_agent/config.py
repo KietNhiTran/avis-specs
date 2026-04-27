@@ -24,7 +24,7 @@ class Settings(BaseSettings):
 
     # --- Azure AI Search ---
     azure_search_endpoint: str = ""
-    azure_search_index_name: str = "rice-knowledge"
+    azure_search_index_name: str = "avis-rag-knowledge"
     azure_search_azure_openai_resource_url: str = ""  # AI Services endpoint for KB vectorizer
     azure_search_embedding_model: str = "text-embedding-3-large"
 
