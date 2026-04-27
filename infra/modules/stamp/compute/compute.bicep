@@ -73,6 +73,9 @@ param foundryAccountName string
 @description('Azure AI Foundry V2 project endpoint (from Stage 3)')
 param foundryProjectEndpoint string
 
+@description('Azure AI Foundry V2 account endpoint (from Stage 3) — used as AI Search vectorizer endpoint')
+param foundryAccountEndpoint string
+
 @description('Cosmos DB account endpoint (from Stage 2)')
 param cosmosAccountEndpoint string
 
@@ -99,8 +102,23 @@ param acrPullIdentityPrincipalId string
 @description('Container Apps Environment name')
 param containerAppsEnvironmentName string
 
-@description('Placeholder/hello-world container image tag for initial deployment')
-param placeholderImageTag string = 'mcr.microsoft.com/azuredocs/containerapps-helloworld:latest'
+@description('Default container image for initial deployment (before CI/CD pushes real images)')
+param defaultImageTag string = 'mcr.microsoft.com/azuredocs/containerapps-helloworld:latest'
+
+// Per-app image overrides — default to placeholder for first deploy.
+// On re-deploy, pass the current image to avoid reverting to placeholder.
+
+@description('Orchestrator container image (override to prevent revert on infra re-deploy)')
+param orchestratorImageTag string = defaultImageTag
+
+@description('Climate Agent container image (override to prevent revert on infra re-deploy)')
+param climateImageTag string = defaultImageTag
+
+@description('Market Agent container image (override to prevent revert on infra re-deploy)')
+param marketImageTag string = defaultImageTag
+
+@description('Dashboard container image (override to prevent revert on infra re-deploy)')
+param dashboardImageTag string = defaultImageTag
 
 @description('APIM name (must be globally unique, 1-50 alphanumeric/hyphens)')
 param apimName string
@@ -189,7 +207,7 @@ module orchestratorApp 'container-app.bicep' = {
     location: location
     tags: tags
     environmentId: containerAppsEnvironment.outputs.environmentId
-    imageReference: placeholderImageTag
+    imageReference: orchestratorImageTag
     ingress: {
       external: false
       targetPort: 80
@@ -218,7 +236,7 @@ module climateApp 'container-app.bicep' = {
     location: location
     tags: tags
     environmentId: containerAppsEnvironment.outputs.environmentId
-    imageReference: placeholderImageTag
+    imageReference: climateImageTag
     ingress: {
       external: false
       targetPort: 8000
@@ -238,12 +256,13 @@ module climateApp 'container-app.bicep' = {
       { name: 'COSMOS_DATABASE', value: 'avis-db' }
       { name: 'AZURE_SEARCH_ENDPOINT', value: searchServiceEndpoint }
       { name: 'AZURE_SEARCH_INDEX_NAME', value: 'rice-knowledge' }
+      { name: 'AZURE_SEARCH_AZURE_OPENAI_RESOURCE_URL', value: foundryAccountEndpoint }
       { name: 'APPLICATIONINSIGHTS_CONNECTION_STRING', value: appInsightsConnectionString }
       { name: 'SERVICE_NAME', value: 'avis-climate-agent' }
       { name: 'SERVICE_VERSION', value: '0.1.0' }
     ]
-    enableLivenessProbe: false
-    enableReadinessProbe: false
+    enableLivenessProbe: true
+    enableReadinessProbe: true
   }
 }
 
@@ -257,7 +276,7 @@ module marketApp 'container-app.bicep' = {
     location: location
     tags: tags
     environmentId: containerAppsEnvironment.outputs.environmentId
-    imageReference: placeholderImageTag
+    imageReference: marketImageTag
     ingress: {
       external: false
       targetPort: 80
@@ -286,7 +305,7 @@ module dashboardApp 'container-app.bicep' = {
     location: location
     tags: tags
     environmentId: containerAppsEnvironment.outputs.environmentId
-    imageReference: placeholderImageTag
+    imageReference: dashboardImageTag
     ingress: {
       external: true
       targetPort: 80
