@@ -152,10 +152,11 @@ jobs:
 
       # ---------------------------------------------------------------
       # Resolve managed identity resource IDs
-      # - IDENTITY_NAME (zd-id-avis-dev-sea): workload identity, used by
-      #   the container app process for Cosmos/Search/Foundry access.
+      # - IDENTITY_NAME (zd-id-avis-dev-sea): workload identity assigned
+      #   to the container app process for Cosmos/Search/Foundry access.
       # - ACR_PULL_IDENTITY_NAME (zd-id-acrpull-dev-sea): registry pull
-      #   identity, holds AcrPull role and is used solely for image pulls.
+      #   identity referenced via --registry-identity for image pulls only;
+      #   NOT attached as a workload identity to the container app.
       # ---------------------------------------------------------------
       - name: Resolve identities
         id: identity
@@ -206,7 +207,6 @@ jobs:
               --image "${IMAGE_REF}" \
               --registry-server "${{ env.ACR_NAME }}.azurecr.io" \
               --registry-identity "${{ steps.identity.outputs.acr_pull_resource_id }}" \
-              --user-assigned "${{ steps.identity.outputs.acr_pull_resource_id }}" \
               --user-assigned "${{ steps.identity.outputs.resource_id }}" \
               --target-port 8080 \
               --ingress internal \
