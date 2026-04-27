@@ -41,10 +41,11 @@ concurrency:
 
 env:
   RESOURCE_GROUP: zd-rg-avis-dev-sea
-  ACR_NAME: zdacravisdvsea
-  CAE_NAME: zd-cae-agents-dev-sea
+  ACR_NAME: zdacravisdevsea
+  CAE_NAME: zd-cae-avis-dev-sea
   LOCATION: southeastasia
   IDENTITY_NAME: zd-id-avis-dev-sea
+  ACR_PULL_IDENTITY_NAME: zd-id-acrpull-dev-sea
 
 jobs:
   # -------------------------------------------------------------------
@@ -150,9 +151,14 @@ jobs:
           echo "::endgroup::"
 
       # ---------------------------------------------------------------
-      # Resolve managed identity resource ID
+      # Resolve managed identity resource IDs
+      # - IDENTITY_NAME (zd-id-avis-dev-sea): workload identity assigned
+      #   to the container app process for Cosmos/Search/Foundry access.
+      # - ACR_PULL_IDENTITY_NAME (zd-id-acrpull-dev-sea): registry pull
+      #   identity referenced via --registry-identity for image pulls only;
+      #   NOT attached as a workload identity to the container app.
       # ---------------------------------------------------------------
-      - name: Resolve identity
+      - name: Resolve identities
         id: identity
         run: |
           IDENTITY_ID=$(az identity show \
@@ -163,8 +169,13 @@ jobs:
             --resource-group "${{ env.RESOURCE_GROUP }}" \
             --name "${{ env.IDENTITY_NAME }}" \
             --query clientId -o tsv)
+          ACR_PULL_IDENTITY_ID=$(az identity show \
+            --resource-group "${{ env.RESOURCE_GROUP }}" \
+            --name "${{ env.ACR_PULL_IDENTITY_NAME }}" \
+            --query id -o tsv)
           echo "resource_id=${IDENTITY_ID}" >> "$GITHUB_OUTPUT"
           echo "client_id=${IDENTITY_CLIENT}" >> "$GITHUB_OUTPUT"
+          echo "acr_pull_resource_id=${ACR_PULL_IDENTITY_ID}" >> "$GITHUB_OUTPUT"
 
       # ---------------------------------------------------------------
       # Deploy / update Container App
@@ -195,7 +206,7 @@ jobs:
               --environment "${{ env.CAE_NAME }}" \
               --image "${IMAGE_REF}" \
               --registry-server "${{ env.ACR_NAME }}.azurecr.io" \
-              --registry-identity "${{ steps.identity.outputs.resource_id }}" \
+              --registry-identity "${{ steps.identity.outputs.acr_pull_resource_id }}" \
               --user-assigned "${{ steps.identity.outputs.resource_id }}" \
               --target-port 8080 \
               --ingress internal \
