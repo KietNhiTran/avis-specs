@@ -255,7 +255,7 @@ module climateApp 'container-app.bicep' = {
       { name: 'COSMOS_ENDPOINT', value: cosmosAccountEndpoint }
       { name: 'COSMOS_DATABASE', value: 'avis-db' }
       { name: 'AZURE_SEARCH_ENDPOINT', value: searchServiceEndpoint }
-      { name: 'AZURE_SEARCH_INDEX_NAME', value: 'rice-knowledge' }
+      { name: 'AZURE_SEARCH_INDEX_NAME', value: 'avis-rag-knowledge' }
       { name: 'AZURE_SEARCH_AZURE_OPENAI_RESOURCE_URL', value: foundryAccountEndpoint }
       { name: 'APPLICATIONINSIGHTS_CONNECTION_STRING', value: appInsightsConnectionString }
       { name: 'SERVICE_NAME', value: 'avis-climate-agent' }
