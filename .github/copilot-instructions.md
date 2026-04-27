@@ -69,7 +69,7 @@ src/{service-name}/
 - When modifying existing files, preserve the existing style and patterns in that file
 - Validate changes against downstream consumers before altering shared models or API contracts
 - When a model change affects multiple stages, list all impacted files before proceeding
-- Run `ruff check src/` before committing — CI enforces this on every PR (F401 unused imports, F841 unused variables will fail)
+- **Before every commit**, run `ruff check src/` and fix all errors. Use `ruff check src/ --fix` for auto-fixable issues.
 
 ## 6. Security
 
