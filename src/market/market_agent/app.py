@@ -19,6 +19,11 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 
 from agent_framework import AgentSession
+from agent_framework_a2a import A2AExecutor
+from a2a.server.apps import A2AStarletteApplication
+from a2a.server.request_handlers import DefaultRequestHandler
+from a2a.server.tasks import InMemoryTaskStore
+from a2a.types import AgentCard, AgentSkill
 from fastapi import FastAPI, HTTPException
 from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
 
@@ -75,9 +80,50 @@ async def lifespan(app: FastAPI):
     # 5. Self-register in agent-registry
     _register_agent(settings, _cosmos)
 
+    # 6. Mount A2A sub-application for orchestrator communication
+    agent_card = _build_agent_card(settings)
+    executor = A2AExecutor(agent=_agent, stream=False)
+    request_handler = DefaultRequestHandler(
+        agent_executor=executor,
+        task_store=InMemoryTaskStore(),
+    )
+    a2a_app = A2AStarletteApplication(
+        agent_card=agent_card,
+        http_handler=request_handler,
+    )
+    app.mount("/a2a", a2a_app.build())
+
     logger.info("Market Agent started — %s", settings.agent_name)
     yield
     logger.info("Market Agent shutting down")
+
+
+def _build_agent_card(settings) -> AgentCard:
+    """Build the A2A agent card for discovery."""
+    hostname = os.environ.get("CONTAINER_APP_HOSTNAME", "")
+    if hostname:
+        base_url = f"https://{hostname}"
+    elif settings.agent_endpoint:
+        base_url = settings.agent_endpoint.rstrip("/")
+    else:
+        base_url = "http://localhost:8001"
+
+    return AgentCard(
+        name=settings.agent_name,
+        description=(
+            "Market intelligence and buyer-seller matching with "
+            "privacy-by-design consent flow."
+        ),
+        url=f"{base_url}/a2a",
+        version=settings.service_version,
+        skills=[
+            AgentSkill(
+                id="market-matching",
+                name="Market Intelligence & Matching",
+                description="Analyze market prices and match farmers with buyers",
+            ),
+        ],
+    )
 
 
 def _resolve_endpoint(settings) -> str:
@@ -112,7 +158,7 @@ def _register_agent(settings, cosmos: CosmosService) -> None:
             "consent-management",
         ],
         endpoint=endpoint,
-        protocol="a2a-wrapper",
+        protocol="a2a",
         inputSchema={
             "type": "object",
             "properties": {
