@@ -11,11 +11,12 @@ data, adding regionId and distributing across 5 regions per the issue spec:
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 CONTAINER_NAME = "farmer-profiles"
 
-_NOW = datetime.now(timezone.utc).isoformat()
+_NOW = datetime.now(timezone.utc)
+_NOW_ISO = _NOW.isoformat()
 
 
 def _farmer(
@@ -66,8 +67,8 @@ def _farmer(
             "allowDataSharingWithBuyers": consent_sharing,
             "consentGivenDate": "2026-01-15T05:30:00Z",
         },
-        "createdAt": _NOW,
-        "lastUpdated": _NOW,
+        "createdAt": _NOW_ISO,
+        "lastUpdated": _NOW_ISO,
     }
 
 
@@ -114,7 +115,9 @@ def generate() -> list[dict]:
             "Đông Thắng Agricultural Cooperative",
             [
                 _field("minh", 1, 105.698, 9.902, "IR 50404", "winter-spring", 2026,
-                       "2025-12-15T00:00:00Z", "2026-04-20T00:00:00Z", 0.6, "dough"),
+                       (_NOW - timedelta(days=120)).strftime("%Y-%m-%dT00:00:00Z"),
+                       (_NOW + timedelta(days=10)).strftime("%Y-%m-%dT00:00:00Z"),
+                       0.6, "dough"),
                 _field("minh", 2, 105.701, 9.899, "OM 18", "summer-autumn", 2026,
                        "2026-04-01T00:00:00Z", "2026-07-15T00:00:00Z", 0.6, "seedling"),
                 _field("minh", 3, 105.703, 9.897, "IR 50404", "autumn-winter", 2026,

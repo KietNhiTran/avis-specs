@@ -1,7 +1,8 @@
 """Generate buyer profiles with matching preferences and consent defaults.
 
-Creates 5+ buyer profiles across different buyer types (wholesaler, mill,
-exporter, cooperative) with regionId and weighted matching preferences.
+Creates 7 buyer profiles across different buyer types (wholesaler, mill,
+exporter, cooperative, middleman) with regionId and weighted matching
+preferences.
 """
 
 from __future__ import annotations
@@ -14,7 +15,7 @@ _NOW = datetime.now(timezone.utc).isoformat()
 
 
 def generate() -> list[dict]:
-    """Return at least 5 buyer profile documents."""
+    """Return 7 buyer profile documents."""
     return [
         {
             "id": "buyer-001-thanhlong-mill",
@@ -147,6 +148,60 @@ def generate() -> list[dict]:
             "consentDefaults": {
                 "willingToShareContact": True,
                 "responseWindowHours": 12,
+            },
+            "createdAt": _NOW,
+            "lastUpdated": _NOW,
+        },
+        {
+            "id": "buyer-006-codo-trader",
+            "buyerId": "buyer-006-codo-trader",
+            "regionId": "VN-CT-codo",
+            "name": "Anh Tám — Thương lái Cờ Đỏ",
+            "nameEn": "Mr. Tam — Co Do Middleman",
+            "buyerType": "middleman",
+            "contactPhone": "0913456789",
+            "contactEmail": "tam.trader@example.vn",
+            "location": {"type": "Point", "coordinates": [105.71, 9.91]},
+            "operatingRegions": ["VN-CT-codo"],
+            "preferredVarieties": ["IR50404", "OM18"],
+            "capacityTonsPerMonth": 15,
+            "matchingPreferences": {
+                "price": 0.4,
+                "speed": 0.9,
+                "distance": 0.9,
+                "relationship": 0.6,
+                "cost": 0.3,
+            },
+            "consentDefaults": {
+                "willingToShareContact": True,
+                "responseWindowHours": 6,
+            },
+            "createdAt": _NOW,
+            "lastUpdated": _NOW,
+        },
+        {
+            "id": "buyer-007-cantho-aggregator",
+            "buyerId": "buyer-007-cantho-aggregator",
+            "regionId": "VN-CT-codo",
+            "name": "HTX Nông sản Cần Thơ",
+            "nameEn": "Can Tho Agricultural Products Cooperative",
+            "buyerType": "cooperative",
+            "contactPhone": "0287654321",
+            "contactEmail": "cantho.agri@example.vn",
+            "location": {"type": "Point", "coordinates": [105.75, 9.95]},
+            "operatingRegions": ["VN-CT-codo", "VN-CT-thotnot", "VN-AG-chaudoc"],
+            "preferredVarieties": ["IR50404", "ST25", "OM18"],
+            "capacityTonsPerMonth": 100,
+            "matchingPreferences": {
+                "price": 0.7,
+                "speed": 0.4,
+                "distance": 0.6,
+                "relationship": 0.8,
+                "cost": 0.5,
+            },
+            "consentDefaults": {
+                "willingToShareContact": True,
+                "responseWindowHours": 48,
             },
             "createdAt": _NOW,
             "lastUpdated": _NOW,

@@ -1,20 +1,22 @@
 """Generate sample alert records across severity levels.
 
-Creates 3+ alerts with varying severity (Low → Critical), remediation text,
-source references, and ISO-based regionId.
+Creates 4 alerts with varying severity (Low → Critical), remediation text,
+source references, and ISO-based regionId.  Dates are relative to "now" so
+the data stays fresh on every re-run.
 """
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 CONTAINER_NAME = "alert-records"
 
-_NOW = datetime.now(timezone.utc).isoformat()
+_NOW = datetime.now(timezone.utc)
+_NOW_ISO = _NOW.isoformat()
 
 
 def generate() -> list[dict]:
-    """Return at least 3 alert record documents across severity levels."""
+    """Return 4 alert record documents across severity levels."""
     return [
         {
             "id": "alert-001-codo-heat",
@@ -22,21 +24,37 @@ def generate() -> list[dict]:
             "alertType": "climate",
             "severity": 3,
             "severityLabel": "High",
-            "title": "Nhiệt độ cao — ảnh hưởng giai đoạn trổ bông",
-            "titleEn": "High Temperature — Flowering Stage Impact",
-            "description": "Nhiệt độ đạt 37.5°C, vượt ngưỡng an toàn cho lúa đang trổ bông. Cần tưới nước bổ sung ngay.",
-            "descriptionEn": "Temperature reached 37.5°C, exceeding safe threshold for flowering rice. Immediate supplemental irrigation needed.",
-            "remediation": "1. Tưới nước ruộng thêm 3-5 cm vào buổi chiều\n2. Tránh bón phân trong 48 giờ tới\n3. Kiểm tra lại sau 2 ngày",
-            "remediationEn": "1. Add 3-5 cm field water in the afternoon\n2. Avoid fertiliser application for 48 hours\n3. Re-check in 2 days",
+            "title": "Nhiệt độ cao — ảnh hưởng giai đoạn chín sáp",
+            "titleEn": "High Temperature — Grain-Filling (Dough) Stage Impact",
+            "description": (
+                "Nhiệt độ đạt 38.6°C, vượt ngưỡng an toàn cho lúa đang giai đoạn chín sáp. "
+                "Chất lượng hạt đang giảm — cân nhắc thu hoạch sớm."
+            ),
+            "descriptionEn": (
+                "Temperature reached 38.6°C, exceeding safe threshold for rice in dough "
+                "(grain-filling) stage. Grain quality declining — consider early harvest."
+            ),
+            "remediation": (
+                "1. Tưới nước ruộng thêm 3-5 cm vào buổi chiều\n"
+                "2. Tránh bón phân trong 48 giờ tới\n"
+                "3. Cân nhắc thu hoạch sớm nếu lúa đã chín >80%\n"
+                "4. Kiểm tra lại sau 2 ngày"
+            ),
+            "remediationEn": (
+                "1. Add 3-5 cm field water in the afternoon\n"
+                "2. Avoid fertiliser application for 48 hours\n"
+                "3. Consider early harvest if rice is >80% mature\n"
+                "4. Re-check in 2 days"
+            ),
             "sourceReferences": [
                 "IRRI Rice Knowledge Bank — Heat Stress Management",
                 "FAO Climate-Smart Agriculture Sourcebook",
             ],
             "affectedFarmerIds": ["farmer-001-minh", "farmer-002-lan", "farmer-004-hoa"],
-            "triggeredAt": "2026-04-10T08:00:00Z",
-            "expiresAt": "2026-04-13T08:00:00Z",
+            "triggeredAt": (_NOW - timedelta(hours=12)).isoformat(),
+            "expiresAt": (_NOW + timedelta(days=3)).isoformat(),
             "status": "active",
-            "createdAt": _NOW,
+            "createdAt": _NOW_ISO,
         },
         {
             "id": "alert-002-chaudoc-flood",
@@ -55,10 +73,10 @@ def generate() -> list[dict]:
                 "CGIAR Mekong Delta Flood Resilience Guidelines",
             ],
             "affectedFarmerIds": ["farmer-006-thanh", "farmer-007-duc"],
-            "triggeredAt": "2026-04-08T06:00:00Z",
-            "expiresAt": "2026-04-15T06:00:00Z",
+            "triggeredAt": (_NOW - timedelta(days=2)).isoformat(),
+            "expiresAt": (_NOW + timedelta(days=5)).isoformat(),
             "status": "active",
-            "createdAt": _NOW,
+            "createdAt": _NOW_ISO,
         },
         {
             "id": "alert-003-caolanh-drought",
@@ -77,10 +95,10 @@ def generate() -> list[dict]:
                 "FAO Drought Impact Mitigation — Southeast Asia",
             ],
             "affectedFarmerIds": ["farmer-008-mai", "farmer-009-binh"],
-            "triggeredAt": "2026-04-06T06:00:00Z",
-            "expiresAt": "2026-04-20T06:00:00Z",
+            "triggeredAt": (_NOW - timedelta(days=4)).isoformat(),
+            "expiresAt": (_NOW + timedelta(days=10)).isoformat(),
             "status": "active",
-            "createdAt": _NOW,
+            "createdAt": _NOW_ISO,
         },
         {
             "id": "alert-004-thotnot-pest",
@@ -99,9 +117,9 @@ def generate() -> list[dict]:
                 "FAO Integrated Pest Management for Rice",
             ],
             "affectedFarmerIds": ["farmer-003-hung", "farmer-005-tuan"],
-            "triggeredAt": "2026-04-09T06:00:00Z",
-            "expiresAt": "2026-04-16T06:00:00Z",
+            "triggeredAt": (_NOW - timedelta(days=1)).isoformat(),
+            "expiresAt": (_NOW + timedelta(days=6)).isoformat(),
             "status": "active",
-            "createdAt": _NOW,
+            "createdAt": _NOW_ISO,
         },
     ]
