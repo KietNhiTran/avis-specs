@@ -139,6 +139,10 @@ def _generate_day(region: Region, date: datetime, rng: random.Random) -> dict:
         temp = rng.uniform(_BASE_TEMP_MIN, _BASE_TEMP_MAX)
         humidity = rng.uniform(_BASE_HUMIDITY_MIN, _BASE_HUMIDITY_MAX)
         rainfall = rng.uniform(_BASE_RAINFALL_MIN, _BASE_RAINFALL_MAX)
+        # Heat-stress and drought non-extreme days should have low rainfall
+        # to avoid false flood classification
+        if scenario in ("heat-stress", "drought"):
+            rainfall = rng.uniform(0.0, 5.0)
 
     severity = _classify_severity(temp, rainfall, humidity, scenario)
     date_str = date.strftime("%Y-%m-%d")

@@ -16,7 +16,7 @@ from azure.identity.aio import DefaultAzureCredential as AsyncDefaultAzureCreden
 
 from climate_agent.config import get_settings
 from climate_agent.prompts.system_prompt import SYSTEM_PROMPT
-from climate_agent.tools import create_alert, query_weather_data, send_simulated_sms
+from climate_agent.tools import create_alert, get_active_alerts, query_weather_data, send_simulated_sms
 
 logger = logging.getLogger(__name__)
 
@@ -65,7 +65,7 @@ def build_agent() -> Agent:
         client=client,
         name=settings.agent_name,
         instructions=SYSTEM_PROMPT,
-        tools=[query_weather_data, create_alert, send_simulated_sms],
+        tools=[get_active_alerts, query_weather_data, create_alert, send_simulated_sms],
         context_providers=[search_provider, history_provider],
     )
 

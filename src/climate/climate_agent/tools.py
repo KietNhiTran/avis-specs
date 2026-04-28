@@ -41,6 +41,86 @@ def _get_cosmos() -> CosmosService:
     return _cosmos
 
 
+def _get_farmer_context() -> tuple[str, str]:
+    """Get farmer_id and region_id from ContextVar (code-injected by orchestrator).
+
+    Returns (farmer_id, region_id). Falls back to empty strings if not set.
+    """
+    from avis_shared.context_header import agent_farmer_context
+    ctx = agent_farmer_context.get()
+    return ctx.farmer_id, ctx.region_id
+
+
+# ---------------------------------------------------------------------------
+# Tool 0: get_active_alerts (farmer conversation — check existing alerts)
+# ---------------------------------------------------------------------------
+
+
+@tool(approval_mode="never_require")
+def get_active_alerts(
+    region_id: Annotated[str, "Region identifier, e.g. 'VN-CT-codo'"] = "",
+    farmer_id: Annotated[str, "Farmer identifier, e.g. 'farmer-001-minh'"] = "",
+) -> str:
+    """Retrieve active climate alerts for a region, optionally filtered by farmer.
+
+    Use this tool FIRST when a farmer asks about weather or climate risks.
+    The region_id and farmer_id are auto-filled from the orchestrator context
+    if not provided explicitly.
+    """
+    # Use code-injected context as defaults (reliable, not LLM-dependent)
+    ctx_farmer_id, ctx_region_id = _get_farmer_context()
+    farmer_id = farmer_id or ctx_farmer_id
+    region_id = region_id or ctx_region_id
+
+    if not region_id:
+        return json.dumps({"error": "region_id is required but not provided."})
+
+    cosmos = _get_cosmos()
+    alerts = cosmos.get_alerts_by_region(region_id, limit=10)
+
+    now = datetime.now(timezone.utc)
+    results = []
+    for alert in alerts:
+        # Check if farmer is affected (if farmer_id provided)
+        affected = alert.get("affectedFarmerIds", [])
+        if farmer_id and affected and farmer_id not in affected:
+            continue
+
+        # Check expiry
+        expires_at = alert.get("expiresAt", "")
+        is_expired = False
+        if expires_at:
+            try:
+                exp_dt = datetime.fromisoformat(expires_at)
+                is_expired = now > exp_dt
+            except (ValueError, TypeError):
+                pass
+
+        results.append({
+            "alertId": alert.get("id", ""),
+            "severity": alert.get("severity", 0),
+            "severityLabel": alert.get("severityLabel", ""),
+            "hazardType": alert.get("hazardType", alert.get("alertType", "")),
+            "title": alert.get("title", ""),
+            "titleEn": alert.get("titleEn", ""),
+            "description": alert.get("description", ""),
+            "remediation": alert.get("remediation", ""),
+            "sourceReferences": alert.get("sourceReferences", []),
+            "triggeredAt": alert.get("triggeredAt", ""),
+            "expiresAt": expires_at,
+            "isExpired": is_expired,
+            "status": "expired" if is_expired else alert.get("status", "active"),
+            "affectedFarmerIds": affected,
+        })
+
+    return json.dumps({
+        "regionId": region_id,
+        "farmerId": farmer_id,
+        "alertCount": len(results),
+        "alerts": results,
+    }, ensure_ascii=False)
+
+
 # ---------------------------------------------------------------------------
 # Tool 1: query_weather_data
 # ---------------------------------------------------------------------------
@@ -48,15 +128,20 @@ def _get_cosmos() -> CosmosService:
 
 @tool(approval_mode="never_require")
 def query_weather_data(
-    region_id: Annotated[str, "Region identifier, e.g. 'mekong-delta-01'"],
+    region_id: Annotated[str, "Region identifier, e.g. 'VN-CT-codo'"] = "",
     days: Annotated[int, "Number of recent days to query (default 14)"] = 14,
 ) -> str:
     """Query recent weather observations for a region and classify climate risk severity.
 
-    Returns a JSON object with weather summary statistics (avg/max/min temperature,
-    total rainfall, humidity, dry streak days) and the severity classification
-    result (severity 1-4, hazard type, title, description).
+    The region_id is auto-filled from the orchestrator context if not provided.
     """
+    # Use code-injected context as default
+    _, ctx_region_id = _get_farmer_context()
+    region_id = region_id or ctx_region_id
+
+    if not region_id:
+        return json.dumps({"error": "region_id is required but not provided."})
+
     cosmos = _get_cosmos()
     raw = cosmos.get_weather_observations(region_id, days=days)
 
@@ -117,7 +202,7 @@ def query_weather_data(
 
 
 # ---------------------------------------------------------------------------
-# Tool 2: create_alert
+# Tool 2: create_alert (scan/assess only — NOT for farmer conversations)
 # ---------------------------------------------------------------------------
 
 
@@ -133,6 +218,10 @@ def create_alert(
     source_references: Annotated[str, "JSON array of source document titles used for remediation"],
 ) -> str:
     """Create a climate risk alert record in the database.
+
+    IMPORTANT: Only use this tool during scheduled scans (/api/v1/scan) or
+    assessments (/api/v1/assess). Do NOT use during farmer conversations —
+    use get_active_alerts instead to retrieve existing alerts.
 
     Sets opsReviewFlag=true for severity 3+ and humanReviewRequired=true for
     severity 4 (Critical).  Returns the created alert record as JSON.
@@ -189,7 +278,7 @@ def create_alert(
 
 
 # ---------------------------------------------------------------------------
-# Tool 3: send_simulated_sms
+# Tool 3: send_simulated_sms (scan/assess only — NOT for farmer conversations)
 # ---------------------------------------------------------------------------
 
 
@@ -200,6 +289,9 @@ def send_simulated_sms(
     severity: Annotated[int, "Alert severity level 1-4"],
 ) -> str:
     """Simulate sending an SMS notification to a farmer for high-severity alerts.
+
+    IMPORTANT: Only use this tool during scheduled scans (/api/v1/scan) or
+    assessments (/api/v1/assess). Do NOT use during farmer conversations.
 
     This logs the SMS payload but does NOT actually send an SMS.
     Returns the simulated SMS payload as JSON.

@@ -6,9 +6,13 @@ Wires together:
 - Local @tool for agronomic fallback (with AI Search RAG)
 - AzureAISearchContextProvider for RAG grounding
 - CosmosHistoryProvider for conversation persistence
+
+Farmer context (farmer_id, region_id, crops) is injected at the transport
+level via a ContextVar — the LLM does NOT need to forward these IDs.
 """
 from __future__ import annotations
 
+import contextvars
 import logging
 
 from agent_framework import Agent
@@ -25,6 +29,32 @@ from orchestrator_agent.tools import query_agricultural_knowledge
 
 logger = logging.getLogger(__name__)
 
+# ContextVar for injecting farmer context into A2A calls at code level.
+# Set by the conversation endpoint, read by ContextAwareA2AAgent.
+farmer_context_var: contextvars.ContextVar[str] = contextvars.ContextVar(
+    "farmer_context", default=""
+)
+
+
+class ContextAwareA2AAgent(A2AAgent):
+    """A2AAgent subclass that prepends a machine-parseable farmer context header.
+
+    The header uses ---AVIS_CONTEXT--- delimiters and key=value pairs.
+    Specialist agents parse this in code (not LLM) to extract farmer_id,
+    region_id, etc. reliably.
+    """
+
+    def run(self, message, **kwargs):
+        ctx = farmer_context_var.get("")
+        if ctx:
+            message = f"{ctx}\n\n{message}"
+        return super().run(message, **kwargs)
+
+
+def _normalise_a2a_url(url: str) -> str:
+    """Ensure A2A URLs have trailing slash (Starlette mount redirect fix)."""
+    return url.rstrip("/") + "/"
+
 
 def build_agent() -> Agent:
     """Construct and return the Orchestrator Agent instance."""
@@ -40,12 +70,13 @@ def build_agent() -> Agent:
     # --- A2A tools: specialist agents as tools -----------------------------
     tools = []
 
-    # Climate agent tool
     if settings.climate_agent_url:
-        climate_a2a = A2AAgent(
-            url=settings.climate_agent_url,
+        climate_url = _normalise_a2a_url(settings.climate_agent_url)
+        climate_a2a = ContextAwareA2AAgent(
+            url=climate_url,
             name="Climate Risk Agent",
             description="Specialist climate risk assessment agent",
+            timeout=120.0,
         )
         climate_tool = climate_a2a.as_tool(
             name="assess_climate_risk",
@@ -62,30 +93,32 @@ def build_agent() -> Agent:
             propagate_session=True,
         )
         tools.append(climate_tool)
-        logger.info("Climate A2A tool registered: %s", settings.climate_agent_url)
+        logger.info("Climate A2A tool registered: %s", climate_url)
 
-    # Market agent tool
     if settings.market_agent_url:
-        market_a2a = A2AAgent(
-            url=settings.market_agent_url,
+        market_url = _normalise_a2a_url(settings.market_agent_url)
+        market_a2a = ContextAwareA2AAgent(
+            url=market_url,
             name="Market Intelligence Agent",
             description="Specialist market intelligence and buyer-matching agent",
+            timeout=120.0,
         )
         market_tool = market_a2a.as_tool(
             name="match_market_buyer",
             description=(
                 "Find buyer-seller matches for a farmer's crops, analyze current "
                 "market prices and trends, and facilitate introductions between "
-                "farmers and buyers. Use this when the farmer asks about selling "
+                "farmers and buyers. Use this for ANY message related to selling "
                 "produce, market prices, finding buyers, crop prices, trade "
-                "opportunities, or wants to connect with a buyer."
+                "opportunities, buyer criteria, or consent. Route ALL follow-up "
+                "messages in a market conversation to this tool."
             ),
             arg_name="query",
-            arg_description="The farmer's question about markets, prices, or selling crops",
+            arg_description="The farmer's message about markets, prices, or selling crops",
             propagate_session=True,
         )
         tools.append(market_tool)
-        logger.info("Market A2A tool registered: %s", settings.market_agent_url)
+        logger.info("Market A2A tool registered: %s", market_url)
 
     # Agronomic fallback tool (local — agent is 'planned')
     tools.append(query_agricultural_knowledge)

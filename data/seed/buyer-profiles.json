@@ -35,8 +35,8 @@
       "willingToShareContact": true,
       "responseWindowHours": 24
     },
-    "createdAt": "2026-04-28T01:03:26.600030+00:00",
-    "lastUpdated": "2026-04-28T01:03:26.600030+00:00"
+    "createdAt": "2026-04-28T09:29:22.197142+00:00",
+    "lastUpdated": "2026-04-28T09:29:22.197142+00:00"
   },
   {
     "id": "buyer-002-mekong-export",
@@ -75,8 +75,8 @@
       "willingToShareContact": true,
       "responseWindowHours": 48
     },
-    "createdAt": "2026-04-28T01:03:26.600030+00:00",
-    "lastUpdated": "2026-04-28T01:03:26.600030+00:00"
+    "createdAt": "2026-04-28T09:29:22.197142+00:00",
+    "lastUpdated": "2026-04-28T09:29:22.197142+00:00"
   },
   {
     "id": "buyer-003-binhdai-coop",
@@ -113,8 +113,8 @@
       "willingToShareContact": true,
       "responseWindowHours": 24
     },
-    "createdAt": "2026-04-28T01:03:26.600030+00:00",
-    "lastUpdated": "2026-04-28T01:03:26.600030+00:00"
+    "createdAt": "2026-04-28T09:29:22.197142+00:00",
+    "lastUpdated": "2026-04-28T09:29:22.197142+00:00"
   },
   {
     "id": "buyer-004-caolanh-wholesaler",
@@ -153,8 +153,8 @@
       "willingToShareContact": false,
       "responseWindowHours": 24
     },
-    "createdAt": "2026-04-28T01:03:26.600030+00:00",
-    "lastUpdated": "2026-04-28T01:03:26.600030+00:00"
+    "createdAt": "2026-04-28T09:29:22.197142+00:00",
+    "lastUpdated": "2026-04-28T09:29:22.197142+00:00"
   },
   {
     "id": "buyer-005-thotnot-mill",
@@ -192,8 +192,8 @@
       "willingToShareContact": true,
       "responseWindowHours": 12
     },
-    "createdAt": "2026-04-28T01:03:26.600030+00:00",
-    "lastUpdated": "2026-04-28T01:03:26.600030+00:00"
+    "createdAt": "2026-04-28T09:29:22.197142+00:00",
+    "lastUpdated": "2026-04-28T09:29:22.197142+00:00"
   },
   {
     "id": "buyer-006-codo-trader",
@@ -230,8 +230,8 @@
       "willingToShareContact": true,
       "responseWindowHours": 6
     },
-    "createdAt": "2026-04-28T01:03:26.600030+00:00",
-    "lastUpdated": "2026-04-28T01:03:26.600030+00:00"
+    "createdAt": "2026-04-28T09:29:22.197142+00:00",
+    "lastUpdated": "2026-04-28T09:29:22.197142+00:00"
   },
   {
     "id": "buyer-007-cantho-aggregator",
@@ -271,7 +271,7 @@
       "willingToShareContact": true,
       "responseWindowHours": 48
     },
-    "createdAt": "2026-04-28T01:03:26.600030+00:00",
-    "lastUpdated": "2026-04-28T01:03:26.600030+00:00"
+    "createdAt": "2026-04-28T09:29:22.197142+00:00",
+    "lastUpdated": "2026-04-28T09:29:22.197142+00:00"
   }
 ]

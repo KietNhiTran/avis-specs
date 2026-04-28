@@ -22,10 +22,10 @@
 - **Literacy:** Can read basic Vietnamese but not comfortable with apps  
 - **Cooperative:** Member of Đông Thắng Agricultural Cooperative (120 member farmers)  
 - **Pain Points:**
-  - Saltwater intrusion increasingly disrupts crop calendar  
+  - Extreme heat events increasingly damage grain quality near harvest  
   - Gets weather warnings too late — usually from neighbours, not official channels  
   - Relies on *thương lái* (middlemen) who set prices with no transparency  
-  - Lost 40% of Summer-Autumn crop last year to unexpected flooding  
+  - Lost 30% of Summer-Autumn crop last year to unexpected heat wave during flowering  
   - Agronomist visits cooperative only once per season  
 
 ---
@@ -53,12 +53,12 @@ Minh visits the Đông Thắng Cooperative office where a facilitator helps him 
 Minh receives a short SMS alert (simulated in MVP):
 
 > 📩 **AVIS Cảnh báo KHẨN:**  
-> Ruộng IR 50404 — nguy cơ mặn + mưa lớn 48h tới.  
-> Thiệt hại ước tính: ₫40–50 triệu.  
-> ➡ Đóng cống ngăn mặn NGAY.  
+> Ruộng IR 50404 giai đoạn chín sáp — nhiệt độ 38.6°C, vượt ngưỡng an toàn.  
+> Thiệt hại ước tính: ₫30–40 triệu.  
+> ➡ Tưới nước bổ sung NGAY + cân nhắc gặt sớm.  
 > Gọi 1900-AVIS để nghe hướng dẫn chi tiết.  
 >  
-> *("AVIS URGENT Alert: IR 50404 plot — salt intrusion + heavy rain risk in 48h. Estimated loss: ₫40–50M. ➡ Close salinity sluice gate NOW. Call 1900-AVIS for detailed guidance.")*
+> *("AVIS URGENT Alert: IR 50404 plot at dough stage — temperature 38.6°C, exceeding safe threshold. Estimated loss: ₫30–40M. ➡ Supplemental irrigation NOW + consider early harvest. Call 1900-AVIS for detailed guidance.")*
 
 The SMS delivers the **critical action upfront** — Minh can act immediately without needing to call back. The detailed conversation is available when he's ready.
 
@@ -68,16 +68,16 @@ The SMS delivers the **critical action upfront** — Minh can act immediately wi
 
 | Data Source | Finding | Simulated Source |
 |---|---|---|
-| Vietnam Meteorological Service forecast | **Heavy rainfall 80–120mm in 48 hours** over western Cần Thơ | Simulated weather API |
-| Salinity monitoring | Upstream salt wedge advancing — **salinity at 2.8‰** and rising (rice tolerance: <2‰) | Simulated IoT sensor |
+| Vietnam Meteorological Service forecast | **Temperature spike to 38.6°C** over western Cần Thơ, sustained heat >36°C for 3+ days | Cosmos DB `weather-observations` |
+| Farmer profile | IR 50404 at **dough (grain-filling) stage**, expected harvest in ~10 days | Cosmos DB `farmer-profiles` |
 | Satellite NDVI | IR 50404 crop health index **0.72** — early stress signal on Winter-Spring plot | Simulated satellite feed |
-| Historical pattern | Matches **2016 and 2020 saltwater intrusion events** that caused 30–45% yield loss in Cờ Đỏ | RAG knowledge base |
+| Historical pattern | Matches **heat-stress events** that caused 15–30% grain-weight loss during dough stage in Cờ Đỏ | RAG knowledge base |
 
 **Orchestrator Agent** correlated the signals and composed the alert:
 
-- **Climate Risk Agent** → rainfall + salinity convergence analysis  
-- **RAG retrieval** (Azure AI Search) → matched against CGIAR "1 Must Do-5 Reductions" protocol and IRRI saltwater intrusion advisories  
-- Alert severity assessed: **CRITICAL** (≥₫40M at risk + <48hr action window)  
+- **Climate Risk Agent** → heat-stress severity analysis for dough-stage rice  
+- **RAG retrieval** (Azure AI Search) → matched against IRRI heat-stress management guidelines and CGIAR grain-filling advisories  
+- Alert severity assessed: **HIGH** (severity 3 — ≥₫30M at risk, grain quality declining)  
 - Flagged for **human-in-the-loop** review (ops dashboard notification)  
 
 ---
@@ -102,29 +102,29 @@ Minh dials the AVIS number from his feature phone.
 > 🔊 **AVIS:**  
 > *"Anh Minh, hệ thống phát hiện nguy cơ nghiêm trọng cho ruộng lúa IR 50404 vụ Đông Xuân của anh:*  
 >  
-> *Mưa lớn 80 đến 120 ly trong 48 giờ tới, kết hợp với xâm nhập mặn đang tăng — độ mặn hiện tại 2.8 phần nghìn, vượt ngưỡng an toàn cho lúa.*  
+> *Nhiệt độ đạt 38.6 độ C, vượt ngưỡng an toàn cho lúa đang ở giai đoạn chín sáp. Chất lượng hạt đang giảm — nếu nhiệt tiếp tục, anh có thể mất 15 đến 30% trọng lượng hạt.*  
 >  
-> *Nếu không hành động, anh có thể mất từ 30 đến 45% năng suất, tương đương khoảng 40 đến 50 triệu đồng.*  
+> *Nếu không hành động, anh có thể mất khoảng 30 đến 40 triệu đồng.*  
 >  
 > *Hệ thống khuyến cáo 3 bước khẩn cấp:*  
-> *Một — đóng cống ngăn mặn ngay, kiểm tra bờ bao.*  
-> *Hai — xả nước ngọt từ kênh nội đồng để rửa mặn.*  
-> *Ba — hoãn bón phân, chờ đến khi độ mặn giảm dưới 1.5 phần nghìn."*
+> *Một — tưới nước ruộng thêm 3 đến 5 cen-ti-mét vào buổi chiều để hạ nhiệt.*  
+> *Hai — tránh bón phân trong 48 giờ tới.*  
+> *Ba — cân nhắc thu hoạch sớm nếu lúa đã chín trên 80 phần trăm."*
 
 Translation:
 > "Brother Minh, the system detected a serious risk for your Winter-Spring IR 50404 rice:  
-> Heavy rain 80–120mm in the next 48 hours combined with rising saltwater intrusion — current salinity 2.8‰, exceeding the safe threshold for rice.  
-> Without action, you may lose 30–45% yield, equivalent to approximately ₫40–50 million.  
+> Temperature reached 38.6°C, exceeding the safe threshold for rice at dough (grain-filling) stage. Grain quality is declining — if heat continues, you may lose 15–30% of grain weight.  
+> Without action, you could lose approximately ₫30–40 million.  
 > The system recommends 3 urgent steps:  
-> 1 — Close the salinity prevention sluice gate immediately, check embankments.  
-> 2 — Flush freshwater from the internal canal to wash out salt.  
-> 3 — Delay fertilizer application until salinity drops below 1.5‰."
+> 1 — Add 3–5 cm of field water this afternoon to cool the paddy.  
+> 2 — Avoid fertiliser application for the next 48 hours.  
+> 3 — Consider early harvest if rice is more than 80% mature."
 
 ### RAG Grounding
 
 > **Tech:** Recommendations retrieved from Azure AI Search index `avis-rag-knowledge`:
-> - "1 Must Do-5 Reductions" (1M5R) package — CGIAR document V4  
-> - Saltwater intrusion thresholds — from CGIAR digital salinity maps V7  
+> - IRRI Rice Knowledge Bank — Heat Stress Management  
+> - FAO Climate-Smart Agriculture Sourcebook — grain-filling stage advisories  
 > - Water management protocols — IRRI Knowledge Bank (web-scraped articles on water management)  
 > - Vietnamese climate perceptions report V5 — localised advisory language patterns  
 
@@ -133,41 +133,41 @@ Translation:
 ## 6:05 AM — Interactive Dialogue (Voice)
 
 > 🧑‍🌾 **Minh:**  
-> *"Cống nào? Tôi có hai cống — cống đầu kênh và cống sau ruộng."*  
-> ("Which sluice gate? I have two — the canal-head gate and the field-end gate.")
+> *"Tưới nước vào buổi chiều hay sáng sớm tốt hơn? Tôi sợ nước nóng làm hại thêm."*  
+> ("Is it better to irrigate in the afternoon or early morning? I'm worried hot water will cause more damage.")
 
 ### Orchestrator Agent Processing
 
 1. STT transcribes Vietnamese → Orchestrator receives intent  
 2. Orchestrator queries **Climate Risk Agent** with Minh's farm profile (Cosmos DB):  
-   - Plot GPS coordinates → identifies which canal feeds the Winter-Spring plot  
-   - Salinity gradient data → canal-head gate is the critical one  
-3. RAG search retrieves IRRI water management guidance on sluice gate priority during intrusion events  
-4. GPT-4o composes response in Minh's conversational Vietnamese  
+   - Plot GPS coordinates → identifies the Winter-Spring IR 50404 plot  
+   - Temperature trend data → peak heat in early afternoon, cooling by late afternoon  
+3. RAG search retrieves IRRI water management guidance on irrigation timing during heat stress  
+4. GPT-4.1 composes response in Minh's conversational Vietnamese  
 
 > 🔊 **AVIS:**  
-> *"Theo vị trí ruộng IR 50404 của anh, cống đầu kênh là quan trọng nhất vì nước mặn vào từ hướng đó. Đóng cống đầu kênh trước 8 giờ sáng nay. Cống sau ruộng có thể mở để thoát nước ngọt ra. Nếu anh cần hỗ trợ, tôi có thể thông báo cho hợp tác xã."*  
+> *"Tưới vào buổi chiều muộn, khoảng 3 đến 4 giờ, là tốt nhất. Lúc đó nhiệt độ bắt đầu giảm nên nước sẽ mát hơn. Tưới buổi sáng sớm cũng được nhưng nước sẽ nóng lên nhanh khi trời nắng. Giữ mực nước 3 đến 5 cen-ti-mét qua đêm. Nếu anh cần hỗ trợ, tôi có thể thông báo cho hợp tác xã."*  
 >  
-> ("Based on your IR 50404 plot location, the canal-head gate is most critical because saltwater enters from that direction. Close it before 8 AM today. The field-end gate can remain open to drain freshwater out. If you need help, I can notify the cooperative.")
+> ("Irrigating in the late afternoon, around 3–4 PM, is best. By then the temperature starts dropping so the water will be cooler. Early morning is also OK but the water heats up quickly in the sun. Keep water level at 3–5 cm overnight. If you need help, I can notify the cooperative.")
 
 > 🧑‍🌾 **Minh:**  
-> *"Được rồi, tôi sẽ đóng cống. Mà cho tôi hỏi — lúa IR 50404 sắp thu hoạch rồi, nếu gặt sớm được không?"*  
-> ("OK, I'll close the gate. But let me ask — the IR 50404 is nearly ready to harvest, can I harvest early?")
+> *"Được rồi, tôi sẽ tưới chiều nay. Mà cho tôi hỏi — lúa IR 50404 sắp thu hoạch rồi, nếu gặt sớm được không?"*  
+> ("OK, I'll irrigate this afternoon. But let me ask — the IR 50404 is nearly ready to harvest, can I harvest early?")
 
 > 🔊 **AVIS:**  
-> *"Theo dữ liệu, lúa IR 50404 của anh hiện ở giai đoạn chín sáp, còn khoảng 10 đến 12 ngày nữa mới đạt độ ẩm thu hoạch tối ưu. Thu hoạch sớm bây giờ sẽ giảm khoảng 15% năng suất do hạt chưa đầy đủ, nhưng tốt hơn là mất 40% nếu mặn tiếp tục tăng.*  
+> *"Theo dữ liệu, lúa IR 50404 của anh hiện ở giai đoạn chín sáp, còn khoảng 10 ngày nữa mới đạt độ ẩm thu hoạch tối ưu. Thu hoạch sớm bây giờ sẽ giảm khoảng 15% trọng lượng hạt do hạt chưa đầy đủ, nhưng tốt hơn là mất 30% nếu nhiệt tiếp tục cao.*  
 >  
-> *Khuyến cáo: đóng cống và rửa mặn trước. Nếu sau 24 giờ mà độ mặn không giảm dưới 2 phần nghìn, thì gặt sớm là lựa chọn hợp lý."*
+> *Khuyến cáo: tưới nước hạ nhiệt trước và tránh bón phân. Nếu sau 24 giờ mà nhiệt độ vẫn trên 37 độ, thì gặt sớm là lựa chọn hợp lý."*
 
 Translation:
-> "Based on the data, your IR 50404 is currently at the dough stage, approximately 10–12 days from optimal harvest moisture. Harvesting early now would reduce yield by ~15% due to incomplete grain filling, but that is better than losing 40% if salinity continues rising.  
-> Recommendation: close the gate and flush salt first. If after 24 hours salinity hasn't dropped below 2‰, then early harvest is a reasonable choice."
+> "Based on the data, your IR 50404 is currently at the dough stage, approximately 10 days from optimal harvest moisture. Harvesting early now would reduce grain weight by ~15% due to incomplete grain filling, but that is better than losing 30% if high temperatures continue.  
+> Recommendation: irrigate to cool the field first and avoid fertiliser. If after 24 hours temperature is still above 37°C, then early harvest is a reasonable choice."
 
 ---
 
 ## Day 2 — 4:00 PM: Market Intelligence (Buyer-Seller Matching)
 
-After closing the sluice gate and confirming salinity has stabilised, Minh calls AVIS again to explore selling options for his near-harvest rice.
+After irrigating and monitoring temperatures, Minh decides to harvest early to preserve grain quality. He calls AVIS to explore selling options for his near-harvest rice.
 
 > 🧑‍🌾 **Minh:**  
 > *"Lúa IR 50404 của tôi sắp thu hoạch. Giá thương lái đang trả bao nhiêu? Có ai mua giá tốt hơn không?"*  
@@ -225,12 +225,12 @@ Translation:
 
 | Metric | Value |
 |---|---|
-| Actual rainfall | **92mm** (within forecast range) |
-| Peak salinity at canal-head | **3.4‰** (gate closed in time) |
-| Salinity inside Minh's plot | **1.6‰** (under 2‰ threshold) |
+| Peak temperature recorded | **38.6°C** (severity 3 — High) |
+| Irrigation applied | **3–5 cm** late afternoon (field cooled overnight) |
+| Grain-weight loss (with action) | **~10%** vs projected 30% without action |
 | NDVI crop health after event | **0.69** (minor stress, recovering) |
-| Yield preserved | **~85%** of expected |
-| **Estimated loss prevented** | **₫32–40M** (~US$1,300–1,600) |
+| Yield preserved | **~85%** of expected (early harvest at ~90% maturity) |
+| **Estimated loss prevented** | **₫25–35M** (~US$1,000–1,400) |
 
 ### Market Outcome
 
@@ -243,8 +243,8 @@ Translation:
 
 ### Combined Impact for Minh
 
-> **Total value protected and gained: ~₫34–42M (~US$1,400–1,700)**  
-> This represents **40–50% of his annual household income**.
+> **Total value protected and gained: ~₫27–37M (~US$1,100–1,500)**  
+> This represents **32–44% of his annual household income**.
 
 ---
 
@@ -256,11 +256,11 @@ Translation:
 |---|---|
 | Voice authentication | Speaker Verification confidence 94%, latency 1.2s |
 | STT transcription | Vietnamese (vi-VN) Southern dialect, WER: 12% |
-| Climate alert generation | 3 data sources correlated, RAG: 4 documents retrieved |
+| Climate alert generation | 3 data sources correlated (temperature + crop stage + satellite), RAG: 4 documents retrieved |
 | Agent call chain | Orchestrator → Climate Risk → RAG → Market Intelligence |
 | Consent event | Farmer consent recorded at timestamp, scope: name + quantity + variety |
 | End-to-end latency | Voice input → spoken response: 3.8s average |
-| Token usage | GPT-4o: ~2,400 tokens per turn (prompt + completion) |
+| Token usage | GPT-4.1: ~2,400 tokens per turn (prompt + completion) |
 
 **Application Insights** distributed trace shows the full orchestration flow for each conversation turn — viewable in real-time on the ops dashboard.
 
@@ -268,9 +268,9 @@ Translation:
 
 ## Regional Scale Projection
 
-- Climate Risk Agent identified **23 additional farms** in Cờ Đỏ district with similar exposure  
-- Proactive alerts issued to all enrolled farmers in the commune  
-- **Aggregate potential impact:** ₫680M crop loss prevented across the cooperative  
+- Climate Risk Agent identified **23 additional farms** in Cờ Đỏ district with rice at similar growth stage and heat exposure  
+- Proactive heat-stress alerts issued to all enrolled farmers in the commune  
+- **Aggregate potential impact:** ₫580M grain-quality loss prevented across the cooperative  
 - Cooperative chairman received a summary alert on the ops dashboard  
 
 ---
@@ -281,7 +281,7 @@ Translation:
 |---|---|
 | **Voice-first, last-mile inclusion** | Feature phone, no app, no smartphone, Vietnamese voice conversation |
 | **Voice biometric authentication** | Speaker Verification enrolment + recognition, personal info fallback |
-| **Climate risk intelligence** | Multi-source correlation (weather + salinity + satellite + historical), RAG-grounded advice |
+| **Climate risk intelligence** | Multi-source correlation (weather + farmer crop stage + satellite + historical), RAG-grounded advice |
 | **Market transparency** | Price comparison across 3 channels, cooperative aggregation guidance |
 | **Privacy-gated consent** | Explicit farmer consent before sharing data with buyers |
 | **RAG-grounded recommendations** | Advice sourced from curated FAO/IRRI/CGIAR Vietnam documents |
