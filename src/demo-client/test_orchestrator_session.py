@@ -286,7 +286,7 @@ def main() -> None:
     print_separator("Orchestrator Agent — Intent Routing Test")
     print(f"  Farmer : {FARMER_ID}")
     print(f"  Turns  : {len(turns)}")
-    print(f"  Routes : climate → :8000/a2a, market → :8001/a2a, agronomic → local RAG")
+    print("  Routes : climate → :8000/a2a, market → :8001/a2a, agronomic → local RAG")
 
     for turn in turns:
         # Start a new session if flagged

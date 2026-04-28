@@ -14,11 +14,10 @@ Requires: agent-framework, agent-framework-foundry, azure-identity
 from __future__ import annotations
 
 import asyncio
-import json
 import os
 import sys
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 
 from agent_framework import Agent, tool
@@ -229,7 +228,7 @@ async def run_poc() -> None:
         print("ERROR: FOUNDRY_PROJECT_ENDPOINT not set. Load .env or set env vars.")
         sys.exit(1)
 
-    print(f"=== Orchestrator Tool Selection POC ===")
+    print("=== Orchestrator Tool Selection POC ===")
     print(f"Model: {model}")
     print(f"Endpoint: {endpoint[:40]}...")
     print(f"Test cases: {len(TEST_CASES)}")
@@ -255,7 +254,7 @@ async def run_poc() -> None:
         _tool_calls.clear()  # Reset tracker
         t0 = time.perf_counter()
         try:
-            response = await agent.run(tc.utterance)
+            await agent.run(tc.utterance)
             latency_ms = int((time.perf_counter() - t0) * 1000)
 
             # Detect which tool was called via the global tracker
@@ -300,7 +299,7 @@ async def run_poc() -> None:
     accuracy = correct / total * 100 if total else 0
 
     print(f"\nOVERALL ACCURACY: {correct}/{total} = {accuracy:.1f}%")
-    print(f"Target: ≥90%\n")
+    print("Target: ≥90%\n")
 
     # Per-category breakdown
     categories = ["climate", "market", "agronomic", "general"]
