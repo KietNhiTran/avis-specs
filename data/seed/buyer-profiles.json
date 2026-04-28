@@ -35,8 +35,8 @@
       "willingToShareContact": true,
       "responseWindowHours": 24
     },
-    "createdAt": "2026-04-26T01:19:18.269319+00:00",
-    "lastUpdated": "2026-04-26T01:19:18.269319+00:00"
+    "createdAt": "2026-04-28T01:03:26.600030+00:00",
+    "lastUpdated": "2026-04-28T01:03:26.600030+00:00"
   },
   {
     "id": "buyer-002-mekong-export",
@@ -75,8 +75,8 @@
       "willingToShareContact": true,
       "responseWindowHours": 48
     },
-    "createdAt": "2026-04-26T01:19:18.269319+00:00",
-    "lastUpdated": "2026-04-26T01:19:18.269319+00:00"
+    "createdAt": "2026-04-28T01:03:26.600030+00:00",
+    "lastUpdated": "2026-04-28T01:03:26.600030+00:00"
   },
   {
     "id": "buyer-003-binhdai-coop",
@@ -113,8 +113,8 @@
       "willingToShareContact": true,
       "responseWindowHours": 24
     },
-    "createdAt": "2026-04-26T01:19:18.269319+00:00",
-    "lastUpdated": "2026-04-26T01:19:18.269319+00:00"
+    "createdAt": "2026-04-28T01:03:26.600030+00:00",
+    "lastUpdated": "2026-04-28T01:03:26.600030+00:00"
   },
   {
     "id": "buyer-004-caolanh-wholesaler",
@@ -153,8 +153,8 @@
       "willingToShareContact": false,
       "responseWindowHours": 24
     },
-    "createdAt": "2026-04-26T01:19:18.269319+00:00",
-    "lastUpdated": "2026-04-26T01:19:18.269319+00:00"
+    "createdAt": "2026-04-28T01:03:26.600030+00:00",
+    "lastUpdated": "2026-04-28T01:03:26.600030+00:00"
   },
   {
     "id": "buyer-005-thotnot-mill",
@@ -192,7 +192,86 @@
       "willingToShareContact": true,
       "responseWindowHours": 12
     },
-    "createdAt": "2026-04-26T01:19:18.269319+00:00",
-    "lastUpdated": "2026-04-26T01:19:18.269319+00:00"
+    "createdAt": "2026-04-28T01:03:26.600030+00:00",
+    "lastUpdated": "2026-04-28T01:03:26.600030+00:00"
+  },
+  {
+    "id": "buyer-006-codo-trader",
+    "buyerId": "buyer-006-codo-trader",
+    "regionId": "VN-CT-codo",
+    "name": "Anh Tám — Thương lái Cờ Đỏ",
+    "nameEn": "Mr. Tam — Co Do Middleman",
+    "buyerType": "middleman",
+    "contactPhone": "0913456789",
+    "contactEmail": "tam.trader@example.vn",
+    "location": {
+      "type": "Point",
+      "coordinates": [
+        105.71,
+        9.91
+      ]
+    },
+    "operatingRegions": [
+      "VN-CT-codo"
+    ],
+    "preferredVarieties": [
+      "IR50404",
+      "OM18"
+    ],
+    "capacityTonsPerMonth": 15,
+    "matchingPreferences": {
+      "price": 0.4,
+      "speed": 0.9,
+      "distance": 0.9,
+      "relationship": 0.6,
+      "cost": 0.3
+    },
+    "consentDefaults": {
+      "willingToShareContact": true,
+      "responseWindowHours": 6
+    },
+    "createdAt": "2026-04-28T01:03:26.600030+00:00",
+    "lastUpdated": "2026-04-28T01:03:26.600030+00:00"
+  },
+  {
+    "id": "buyer-007-cantho-aggregator",
+    "buyerId": "buyer-007-cantho-aggregator",
+    "regionId": "VN-CT-codo",
+    "name": "HTX Nông sản Cần Thơ",
+    "nameEn": "Can Tho Agricultural Products Cooperative",
+    "buyerType": "cooperative",
+    "contactPhone": "0287654321",
+    "contactEmail": "cantho.agri@example.vn",
+    "location": {
+      "type": "Point",
+      "coordinates": [
+        105.75,
+        9.95
+      ]
+    },
+    "operatingRegions": [
+      "VN-CT-codo",
+      "VN-CT-thotnot",
+      "VN-AG-chaudoc"
+    ],
+    "preferredVarieties": [
+      "IR50404",
+      "ST25",
+      "OM18"
+    ],
+    "capacityTonsPerMonth": 100,
+    "matchingPreferences": {
+      "price": 0.7,
+      "speed": 0.4,
+      "distance": 0.6,
+      "relationship": 0.8,
+      "cost": 0.5
+    },
+    "consentDefaults": {
+      "willingToShareContact": true,
+      "responseWindowHours": 48
+    },
+    "createdAt": "2026-04-28T01:03:26.600030+00:00",
+    "lastUpdated": "2026-04-28T01:03:26.600030+00:00"
   }
 ]
