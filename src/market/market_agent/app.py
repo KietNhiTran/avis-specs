@@ -27,7 +27,6 @@ from a2a.types import AgentCapabilities, AgentCard, AgentSkill
 from fastapi import FastAPI, HTTPException
 from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
 
-from market_agent.agent import build_agent
 from market_agent.config import get_settings
 from market_agent.models import (
     ActivityResponse,
@@ -50,6 +49,7 @@ from market_agent.services.cosmos_service import CosmosService
 from market_agent.services.privacy_gate import gate_buyer_response
 from market_agent.telemetry import setup_telemetry
 from market_agent.tools import init_tools
+from market_agent.workflow import build_market_workflow
 
 logger = logging.getLogger(__name__)
 
@@ -60,6 +60,27 @@ logging.getLogger("azure").setLevel(logging.WARNING)
 logging.getLogger("azure.core").setLevel(logging.WARNING)
 
 # Module-level singletons (initialised in lifespan)
+_cosmos: CosmosService | None = None
+_agent = None
+
+
+class _LoggingA2AExecutor(A2AExecutor):
+    """A2A executor that parses context headers and logs A2A calls."""
+
+    async def execute(self, context, event_queue) -> None:
+        query = context.get_user_input() if context.message else ""
+        if query:
+            from avis_shared.context_header import agent_farmer_context, parse_context_header
+            ctx, _ = parse_context_header(str(query))
+            if ctx.farmer_id:
+                agent_farmer_context.set(ctx)
+                logger.info(
+                    "[MARKET-A2A] ← RECEIVE  farmer=%s region=%s message=%.150s",
+                    ctx.farmer_id, ctx.region_id, str(query)[:150].replace('\n', ' '),
+                )
+            else:
+                logger.info("[MARKET-A2A] ← RECEIVE  message=%.200s", str(query)[:200].replace('\n', ' '))
+        await super().execute(context, event_queue)
 
 
 @asynccontextmanager
@@ -78,37 +99,19 @@ async def lifespan(app: FastAPI):
     # 3. Wire tools
     init_tools(_cosmos)
 
-    # 4. Build agent
-    _agent = build_agent()
-
-    # 4a. Wrap agent.run for A2A logging
-    _original_run = _agent.run
-
-    async def _logged_run(message, **kwargs):
-        # Parse and strip machine-parseable context header (injected by orchestrator)
-        from avis_shared.context_header import agent_farmer_context, parse_context_header
-        ctx, clean_message = parse_context_header(str(message))
-        if ctx.farmer_id:
-            agent_farmer_context.set(ctx)
-            logger.info(
-                "[MARKET-A2A] ← RECEIVE  farmer=%s region=%s message=%.150s",
-                ctx.farmer_id, ctx.region_id, clean_message.replace('\n', ' '),
-            )
-        else:
-            logger.info("[MARKET-A2A] ← RECEIVE  message=%.200s", str(message).replace('\n', ' '))
-        result = await _original_run(message, **kwargs)
-        out = result.text if hasattr(result, 'text') else str(result)
-        logger.info("[MARKET-A2A] → REPLY    response=%.300s", out.replace('\n', ' '))
-        return result
-
-    _agent.run = _logged_run
+    # 4. Build handoff workflow and expose as agent
+    workflow = build_market_workflow()
+    _agent = workflow.as_agent(
+        name=settings.agent_name,
+        description="Market intelligence and buyer-seller matching workflow",
+    )
 
     # 5. Self-register in agent-registry
     _register_agent(settings, _cosmos)
 
     # 6. Mount A2A sub-application for orchestrator communication
     agent_card = _build_agent_card(settings)
-    executor = A2AExecutor(agent=_agent, stream=False)
+    executor = _LoggingA2AExecutor(agent=_agent, stream=False)
     request_handler = DefaultRequestHandler(
         agent_executor=executor,
         task_store=InMemoryTaskStore(),
@@ -236,6 +239,13 @@ async def match(request: MatchRequest):
     if _agent is None:
         raise HTTPException(status_code=503, detail="Agent not initialised")
 
+    # Set farmer context for tools (direct API calls)
+    from avis_shared.context_header import FarmerContext, agent_farmer_context
+    agent_farmer_context.set(FarmerContext(
+        farmer_id=request.farmer_id,
+        region_id=request.region_id,
+    ))
+
     prompt = (
         f"Help farmer '{request.farmer_id}' in region '{request.region_id}' "
         f"find the best buyer match for their rice."
@@ -270,18 +280,31 @@ async def match(request: MatchRequest):
 
     elapsed_ms = int((time.perf_counter() - start) * 1000)
 
-    # Parse agent output into structured response
-    raw_content = result.content if hasattr(result, "content") else str(result)
+    # Extract text from agent/workflow result
+    raw_content = ""
+    if hasattr(result, "messages") and result.messages:
+        # WorkflowAgent returns AgentRunResult with .messages list
+        raw_content = "\n".join(
+            m.text for m in result.messages if hasattr(m, "text") and m.text
+        )
+    elif hasattr(result, "content"):
+        raw_content = result.content if isinstance(result.content, str) else str(result.content)
+    elif hasattr(result, "text"):
+        raw_content = result.text or ""
+    else:
+        raw_content = str(result)
+
     logger.info(
         "[MARKET] → RESPONSE farmer=%s region=%s elapsed=%dms raw=%.300s",
         request.farmer_id, request.region_id, elapsed_ms, str(raw_content).replace('\n', ' '),
     )
 
+    # Try to parse as JSON (agents may return structured data)
     try:
         data = json.loads(raw_content)
-    except (json.JSONDecodeError, TypeError) as parse_err:
-        logger.warning("[MARKET] JSON parse failed: %s", parse_err)
-        data = {}
+    except (json.JSONDecodeError, TypeError):
+        # Plain text response (typical from workflow agents)
+        data = {"message": raw_content}
 
     try:
         message_raw = data.get("message", "")
