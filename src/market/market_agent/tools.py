@@ -48,19 +48,34 @@ def _get_cosmos() -> CosmosService:
     return _cosmos
 
 
+def _get_farmer_context() -> tuple[str, str]:
+    """Get farmer_id and region_id from ContextVar (code-injected by orchestrator).
+
+    Returns (farmer_id, region_id). Falls back to empty strings if not set.
+    """
+    from avis_shared.context_header import agent_farmer_context
+    ctx = agent_farmer_context.get()
+    return ctx.farmer_id, ctx.region_id
+
+
 # ---------------------------------------------------------------------------
 # Tool 1: query_buyer_profiles
 # ---------------------------------------------------------------------------
 
 @tool(approval_mode="never_require")
 def query_buyer_profiles(
-    region_id: Annotated[str, "Region identifier, e.g. 'VN-CT-codo'"],
+    region_id: Annotated[str, "Region identifier, e.g. 'VN-CT-codo'"] = "",
 ) -> str:
     """Query buyer profiles available in a region.
 
-    Returns a JSON array of buyer profiles operating in the specified region.
-    Buyer PII (name, phone, email, location) is stripped for privacy.
+    The region_id is auto-filled from the orchestrator context if not provided.
     """
+    _, ctx_region_id = _get_farmer_context()
+    region_id = region_id or ctx_region_id
+
+    if not region_id:
+        return json.dumps({"error": "region_id is required but not provided."})
+
     cosmos = _get_cosmos()
     buyers = cosmos.get_buyers_by_region(region_id)
 
@@ -83,14 +98,19 @@ def query_buyer_profiles(
 
 @tool(approval_mode="never_require")
 def query_market_prices(
-    region_id: Annotated[str, "Region identifier, e.g. 'VN-CT-codo'"],
+    region_id: Annotated[str, "Region identifier, e.g. 'VN-CT-codo'"] = "",
     days: Annotated[int, "Number of recent days to query (default 30)"] = 30,
 ) -> str:
     """Query recent market prices for crop varieties in a region.
 
-    Returns a JSON object with price data including average, trend, and
-    per-variety breakdown to help contextualise matching recommendations.
+    The region_id is auto-filled from the orchestrator context if not provided.
     """
+    _, ctx_region_id = _get_farmer_context()
+    region_id = region_id or ctx_region_id
+
+    if not region_id:
+        return json.dumps({"error": "region_id is required but not provided."})
+
     cosmos = _get_cosmos()
     prices = cosmos.get_market_prices(region_id, days=days)
 
@@ -142,21 +162,26 @@ def query_market_prices(
 
 @tool(approval_mode="never_require")
 def compute_match_scores(
-    region_id: Annotated[str, "Region identifier for buyer lookup"],
-    farmer_id: Annotated[str, "Farmer identifier"],
-    price_weight: Annotated[float, "Weight for price criterion (0.0-1.0)"],
-    speed_weight: Annotated[float, "Weight for speed criterion (0.0-1.0)"],
-    distance_weight: Annotated[float, "Weight for distance criterion (0.0-1.0)"],
-    relationship_weight: Annotated[float, "Weight for relationship criterion (0.0-1.0)"],
-    cost_weight: Annotated[float, "Weight for cost criterion (0.0-1.0)"],
+    region_id: Annotated[str, "Region identifier, e.g. 'VN-CT-codo'"] = "",
+    farmer_id: Annotated[str, "Farmer identifier, e.g. 'farmer-001-minh'"] = "",
+    price_weight: Annotated[float, "Weight for price criterion (0.0-1.0)"] = 0.5,
+    speed_weight: Annotated[float, "Weight for speed criterion (0.0-1.0)"] = 0.5,
+    distance_weight: Annotated[float, "Weight for distance criterion (0.0-1.0)"] = 0.5,
+    relationship_weight: Annotated[float, "Weight for relationship criterion (0.0-1.0)"] = 0.5,
+    cost_weight: Annotated[float, "Weight for cost criterion (0.0-1.0)"] = 0.5,
 ) -> str:
     """Compute weighted match scores for all eligible buyers in a region.
 
-    Uses the farmer's specified weights across 5 criteria to rank buyers.
-    Returns a JSON object with the ranked list of buyers (PII stripped)
-    and summary statistics. The top match is automatically selected for
-    the consent flow.
+    The farmer_id and region_id are auto-filled from the orchestrator context
+    if not provided.
     """
+    ctx_farmer_id, ctx_region_id = _get_farmer_context()
+    farmer_id = farmer_id or ctx_farmer_id
+    region_id = region_id or ctx_region_id
+
+    if not region_id or not farmer_id:
+        return json.dumps({"error": "farmer_id and region_id are required."})
+
     cosmos = _get_cosmos()
 
     weights = CriteriaWeights(
@@ -230,6 +255,10 @@ def compute_match_scores(
         lastUpdated=now,
     )
     cosmos.create_matching_record(record)
+    # Store match_id in session context so other tools can find it reliably
+    from avis_shared.context_header import agent_farmer_context
+    ctx = agent_farmer_context.get()
+    ctx.extra["match_id"] = match_id
     logger.info("Created matching record %s for farmer %s", match_id, farmer_id)
 
     return json.dumps({
@@ -248,28 +277,51 @@ def compute_match_scores(
 
 @tool(approval_mode="never_require")
 def request_buyer_consent(
-    match_id: Annotated[str, "Matching record ID"],
-    buyer_id: Annotated[str, "Buyer ID to request consent from"],
+    match_id: Annotated[str, "Matching record ID (optional — auto-discovered from farmer)"] = "",
+    buyer_id: Annotated[str, "Buyer ID to request consent from (optional — uses top buyer)"] = "",
 ) -> str:
     """Request consent from a buyer to share their contact details with the farmer.
 
-    This tool handles the full bi-directional consent flow:
-    1. Records the farmer's consent to share their info (name, quantity, variety)
-       with the buyer — required before contacting the buyer.
-    2. Sends a consent request to the buyer (via mobile app or SMS in production).
-       For MVP, the buyer response is simulated as always granted.
-    3. Logs both consent decisions and transitions the matching record to disclosed.
-
-    Returns the updated matching record with full buyer details once both parties
-    have consented.
+    The match_id is auto-discovered from the farmer's latest matching record
+    if not provided. The buyer_id defaults to the top-ranked buyer.
     """
     cosmos = _get_cosmos()
 
-    record_dict = cosmos.get_matching_record(match_id)
+    # Auto-discover match_id from farmer context if LLM didn't provide it
+    record_dict = cosmos.get_matching_record(match_id) if match_id else None
     if not record_dict:
-        return json.dumps({"error": f"Matching record not found: {match_id}"})
+        # Try session context fallback
+        from avis_shared.context_header import agent_farmer_context
+        ctx = agent_farmer_context.get()
+        session_match_id = ctx.extra.get("match_id", "")
+        if session_match_id:
+            logger.info("Auto-discovering match from session context: %s", session_match_id)
+            record_dict = cosmos.get_matching_record(session_match_id)
+            if record_dict:
+                match_id = session_match_id
+    if not record_dict:
+        # Last resort: find latest matching record for this farmer from Cosmos
+        from avis_shared.context_header import agent_farmer_context
+        ctx = agent_farmer_context.get()
+        if ctx.farmer_id:
+            records = cosmos.get_matching_records_by_farmer(ctx.farmer_id)
+            if records:
+                record_dict = records[0]  # Most recent
+                match_id = record_dict.get("matchId", record_dict.get("id", ""))
+                logger.info("Auto-discovered match %s for farmer %s", match_id, ctx.farmer_id)
+    if not record_dict:
+        return json.dumps({"error": f"No matching record found. match_id={match_id}"})
 
     record = MatchingRecord(**record_dict)
+
+    # Auto-fill buyer_id from the record's current top buyer if not provided
+    if not buyer_id:
+        buyer_id = record.buyer_id or ""
+        if not buyer_id and record.ranked_buyers:
+            idx = record.current_buyer_index or 0
+            if idx < len(record.ranked_buyers):
+                buyer_id = record.ranked_buyers[idx].get("buyerId", "")
+        logger.info("Auto-filled buyer_id: %s", buyer_id)
 
     # Handle expiry if stuck in consent-requested
     if is_expired(record):
@@ -362,18 +414,35 @@ def request_buyer_consent(
 
 @tool(approval_mode="never_require")
 def skip_current_buyer(
-    match_id: Annotated[str, "Matching record ID"],
+    match_id: Annotated[str, "Matching record ID (optional — auto-discovered from farmer)"] = "",
 ) -> str:
     """Skip the current buyer and advance to the next ranked buyer.
 
-    Use when the farmer decides not to proceed with the current buyer
-    and wants to see the next option from the ranked list.
+    The match_id is auto-discovered from the farmer's latest matching record
+    if not provided.
     """
     cosmos = _get_cosmos()
 
-    record_dict = cosmos.get_matching_record(match_id)
+    # Auto-discover match_id
+    record_dict = cosmos.get_matching_record(match_id) if match_id else None
     if not record_dict:
-        return json.dumps({"error": f"Matching record not found: {match_id}"})
+        from avis_shared.context_header import agent_farmer_context
+        ctx = agent_farmer_context.get()
+        session_match_id = ctx.extra.get("match_id", "")
+        if session_match_id:
+            record_dict = cosmos.get_matching_record(session_match_id)
+            if record_dict:
+                match_id = session_match_id
+    if not record_dict:
+        from avis_shared.context_header import agent_farmer_context
+        ctx = agent_farmer_context.get()
+        if ctx.farmer_id:
+            records = cosmos.get_matching_records_by_farmer(ctx.farmer_id)
+            if records:
+                record_dict = records[0]
+                match_id = record_dict.get("matchId", record_dict.get("id", ""))
+    if not record_dict:
+        return json.dumps({"error": f"No matching record found. match_id={match_id}"})
 
     record = MatchingRecord(**record_dict)
 

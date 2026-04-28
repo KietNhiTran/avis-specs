@@ -24,7 +24,29 @@ def patched_app(mock_agent_response):
     # Patch module-level singletons
     app_module._agent = AsyncMock()
     app_module._agent.run = AsyncMock(return_value=mock_agent_response)
-    app_module._cosmos_client = MagicMock()
+
+    # Mock Cosmos client — farmer profile lookup returns a test profile
+    mock_cosmos = MagicMock()
+    mock_container = MagicMock()
+    mock_container.read_item.return_value = {
+        "id": "farmer-001",
+        "farmerId": "farmer-001",
+        "name": "Test Farmer",
+        "regionId": "VN-CT-codo",
+        "location": {"description": "Cờ Đỏ, Cần Thơ"},
+        "farms": [{
+            "fields": [{
+                "currentSeasonalField": {
+                    "variety": "IR 50404",
+                    "statusPhase": "dough",
+                    "areaHectares": 0.6,
+                    "expectedHarvestDate": "2026-05-08T00:00:00Z",
+                }
+            }]
+        }],
+    }
+    mock_cosmos.get_database_client.return_value.get_container_client.return_value = mock_container
+    app_module._cosmos_client = mock_cosmos
 
     return app_module.app
 
@@ -124,8 +146,8 @@ class TestConversationEndpoint:
             )
         assert resp.status_code == 500
 
-    async def test_session_has_both_ids(self, patched_app):
-        """Verify AgentSession is created with both session_id and service_session_id."""
+    async def test_session_has_correct_id(self, patched_app):
+        """Verify AgentSession is created with session_id (service_session_id managed by client)."""
         import orchestrator_agent.app as app_module
 
         captured_sessions = []
@@ -151,9 +173,80 @@ class TestConversationEndpoint:
         assert resp.status_code == 200
         assert len(captured_sessions) == 1
         session = captured_sessions[0]
-        # Critical: both IDs must be set for A2A session propagation
         assert session.session_id == "test-session-xyz"
-        assert session.service_session_id == "test-session-xyz"
+        # service_session_id is managed by FoundryChatClient, not set manually
+        assert session.service_session_id is None
+
+    async def test_farmer_context_injected(self, patched_app):
+        """Verify farmer profile context is prepended to the message sent to agent."""
+        import orchestrator_agent.app as app_module
+
+        captured_messages = []
+        original_run = app_module._agent.run
+
+        async def capture_message(message, session=None):
+            captured_messages.append(message)
+            return await original_run(message, session=session)
+
+        app_module._agent.run = capture_message
+
+        transport = ASGITransport(app=patched_app)
+        async with AsyncClient(transport=transport, base_url="http://test") as client:
+            await client.post(
+                "/api/v1/conversation",
+                json={
+                    "farmerId": "farmer-001",
+                    "message": "Giá lúa bao nhiêu?",
+                },
+            )
+        assert len(captured_messages) == 1
+        msg = captured_messages[0]
+        assert "[Farmer Context]" in msg
+        assert "farmer-001" in msg
+        assert "VN-CT-codo" in msg
+        assert "IR 50404" in msg
+        assert "dough" in msg
+        assert "[Farmer Message]" in msg
+        assert "Giá lúa bao nhiêu?" in msg
+
+    async def test_no_profile_sends_raw_message(self):
+        """When farmer profile not found, send raw message without context."""
+        import orchestrator_agent.app as app_module
+
+        mock_response = MagicMock()
+        mock_response.text = "Hello"
+        app_module._agent = AsyncMock()
+        app_module._agent.run = AsyncMock(return_value=mock_response)
+
+        # Cosmos client raises exception for unknown farmer
+        mock_cosmos = MagicMock()
+        mock_cosmos.get_database_client.return_value \
+            .get_container_client.return_value \
+            .read_item.side_effect = Exception("Not found")
+        app_module._cosmos_client = mock_cosmos
+
+        captured_messages = []
+        original_run = app_module._agent.run
+
+        async def capture_message(message, session=None):
+            captured_messages.append(message)
+            return await original_run(message, session=session)
+
+        app_module._agent.run = capture_message
+
+        transport = ASGITransport(app=app_module.app)
+        async with AsyncClient(transport=transport, base_url="http://test") as client:
+            resp = await client.post(
+                "/api/v1/conversation",
+                json={
+                    "farmerId": "unknown-farmer",
+                    "message": "hello",
+                },
+            )
+        assert resp.status_code == 200
+        assert len(captured_messages) == 1
+        # Raw message without context prefix
+        assert captured_messages[0] == "hello"
 
 
 class TestAgentsEndpoint:

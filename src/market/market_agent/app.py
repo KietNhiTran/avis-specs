@@ -23,7 +23,7 @@ from agent_framework_a2a import A2AExecutor
 from a2a.server.apps import A2AStarletteApplication
 from a2a.server.request_handlers import DefaultRequestHandler
 from a2a.server.tasks import InMemoryTaskStore
-from a2a.types import AgentCard, AgentSkill
+from a2a.types import AgentCapabilities, AgentCard, AgentSkill
 from fastapi import FastAPI, HTTPException
 from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
 
@@ -53,9 +53,13 @@ from market_agent.tools import init_tools
 
 logger = logging.getLogger(__name__)
 
+# Ensure agent logs are visible when running under uvicorn
+logging.basicConfig(level=logging.INFO)
+logging.getLogger("market_agent").setLevel(logging.DEBUG)
+logging.getLogger("azure").setLevel(logging.WARNING)
+logging.getLogger("azure.core").setLevel(logging.WARNING)
+
 # Module-level singletons (initialised in lifespan)
-_cosmos: CosmosService | None = None
-_agent = None
 
 
 @asynccontextmanager
@@ -76,6 +80,28 @@ async def lifespan(app: FastAPI):
 
     # 4. Build agent
     _agent = build_agent()
+
+    # 4a. Wrap agent.run for A2A logging
+    _original_run = _agent.run
+
+    async def _logged_run(message, **kwargs):
+        # Parse and strip machine-parseable context header (injected by orchestrator)
+        from avis_shared.context_header import agent_farmer_context, parse_context_header
+        ctx, clean_message = parse_context_header(str(message))
+        if ctx.farmer_id:
+            agent_farmer_context.set(ctx)
+            logger.info(
+                "[MARKET-A2A] ← RECEIVE  farmer=%s region=%s message=%.150s",
+                ctx.farmer_id, ctx.region_id, clean_message.replace('\n', ' '),
+            )
+        else:
+            logger.info("[MARKET-A2A] ← RECEIVE  message=%.200s", str(message).replace('\n', ' '))
+        result = await _original_run(message, **kwargs)
+        out = result.text if hasattr(result, 'text') else str(result)
+        logger.info("[MARKET-A2A] → REPLY    response=%.300s", out.replace('\n', ' '))
+        return result
+
+    _agent.run = _logged_run
 
     # 5. Self-register in agent-registry
     _register_agent(settings, _cosmos)
@@ -104,7 +130,10 @@ def _build_agent_card(settings) -> AgentCard:
     if hostname:
         base_url = f"https://{hostname}"
     elif settings.agent_endpoint:
-        base_url = settings.agent_endpoint.rstrip("/")
+        # Extract scheme://host:port — strip any API path suffix
+        from urllib.parse import urlparse
+        parsed = urlparse(settings.agent_endpoint)
+        base_url = f"{parsed.scheme}://{parsed.netloc}"
     else:
         base_url = "http://localhost:8001"
 
@@ -116,11 +145,15 @@ def _build_agent_card(settings) -> AgentCard:
         ),
         url=f"{base_url}/a2a",
         version=settings.service_version,
+        capabilities=AgentCapabilities(),
+        defaultInputModes=["text"],
+        defaultOutputModes=["text"],
         skills=[
             AgentSkill(
                 id="market-matching",
                 name="Market Intelligence & Matching",
                 description="Analyze market prices and match farmers with buyers",
+                tags=["market", "buyer-matching", "prices"],
             ),
         ],
     )
@@ -216,6 +249,11 @@ async def match(request: MatchRequest):
     session_id = request.session_id or str(uuid.uuid4())
     session = AgentSession(session_id=session_id)
 
+    logger.info(
+        "[MARKET] ← REQUEST  farmer=%s region=%s session=%s prompt=%.200s",
+        request.farmer_id, request.region_id, session_id, prompt,
+    )
+
     try:
         result = await _agent.run(prompt, session=session)
     except Exception as exc:
@@ -234,13 +272,15 @@ async def match(request: MatchRequest):
 
     # Parse agent output into structured response
     raw_content = result.content if hasattr(result, "content") else str(result)
-    logger.info("Agent raw output: %.500s", raw_content)
-    print(f"[DEBUG] Agent raw output: {raw_content[:1000]}")
+    logger.info(
+        "[MARKET] → RESPONSE farmer=%s region=%s elapsed=%dms raw=%.300s",
+        request.farmer_id, request.region_id, elapsed_ms, str(raw_content).replace('\n', ' '),
+    )
 
     try:
         data = json.loads(raw_content)
     except (json.JSONDecodeError, TypeError) as parse_err:
-        print(f"[DEBUG] JSON parse failed: {parse_err}")
+        logger.warning("[MARKET] JSON parse failed: %s", parse_err)
         data = {}
 
     try:

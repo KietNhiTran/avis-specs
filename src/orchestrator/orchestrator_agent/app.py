@@ -25,7 +25,7 @@ from agent_framework_a2a import A2AExecutor
 from a2a.server.apps import A2AStarletteApplication
 from a2a.server.request_handlers import DefaultRequestHandler
 from a2a.server.tasks import InMemoryTaskStore
-from a2a.types import AgentCard, AgentSkill
+from a2a.types import AgentCapabilities, AgentCard, AgentSkill
 from fastapi import FastAPI, HTTPException
 from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
 
@@ -42,6 +42,13 @@ from orchestrator_agent.models import (
 from orchestrator_agent.telemetry import setup_telemetry
 
 logger = logging.getLogger(__name__)
+
+# Ensure orchestrator logs are visible when running under uvicorn
+logging.basicConfig(level=logging.INFO)
+logging.getLogger("orchestrator_agent").setLevel(logging.DEBUG)
+logging.getLogger("agent_framework").setLevel(logging.DEBUG)
+logging.getLogger("azure").setLevel(logging.WARNING)
+logging.getLogger("azure.core").setLevel(logging.WARNING)
 
 # Module-level singletons (initialised in lifespan)
 _agent = None
@@ -66,11 +73,15 @@ def _build_agent_card(settings) -> AgentCard:
         ),
         url=f"{base_url}/a2a",
         version=settings.service_version,
+        capabilities=AgentCapabilities(),
+        defaultInputModes=["text"],
+        defaultOutputModes=["text"],
         skills=[
             AgentSkill(
                 id="orchestrate",
                 name="Orchestrate Farmer Query",
                 description="Route farmer questions to the appropriate specialist agent",
+                tags=["orchestration", "intent-routing"],
             ),
         ],
     )
@@ -88,6 +99,22 @@ async def lifespan(app: FastAPI):
 
     # 2. Build agent (wires A2A tools, RAG, history)
     _agent = build_agent()
+
+    # 2a. Wrap agent.run for logging
+    _original_run = _agent.run
+
+    async def _logged_run(message, **kwargs):
+        logger.info("[ORCHESTRATOR-LLM] ← INPUT  message=%.200s", str(message).replace('\n', ' '))
+        try:
+            result = await _original_run(message, **kwargs)
+        except Exception:
+            logger.exception("[ORCHESTRATOR-LLM] ✗ EXCEPTION during agent.run")
+            raise
+        out = result.text if hasattr(result, 'text') else str(result)
+        logger.info("[ORCHESTRATOR-LLM] → OUTPUT response=%.300s", out.replace('\n', ' '))
+        return result
+
+    _agent.run = _logged_run
 
     # 3. Cosmos DB client for agent registry reads
     if settings.cosmos_endpoint:
@@ -186,6 +213,70 @@ FastAPIInstrumentor.instrument_app(app)
 
 
 # ---------------------------------------------------------------------------
+# Farmer profile lookup
+# ---------------------------------------------------------------------------
+
+def _lookup_farmer_profile(farmer_id: str) -> dict | None:
+    """Fetch a farmer profile from Cosmos DB farmer-profiles container."""
+    if not _cosmos_client:
+        return None
+    settings = get_settings()
+    try:
+        db = _cosmos_client.get_database_client(settings.cosmos_database)
+        container = db.get_container_client("farmer-profiles")
+        return container.read_item(item=farmer_id, partition_key=farmer_id)
+    except Exception:
+        logger.debug("Farmer profile not found: %s", farmer_id)
+        return None
+
+
+def _build_farmer_context(profile: dict) -> tuple[str, str]:
+    """Build farmer context: returns (a2a_header, llm_context_block).
+
+    a2a_header: machine-parseable ---AVIS_CONTEXT--- block for code-level extraction
+    llm_context_block: human-readable context for the orchestrator LLM
+    """
+    from avis_shared.context_header import build_context_header
+
+    name = profile.get("name", "Unknown")
+    region_id = profile.get("regionId", "unknown")
+    farmer_id = profile.get("farmerId", profile.get("id", "unknown"))
+
+    # Extract active crops from farms → fields → currentSeasonalField
+    crops = []
+    for farm in profile.get("farms", []):
+        for field in farm.get("fields", []):
+            sf = field.get("currentSeasonalField") or {}
+            variety = sf.get("variety")
+            if not variety:
+                continue
+            phase = sf.get("statusPhase", "unknown")
+            area = sf.get("areaHectares", "?")
+            harvest = sf.get("expectedHarvestDate", "")
+            harvest_str = harvest[:10] if harvest else "TBD"
+            crops.append(f"{variety} ({phase}, {area} ha, harvest {harvest_str})")
+
+    crops_str = " | ".join(crops) if crops else "No active crops"
+
+    # Machine-parseable header for A2A (parsed by specialist agent code)
+    a2a_header = build_context_header(
+        farmer_id=farmer_id,
+        region_id=region_id,
+        farmer_name=name,
+        crops=crops_str,
+    )
+
+    # Human-readable context for the orchestrator LLM
+    llm_block = (
+        f"[Farmer Context]\n"
+        f"Farmer: {name} ({farmer_id}), Region: {region_id}\n"
+        f"Crops: {crops_str}\n"
+    )
+
+    return a2a_header, llm_block
+
+
+# ---------------------------------------------------------------------------
 # POST /api/v1/conversation
 # ---------------------------------------------------------------------------
 
@@ -197,15 +288,33 @@ async def conversation(request: ConversationRequest):
     if _agent is None:
         raise HTTPException(status_code=503, detail="Agent not initialised")
 
-    # Build session with BOTH IDs for A2A session propagation
+    # Build session — session_id for history, service_session_id is managed
+    # by FoundryChatClient (stores the resp_ ID from Responses API).
     session_id = request.session_id or str(uuid.uuid4())
     session = AgentSession(
         session_id=session_id,
-        service_session_id=session_id,
+    )
+
+    # Enrich message with farmer context from Cosmos DB
+    enriched_message = request.message
+    farmer_profile = _lookup_farmer_profile(request.farmer_id)
+    if farmer_profile:
+        a2a_header, llm_block = _build_farmer_context(farmer_profile)
+        enriched_message = f"{llm_block}\n[Farmer Message]\n{request.message}"
+        # Set ContextVar so ContextAwareA2AAgent prepends the machine-parseable
+        # header to every A2A call (specialist agents parse this in code)
+        from orchestrator_agent.agent import farmer_context_var
+        farmer_context_var.set(a2a_header)
+    else:
+        logger.info("No farmer profile found for %s — sending raw message", request.farmer_id)
+
+    logger.info(
+        "[ORCHESTRATOR] ← REQUEST  farmer=%s session=%s message=%.200s",
+        request.farmer_id, session_id, enriched_message.replace('\n', ' | '),
     )
 
     try:
-        result = await _agent.run(request.message, session=session)
+        result = await _agent.run(enriched_message, session=session)
     except Exception:
         logger.exception("Agent run failed for farmer %s", request.farmer_id)
         raise HTTPException(status_code=500, detail="Agent run failed")
@@ -220,6 +329,11 @@ async def conversation(request: ConversationRequest):
         response_text = str(result.content)
     else:
         response_text = str(result)
+
+    logger.info(
+        "[ORCHESTRATOR] → RESPONSE farmer=%s session=%s elapsed=%dms response=%.300s",
+        request.farmer_id, session_id, elapsed_ms, response_text.replace('\n', ' '),
+    )
 
     return ConversationResponse(
         sessionId=session_id,

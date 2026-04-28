@@ -1,11 +1,14 @@
 """Interactive multi-turn test script for the AVIS Orchestrator Agent.
 
-Walks through all three intent routes plus full market matching flow:
-  1-2.   Climate intent — weather risk + follow-up (same session)
-  3-10.  Market intent — full matching flow: start → 5 criteria →
+Walks through all three intent routes plus full market matching flow,
+aligned to the Vietnam demo scenario (heat stress at dough stage):
+
+  1-2.   Climate intent — heat-stress risk + irrigation follow-up
+  3-4.   Climate intent — early harvest decision (same session)
+  5-12.  Market intent — full matching flow: start → 5 criteria →
          confirm → buyer selection + consent (same session, 8 turns)
-  11-12. Agronomic intent — pest management + follow-up (same session)
-  13.    Direct chat — greeting (no tool call)
+  13-14. Agronomic intent — pest management + follow-up (same session)
+  15.    Direct chat — greeting (no tool call)
 
 Usage:
     # Start all three agents first:
@@ -35,88 +38,109 @@ FARMER_ID = "farmer-001-minh"
 # Each turn group is a list of messages to send in sequence.
 # "new_session" = True means start a fresh session (don't pass sessionId).
 TURNS: list[dict] = [
-    # --- Climate intent (multi-turn) ---
+    # --- Climate intent (multi-turn, heat-stress scenario) ---
     {
-        "title": "1. Climate intent — weather risk",
-        "message": "Thời tiết tuần này có ảnh hưởng gì đến lúa của tôi không?",
+        "title": "1. Climate — heat-stress risk query (Vietnamese)",
+        "message": (
+            "Thời tiết nóng quá, lúa IR 50404 của tôi đang giai đoạn chín sáp. "
+            "Có ảnh hưởng gì không?"
+        ),
         "new_session": True,
         "expect_domain": "climate",
     },
     {
-        "title": "2. Climate follow-up — same session",
-        "message": "Vậy tôi nên làm gì để bảo vệ cây trồng?",
+        "title": "2. Climate — irrigation timing follow-up",
+        "message": (
+            "Tưới nước vào buổi chiều hay sáng sớm tốt hơn? "
+            "Tôi sợ nước nóng làm hại thêm."
+        ),
+        "new_session": False,
+        "expect_domain": "climate",
+    },
+    {
+        "title": "3. Climate — early harvest decision",
+        "message": "Lúa IR 50404 sắp thu hoạch rồi, nếu gặt sớm được không?",
+        "new_session": False,
+        "expect_domain": "climate",
+    },
+    {
+        "title": "4. Climate — confirm action (crop protection)",
+        "message": "Được rồi, tôi sẽ tưới chiều nay. Cảm ơn.",
         "new_session": False,
         "expect_domain": "climate",
     },
     # --- Market intent (full matching flow → consent) ---
     {
-        "title": "3. Market — start session",
-        "message": "I want to sell about 3.6 tonnes of IR 50404 rice from my winter-spring harvest.",
+        "title": "5. Market — start session (post-harvest selling)",
+        "message": (
+            "Tôi quyết định gặt sớm lúa IR 50404, khoảng 3.6 tấn. "
+            "Giá thương lái đang trả bao nhiêu? Có ai mua giá tốt hơn không?"
+        ),
         "new_session": True,
         "expect_domain": "market",
     },
     {
-        "title": "4. Market — criterion: price",
-        "message": "Price is very important to me. High.",
+        "title": "6. Market — criterion: price",
+        "message": "Giá rất quan trọng. Cao.",
         "new_session": False,
         "expect_domain": "market",
     },
     {
-        "title": "5. Market — criterion: speed",
-        "message": "Speed is medium. I can wait a few days.",
+        "title": "7. Market — criterion: speed",
+        "message": "Tốc độ trung bình. Tôi chờ được vài ngày.",
         "new_session": False,
         "expect_domain": "market",
     },
     {
-        "title": "6. Market — criterion: distance",
-        "message": "Distance is high. I prefer someone nearby, I don't have a truck.",
+        "title": "8. Market — criterion: distance",
+        "message": "Khoảng cách cao. Tôi thích người mua gần, không có xe tải.",
         "new_session": False,
         "expect_domain": "market",
     },
     {
-        "title": "7. Market — criterion: relationship",
-        "message": "Relationship is low. I'm open to new buyers.",
+        "title": "9. Market — criterion: relationship",
+        "message": "Quan hệ thấp. Tôi sẵn sàng làm việc với người mua mới.",
         "new_session": False,
         "expect_domain": "market",
     },
     {
-        "title": "8. Market — criterion: cost",
-        "message": "Cost is medium.",
+        "title": "10. Market — criterion: cost",
+        "message": "Chi phí trung bình.",
         "new_session": False,
         "expect_domain": "market",
     },
     {
-        "title": "9. Market — confirm and run matching",
-        "message": "Yes, those weights look correct. Please find me the best buyers.",
+        "title": "11. Market — confirm and run matching",
+        "message": "Đúng rồi, trọng số đó đúng. Tìm người mua tốt nhất cho tôi.",
         "new_session": False,
         "expect_domain": "market",
     },
     {
-        "title": "10. Market — select buyer and grant consent",
+        "title": "12. Market — select buyer and grant consent",
         "message": (
-            "I'd like to go with the first buyer. "
-            "Yes, you can share my name, quantity, and variety with them."
+            "Tôi chọn người mua đầu tiên. "
+            "Đồng ý, chia sẻ tên, sản lượng, loại lúa của tôi với họ."
         ),
         "new_session": False,
         "expect_domain": "market",
     },
     # --- Agronomic intent (multi-turn) ---
     {
-        "title": "11. Agronomic intent — pest management",
-        "message": "How do I control stem borers in my field?",
+        "title": "13. Agronomic — pest management",
+        "message": "Làm sao kiểm soát sâu đục thân trong ruộng?",
         "new_session": True,
         "expect_domain": "agronomic",
     },
     {
-        "title": "12. Agronomic follow-up — soil health",
-        "message": "What about improving soil health after harvest?",
+        "title": "14. Agronomic — soil health follow-up",
+        "message": "Còn cải thiện sức khỏe đất sau thu hoạch thì sao?",
         "new_session": False,
         "expect_domain": "agronomic",
     },
     # --- Direct chat (no tool call expected) ---
     {
-        "title": "13. Direct chat — greeting",
-        "message": "Xin chào! Cảm ơn bạn đã giúp đỡ.",
+        "title": "15. Direct chat — greeting",
+        "message": "Xin chào! Cảm ơn AVIS đã giúp đỡ.",
         "new_session": True,
         "expect_domain": "direct",
     },
@@ -124,20 +148,29 @@ TURNS: list[dict] = [
 
 OPTIONAL_TURNS: list[dict] = [
     {
-        "title": "14. (Optional) Mixed — ambiguous query",
-        "message": "My crops are not growing well and I'm losing money. What should I do?",
+        "title": "16. (Optional) Mixed — ambiguous query",
+        "message": "Cây trồng của tôi không phát triển tốt và tôi đang thua lỗ. Phải làm sao?",
         "new_session": True,
         "expect_domain": "any",
     },
     {
-        "title": "15. (Optional) English climate query",
-        "message": "Is there a flood risk in my area this week?",
+        "title": "17. (Optional) English climate query",
+        "message": "Is there a heat stress risk for my rice this week?",
         "new_session": True,
         "expect_domain": "climate",
     },
     {
-        "title": "16. (Optional) Vietnamese market query",
-        "message": "Giá lúa hôm nay bao nhiêu? Tôi muốn bán.",
+        "title": "18. (Optional) English market query",
+        "message": "What's the current price for IR 50404 rice? I want to sell.",
+        "new_session": True,
+        "expect_domain": "market",
+    },
+    {
+        "title": "19. (Optional) Cross-domain pivot",
+        "message": (
+            "The heat damaged my rice so I'm harvesting early. "
+            "Can you find me a buyer for 3 tonnes?"
+        ),
         "new_session": True,
         "expect_domain": "market",
     },
@@ -287,6 +320,7 @@ def main() -> None:
     print(f"  Farmer : {FARMER_ID}")
     print(f"  Turns  : {len(turns)}")
     print("  Routes : climate → :8000/a2a, market → :8001/a2a, agronomic → local RAG")
+    print("  Scenario: Heat stress at dough stage → early harvest → sell to buyer")
 
     for turn in turns:
         # Start a new session if flagged

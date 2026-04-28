@@ -50,3 +50,13 @@ infra/**/*.json
 
 # gh-aw audit logs (downloaded by 'gh aw audit' / 'gh aw logs')
 .github/aw/logs/
+
+# Dev utilities and ad-hoc test scripts
+clear_history.py
+test_result.txt
+test_market_a2a.py
+test_market_no_providers.py
+
+# Debug logs
+*_debug.log
+*.log
