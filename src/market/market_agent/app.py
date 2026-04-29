@@ -158,8 +158,10 @@ def _register_agent(settings, cosmos: CosmosService) -> None:
         agentId=settings.agent_id,
         name=settings.agent_name,
         description=(
-            "Market intelligence and buyer-seller matching with "
-            "privacy-by-design consent flow via HandoffBuilder workflow."
+            "Market intelligence agent using a 3-agent HandoffBuilder workflow "
+            "(CriteriaAgent, MatchingAgent, ConsentAgent). Collects farmer "
+            "priorities, runs weighted buyer scoring, and manages bi-directional "
+            "consent flow with privacy-by-design disclosure. A2A-only interface."
         ),
         version=settings.service_version,
         status="active",
