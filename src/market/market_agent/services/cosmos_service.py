@@ -130,6 +130,11 @@ class CosmosService:
             )
         )
 
+    def get_latest_matching_record_by_farmer(self, farmer_id: str) -> dict | None:
+        """Return the most recent matching record for a farmer, or None."""
+        records = self.get_matching_records_by_farmer(farmer_id)
+        return records[0] if records else None
+
     def get_recent_activity(self, *, limit: int = 50) -> dict:
         """Return a summary of recent matching activity."""
         # Active sessions

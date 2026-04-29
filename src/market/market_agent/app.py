@@ -1,8 +1,9 @@
 """FastAPI application for the AVIS Market Intelligence Agent.
 
 A2A-only architecture — the orchestrator communicates via A2A protocol.
-No direct REST endpoints for matching; the handoff workflow handles the
-full conversation internally.
+Single stateless agent navigates the criteria→matching→consent flow using
+conversation history (CosmosHistoryProvider) + external state machine
+(matching records in Cosmos DB).
 
 Endpoints:
   POST /a2a                            — A2A JSON-RPC (mounted sub-app)
@@ -17,20 +18,17 @@ import os
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 
-from agent_framework_a2a import A2AExecutor
-from a2a.server.apps import A2AStarletteApplication
-from a2a.server.request_handlers import DefaultRequestHandler
-from a2a.server.tasks import InMemoryTaskStore
-from a2a.types import AgentCapabilities, AgentCard, AgentSkill
+from a2a.types import AgentSkill
 from fastapi import FastAPI, HTTPException
 from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
 
+from avis_shared.a2a_helpers import build_agent_card, mount_a2a
+from market_agent.agent import build_agent
 from market_agent.config import get_settings
 from market_agent.models import AgentRegistryEntry
 from market_agent.services.cosmos_service import CosmosService
 from market_agent.telemetry import setup_telemetry
 from market_agent.tools import init_tools
-from market_agent.workflow import build_market_workflow
 
 logger = logging.getLogger(__name__)
 
@@ -43,25 +41,6 @@ logging.getLogger("azure.core").setLevel(logging.WARNING)
 # Module-level singletons (initialised in lifespan)
 _cosmos: CosmosService | None = None
 _agent = None
-
-
-class _LoggingA2AExecutor(A2AExecutor):
-    """A2A executor that parses context headers and logs A2A calls."""
-
-    async def execute(self, context, event_queue) -> None:
-        query = context.get_user_input() if context.message else ""
-        if query:
-            from avis_shared.context_header import agent_farmer_context, parse_context_header
-            ctx, _ = parse_context_header(str(query))
-            if ctx.farmer_id:
-                agent_farmer_context.set(ctx)
-                logger.info(
-                    "[MARKET-A2A] ← RECEIVE  farmer=%s region=%s message=%.150s",
-                    ctx.farmer_id, ctx.region_id, str(query)[:150].replace('\n', ' '),
-                )
-            else:
-                logger.info("[MARKET-A2A] ← RECEIVE  message=%.200s", str(query)[:200].replace('\n', ' '))
-        await super().execute(context, event_queue)
 
 
 @asynccontextmanager
@@ -80,57 +59,21 @@ async def lifespan(app: FastAPI):
     # 3. Wire tools
     init_tools(_cosmos)
 
-    # 4. Build handoff workflow and expose as agent
-    workflow = build_market_workflow()
-    _agent = workflow.as_agent(
-        name=settings.agent_name,
-        description="Market intelligence and buyer-seller matching workflow",
-    )
+    # 4. Build single stateless agent
+    #    Conversation history via CosmosHistoryProvider provides multi-turn
+    #    continuity. Matching records in Cosmos provide phase state.
+    _agent = build_agent()
 
     # 5. Self-register in agent-registry
     _register_agent(settings, _cosmos)
 
-    # 6. Mount A2A sub-application
-    agent_card = _build_agent_card(settings)
-    executor = _LoggingA2AExecutor(agent=_agent, stream=False)
-    request_handler = DefaultRequestHandler(
-        agent_executor=executor,
-        task_store=InMemoryTaskStore(),
-    )
-    a2a_app = A2AStarletteApplication(
-        agent_card=agent_card,
-        http_handler=request_handler,
-    )
-    app.mount("/a2a", a2a_app.build())
-
-    logger.info("Market Agent started — %s", settings.agent_name)
-    yield
-    logger.info("Market Agent shutting down")
-
-
-def _build_agent_card(settings) -> AgentCard:
-    """Build the A2A agent card for discovery."""
-    hostname = os.environ.get("CONTAINER_APP_HOSTNAME", "")
-    if hostname:
-        base_url = f"https://{hostname}"
-    elif settings.agent_endpoint:
-        from urllib.parse import urlparse
-        parsed = urlparse(settings.agent_endpoint)
-        base_url = f"{parsed.scheme}://{parsed.netloc}"
-    else:
-        base_url = "http://localhost:8001"
-
-    return AgentCard(
+    # 6. Mount A2A sub-application (shared helper)
+    agent_card = build_agent_card(
         name=settings.agent_name,
-        description=(
-            "Market intelligence and buyer-seller matching with "
-            "privacy-by-design consent flow."
-        ),
-        url=f"{base_url}/a2a",
+        description="Market intelligence and buyer-seller matching with privacy-by-design consent flow.",
         version=settings.service_version,
-        capabilities=AgentCapabilities(),
-        defaultInputModes=["text"],
-        defaultOutputModes=["text"],
+        agent_endpoint=settings.agent_endpoint,
+        default_port=8001,
         skills=[
             AgentSkill(
                 id="market-matching",
@@ -140,6 +83,11 @@ def _build_agent_card(settings) -> AgentCard:
             ),
         ],
     )
+    mount_a2a(app, _agent, agent_card, service_tag="MARKET")
+
+    logger.info("Market Agent started — %s", settings.agent_name)
+    yield
+    logger.info("Market Agent shutting down")
 
 
 def _register_agent(settings, cosmos: CosmosService) -> None:
@@ -158,10 +106,10 @@ def _register_agent(settings, cosmos: CosmosService) -> None:
         agentId=settings.agent_id,
         name=settings.agent_name,
         description=(
-            "Market intelligence agent using a 3-agent HandoffBuilder workflow "
-            "(CriteriaAgent, MatchingAgent, ConsentAgent). Collects farmer "
-            "priorities, runs weighted buyer scoring, and manages bi-directional "
-            "consent flow with privacy-by-design disclosure. A2A-only interface."
+            "Market intelligence agent with phase-aware buyer-matching. "
+            "Collects farmer priorities via 5-criteria walkthrough, runs "
+            "weighted buyer scoring, and manages bi-directional consent "
+            "flow with privacy-by-design disclosure. A2A-only interface."
         ),
         version=settings.service_version,
         status="active",
