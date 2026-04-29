@@ -14,8 +14,11 @@ param climatePrincipalId string
 @description('Market CA principal ID (Data Contributor)')
 param marketPrincipalId string
 
-@description('Dashboard CA principal ID (Data Reader)')
+@description('Dashboard CA principal ID (Data Reader account-wide + Data Contributor on alert-records)')
 param dashboardPrincipalId string
+
+@description('Cosmos DB database name for scoped RBAC')
+param cosmosDatabaseName string = 'avis-db'
 
 // Cosmos DB Built-in Role IDs
 var cosmosDbDataContributorRoleId = '00000000-0000-0000-0000-000000000002'
@@ -59,7 +62,7 @@ resource marketContributor 'Microsoft.DocumentDB/databaseAccounts/sqlRoleAssignm
   }
 }
 
-// Dashboard → Data Reader
+// Dashboard → Data Reader (account-wide, read-only access to all containers)
 resource dashboardReader 'Microsoft.DocumentDB/databaseAccounts/sqlRoleAssignments@2024-11-15' = {
   parent: cosmosAccount
   name: guid(cosmosAccount.id, dashboardPrincipalId, cosmosDbDataReaderRoleId)
@@ -67,5 +70,16 @@ resource dashboardReader 'Microsoft.DocumentDB/databaseAccounts/sqlRoleAssignmen
     roleDefinitionId: '${cosmosAccount.id}/sqlRoleDefinitions/${cosmosDbDataReaderRoleId}'
     principalId: dashboardPrincipalId
     scope: cosmosAccount.id
+  }
+}
+
+// Dashboard → Data Contributor (scoped to alert-records container only, for human-in-the-loop review writes)
+resource dashboardAlertContributor 'Microsoft.DocumentDB/databaseAccounts/sqlRoleAssignments@2024-11-15' = {
+  parent: cosmosAccount
+  name: guid(cosmosAccount.id, dashboardPrincipalId, cosmosDbDataContributorRoleId, 'alert-records')
+  properties: {
+    roleDefinitionId: '${cosmosAccount.id}/sqlRoleDefinitions/${cosmosDbDataContributorRoleId}'
+    principalId: dashboardPrincipalId
+    scope: '${cosmosAccount.id}/dbs/${cosmosDatabaseName}/colls/alert-records'
   }
 }

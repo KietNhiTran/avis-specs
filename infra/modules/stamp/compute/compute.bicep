@@ -332,7 +332,7 @@ module dashboardApp 'container-app.bicep' = {
     imageReference: dashboardImageTag
     ingress: {
       external: true
-      targetPort: 80
+      targetPort: 8000
       transport: 'http'
       allowInsecure: false
     }
@@ -342,9 +342,15 @@ module dashboardApp 'container-app.bicep' = {
     maxReplicas: 1
     acrPullIdentityId: acrPullIdentityId
     acrName: acrName
-    environmentVariables: []
-    enableLivenessProbe: false
-    enableReadinessProbe: false
+    environmentVariables: [
+      { name: 'COSMOS_ENDPOINT', value: cosmosAccountEndpoint }
+      { name: 'COSMOS_DATABASE', value: 'avis-db' }
+      { name: 'APPLICATIONINSIGHTS_CONNECTION_STRING', value: appInsightsConnectionString }
+      { name: 'SERVICE_NAME', value: 'avis-dashboard' }
+      { name: 'SERVICE_VERSION', value: '0.1.0' }
+    ]
+    enableLivenessProbe: true
+    enableReadinessProbe: true
   }
 }
 
@@ -444,6 +450,7 @@ module rbacAppInsights 'rbac-appinsights.bicep' = {
       marketApp.outputs.principalId
       dashboardApp.outputs.principalId
     ]
+    dashboardPrincipalId: dashboardApp.outputs.principalId
   }
 }
 
