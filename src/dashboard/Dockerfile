@@ -1,6 +1,16 @@
 # ----------  Build context = repo root  ----------
 # Build: docker build -t avis-dashboard -f src/dashboard/Dockerfile .
 
+# --- Frontend build stage (Node) ---
+FROM node:22-slim AS frontend
+
+WORKDIR /frontend
+COPY src/dashboard/frontend/package.json src/dashboard/frontend/package-lock.json* ./
+RUN npm ci --ignore-scripts
+COPY src/dashboard/frontend/ ./
+RUN npx vite build
+
+# --- Python base ---
 FROM python:3.11-slim AS base
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -31,6 +41,9 @@ COPY --from=deps /usr/local/bin /usr/local/bin
 
 # Copy application code
 COPY src/dashboard/dashboard_app/ /app/dashboard_app/
+
+# Copy frontend build output (Vite outputs to ../dashboard_app/static/ relative to frontend/)
+COPY --from=frontend /dashboard_app/static/ /app/dashboard_app/static/
 
 USER appuser
 
