@@ -2,6 +2,11 @@
 
 Wires together FoundryChatClient, AzureAISearchContextProvider (agentic mode),
 CosmosHistoryProvider, @tool functions, and the system prompt.
+
+This is the primary agent builder — produces a single stateless Agent that
+navigates the criteria→matching→consent flow using conversation history
+(CosmosHistoryProvider) and an external state machine (matching records in
+Cosmos DB). No in-memory workflow state.
 """
 from __future__ import annotations
 
@@ -9,8 +14,6 @@ import logging
 
 from agent_framework import Agent
 from agent_framework.foundry import FoundryChatClient
-from agent_framework_azure_ai_search import AzureAISearchContextProvider
-from agent_framework_azure_cosmos import CosmosHistoryProvider
 from azure.identity import DefaultAzureCredential
 from azure.identity.aio import DefaultAzureCredential as AsyncDefaultAzureCredential
 
@@ -18,6 +21,7 @@ from market_agent.config import get_settings
 from market_agent.prompts.system_prompt import SYSTEM_PROMPT
 from market_agent.tools import (
     compute_match_scores,
+    get_matching_status,
     query_buyer_profiles,
     query_market_prices,
     request_buyer_consent,
@@ -42,6 +46,8 @@ def build_agent() -> Agent:
     context_providers: list = []
     if settings.azure_search_endpoint:
         try:
+            from agent_framework_azure_ai_search import AzureAISearchContextProvider
+
             search_provider = AzureAISearchContextProvider(
                 endpoint=settings.azure_search_endpoint,
                 index_name=settings.azure_search_index_name,
@@ -67,6 +73,8 @@ def build_agent() -> Agent:
     # --- Conversation history (Cosmos DB) ----------------------------------
     if settings.cosmos_endpoint:
         try:
+            from agent_framework_azure_cosmos import CosmosHistoryProvider
+
             history_provider = CosmosHistoryProvider(
                 endpoint=settings.cosmos_endpoint,
                 database_name=settings.cosmos_database,
@@ -82,12 +90,16 @@ def build_agent() -> Agent:
     else:
         logger.info("COSMOS_ENDPOINT not set — conversation history disabled")
 
+    # --- Middleware ---------------------------------------------------------
+    from avis_shared.middleware import LoggingMiddleware
+
     # --- Agent -------------------------------------------------------------
     agent = Agent(
         client=client,
         name=settings.agent_name,
         instructions=SYSTEM_PROMPT,
         tools=[
+            get_matching_status,
             query_buyer_profiles,
             query_market_prices,
             compute_match_scores,
@@ -95,6 +107,7 @@ def build_agent() -> Agent:
             skip_current_buyer,
         ],
         context_providers=context_providers,
+        middleware=[LoggingMiddleware(service_tag="MARKET")],
     )
 
     logger.info(

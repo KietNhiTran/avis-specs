@@ -59,6 +59,107 @@ def _get_farmer_context() -> tuple[str, str]:
 
 
 # ---------------------------------------------------------------------------
+# Tool 0: get_matching_status
+# ---------------------------------------------------------------------------
+
+@tool(approval_mode="never_require")
+def get_matching_status(
+    farmer_id: Annotated[str, "Farmer identifier (auto-filled from context)"] = "",
+) -> str:
+    """Check the current matching/consent status for this farmer.
+
+    Call this at the START of every turn to determine where the farmer is
+    in the buyer-matching flow. Returns the latest matching record with
+    matchId, consentStatus, currentBuyerIndex, and ranked buyer count.
+    If no matching record exists, the farmer is in criteria-gathering phase.
+
+    The farmer_id is auto-filled from the orchestrator context if not provided.
+    """
+    ctx_farmer_id, _ = _get_farmer_context()
+    farmer_id = farmer_id or ctx_farmer_id
+
+    if not farmer_id:
+        return json.dumps({
+            "phase": "criteria-gathering",
+            "message": "No farmer context — start criteria collection.",
+        })
+
+    cosmos = _get_cosmos()
+
+    # Check session context first (same turn created a match)
+    from avis_shared.context_header import agent_farmer_context
+    ctx = agent_farmer_context.get()
+    session_match_id = ctx.extra.get("match_id", "")
+
+    record_dict = None
+    if session_match_id:
+        record_dict = cosmos.get_matching_record(session_match_id)
+
+    if not record_dict:
+        record_dict = cosmos.get_latest_matching_record_by_farmer(farmer_id)
+
+    if not record_dict:
+        return json.dumps({
+            "phase": "criteria-gathering",
+            "farmerId": farmer_id,
+            "matchId": None,
+            "message": "No matching record found. Collect the farmer's 5 criteria.",
+        })
+
+    record = MatchingRecord(**record_dict)
+
+    # Terminal states mean the previous flow is done — start fresh
+    terminal_states = {
+        ConsentStatus.DISCLOSED.value,
+        ConsentStatus.CONSENT_DENIED.value,
+        ConsentStatus.EXPIRED.value,
+    }
+    if record.consent_status in terminal_states:
+        return json.dumps({
+            "phase": "criteria-gathering",
+            "farmerId": farmer_id,
+            "matchId": None,
+            "previousMatchId": record.match_id,
+            "previousStatus": record.consent_status,
+            "message": (
+                f"Previous matching session ({record.consent_status}) is complete. "
+                "Start a new criteria collection for a fresh match."
+            ),
+        })
+
+    # Check for consent expiry
+    if is_expired(record):
+        from market_agent.services.consent_machine import transition as _transition
+        record = _transition(record, ConsentStatus.EXPIRED, reason="24-hour timeout")
+        from market_agent.services.consent_machine import advance_to_next_buyer as _advance
+        record = _advance(record)
+        cosmos.update_matching_record(record)
+
+    # Build current buyer summary (privacy-gated)
+    current_buyer_summary = None
+    if record.ranked_buyers and record.current_buyer_index < len(record.ranked_buyers):
+        current = record.ranked_buyers[record.current_buyer_index]
+        current_buyer_summary = {
+            "buyerId": current.get("buyerId", ""),
+            "buyerType": current.get("buyerType", ""),
+            "compositeScore": current.get("compositeScore", 0),
+            "rank": record.current_buyer_index + 1,
+        }
+
+    return json.dumps({
+        "phase": record.consent_status,
+        "farmerId": farmer_id,
+        "matchId": record.match_id,
+        "consentStatus": record.consent_status,
+        "currentBuyerIndex": record.current_buyer_index,
+        "totalRankedBuyers": len(record.ranked_buyers) if record.ranked_buyers else 0,
+        "currentBuyer": current_buyer_summary,
+        "farmerConsentStatus": record.farmer_consent_status,
+        "weights": record.criteria_weights.model_dump() if record.criteria_weights else None,
+    }, ensure_ascii=False)
+
+
+# ---------------------------------------------------------------------------
 # Tool 1: query_buyer_profiles
 # ---------------------------------------------------------------------------
 
