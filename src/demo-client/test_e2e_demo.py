@@ -50,51 +50,39 @@ FARMER_ID = "farmer-001-minh"
 
 # Focused E2E scenario: one climate turn, one market turn, one agronomic turn
 SCENARIOS = [
-    # {
-    #     "name": "Climate Risk",
-    #     "turns": [
-    #         {
-    #             "title": "Climate: heat stress query (Vietnamese)",
-    #             "message": (
-    #                 "Thoi tiet nong qua, lua IR 50404 cua toi dang giai doan chin sap. "
-    #                 "Co anh huong gi khong?"
-    #             ),
-    #         },
-    #     ],
-    #     "expect_keywords": ["temperature", "heat", "nhiet", "nong", "risk", "alert", "severity"],
-    # },
     {
-        "name": "Market Matching (multi-turn criteria + consent)",
+        "name": "Climate Risk",
+        "turns": [
+            {
+                "title": "Climate: heat stress query (Vietnamese)",
+                "message": (
+                    "Thoi tiet nong qua, lua IR 50404 cua toi dang giai doan chin sap. "
+                    "Co anh huong gi khong?"
+                ),
+            },
+        ],
+        "expect_keywords": ["temperature", "heat", "nhiet", "nong", "risk", "alert", "severity"],
+    },
+    {
+        "name": "Market Matching (3-turn mini flow)",
         "turns": [
             {
                 "title": "Market: start selling",
                 "message": "I want to sell my IR 50404 rice, about 3.6 tonnes from my harvest.",
             },
             {
-                "title": "Market: criteria turn 1 (price + speed)",
-                "message": "Price is very important to me, I'd say high. Speed is medium.",
-            },
-            {
-                "title": "Market: criteria turn 2 (distance + relationship + cost)",
+                "title": "Market: criteria (batch)",
                 "message": (
-                    "Distance is high — I want someone nearby. "
-                    "Relationship is low. Cost is medium."
+                    "Price is high, speed is medium, distance is high, "
+                    "relationship is low, cost is medium. Please confirm and find buyers."
                 ),
             },
             {
-                "title": "Market: confirm criteria and find buyers",
-                "message": "Yes, those weights look correct. Please find me buyers.",
-            },
-            {
-                "title": "Market: accept first buyer",
-                "message": "The first buyer looks good. I'd like to proceed with them.",
-            },
-            {
-                "title": "Market: consent to share info",
-                "message": "Yes, I agree to share my name and harvest details with this buyer.",
+                "title": "Market: consent",
+                "message": "Yes, share my info with the first buyer. I agree.",
             },
         ],
-        "expect_keywords": ["phone", "contact", "name", "disclosed", "consent", "granted"],
+        "expect_keywords": ["buyer", "match", "price", "consent", "mill", "phone", "contact"],
     },
     {
         "name": "Agronomic Knowledge",

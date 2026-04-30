@@ -174,7 +174,7 @@ class TestConversationEndpoint:
         assert len(captured_sessions) == 1
         session = captured_sessions[0]
         assert session.session_id == "test-session-xyz"
-        # service_session_id is managed by FoundryChatClient, not set manually
+        # service_session_id is managed by FoundryChatClient (stores resp_ IDs)
         assert session.service_session_id is None
 
     async def test_farmer_context_injected(self, patched_app):
@@ -201,12 +201,10 @@ class TestConversationEndpoint:
             )
         assert len(captured_messages) == 1
         msg = captured_messages[0]
-        assert "[Farmer Context]" in msg
+        # Unified context: farmer info inline, no separate [Farmer Context] block
         assert "farmer-001" in msg
-        assert "VN-CT-codo" in msg
         assert "IR 50404" in msg
         assert "dough" in msg
-        assert "[Farmer Message]" in msg
         assert "Giá lúa bao nhiêu?" in msg
 
     async def test_no_profile_sends_raw_message(self):

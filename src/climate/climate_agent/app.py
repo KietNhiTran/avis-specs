@@ -17,11 +17,7 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 
 from agent_framework import AgentSession
-from agent_framework_a2a import A2AExecutor
-from a2a.server.apps import A2AStarletteApplication
-from a2a.server.request_handlers import DefaultRequestHandler
-from a2a.server.tasks import InMemoryTaskStore
-from a2a.types import AgentCapabilities, AgentCard, AgentSkill
+from a2a.types import AgentSkill
 from fastapi import FastAPI, HTTPException
 from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
 
@@ -38,6 +34,7 @@ from climate_agent.models import (
 from climate_agent.services.cosmos_service import CosmosService
 from climate_agent.telemetry import setup_telemetry
 from climate_agent.tools import init_tools
+from avis_shared.a2a_helpers import build_agent_card, mount_a2a
 
 logger = logging.getLogger(__name__)
 
@@ -48,6 +45,8 @@ logging.getLogger("azure").setLevel(logging.WARNING)
 logging.getLogger("azure.core").setLevel(logging.WARNING)
 
 # Module-level singletons (initialised in lifespan)
+_cosmos = None
+_agent = None
 
 
 @asynccontextmanager
@@ -69,73 +68,16 @@ async def lifespan(app: FastAPI):
     # 4. Build agent
     _agent = build_agent()
 
-    # 4a. Wrap agent.run for A2A logging
-    _original_run = _agent.run
-
-    async def _logged_run(message, **kwargs):
-        # Parse and strip machine-parseable context header (injected by orchestrator)
-        from avis_shared.context_header import agent_farmer_context, parse_context_header
-        ctx, clean_message = parse_context_header(str(message))
-        if ctx.farmer_id:
-            agent_farmer_context.set(ctx)
-            logger.info(
-                "[CLIMATE-A2A] ← RECEIVE  farmer=%s region=%s message=%.150s",
-                ctx.farmer_id, ctx.region_id, clean_message.replace('\n', ' '),
-            )
-        else:
-            logger.info("[CLIMATE-A2A] ← RECEIVE  message=%.200s", str(message).replace('\n', ' '))
-        result = await _original_run(message, **kwargs)
-        out = result.text if hasattr(result, 'text') else str(result)
-        logger.info("[CLIMATE-A2A] → REPLY    response=%.300s", out.replace('\n', ' '))
-        return result
-
-    _agent.run = _logged_run
-
     # 5. Self-register in agent-registry
     _register_agent(settings, _cosmos)
 
-    # 6. Mount A2A sub-application for orchestrator communication
-    agent_card = _build_agent_card(settings)
-    executor = A2AExecutor(agent=_agent, stream=False)
-    request_handler = DefaultRequestHandler(
-        agent_executor=executor,
-        task_store=InMemoryTaskStore(),
-    )
-    a2a_app = A2AStarletteApplication(
-        agent_card=agent_card,
-        http_handler=request_handler,
-    )
-    app.mount("/a2a", a2a_app.build())
-
-    logger.info("Climate Agent started — %s", settings.agent_name)
-    yield
-    logger.info("Climate Agent shutting down")
-
-
-def _build_agent_card(settings) -> AgentCard:
-    """Build the A2A agent card for discovery."""
-    hostname = os.environ.get("CONTAINER_APP_HOSTNAME", "")
-    if hostname:
-        base_url = f"https://{hostname}"
-    elif settings.agent_endpoint:
-        # Extract scheme://host:port — strip any API path suffix
-        from urllib.parse import urlparse
-        parsed = urlparse(settings.agent_endpoint)
-        base_url = f"{parsed.scheme}://{parsed.netloc}"
-    else:
-        base_url = "http://localhost:8000"
-
-    return AgentCard(
+    # 6. Mount A2A sub-application (shared helper)
+    agent_card = build_agent_card(
         name=settings.agent_name,
-        description=(
-            "Monitors weather data and generates severity-classified alerts "
-            "with agronomic remediation advice."
-        ),
-        url=f"{base_url}/a2a",
+        description="Climate risk assessment with severity-classified alerts and agronomic remediation.",
         version=settings.service_version,
-        capabilities=AgentCapabilities(),
-        defaultInputModes=["text"],
-        defaultOutputModes=["text"],
+        agent_endpoint=settings.agent_endpoint,
+        default_port=8000,
         skills=[
             AgentSkill(
                 id="climate-risk",
@@ -145,6 +87,11 @@ def _build_agent_card(settings) -> AgentCard:
             ),
         ],
     )
+    mount_a2a(app, _agent, agent_card, service_tag="CLIMATE")
+
+    logger.info("Climate Agent started — %s", settings.agent_name)
+    yield
+    logger.info("Climate Agent shutting down")
 
 
 def _resolve_endpoint(settings) -> str:

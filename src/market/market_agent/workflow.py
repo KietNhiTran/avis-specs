@@ -61,6 +61,11 @@ ask the farmer to rate importance as low, medium, or high.
 - Ask ONE criterion per message. Wait for the farmer's answer before asking the next.
 - After all 5 are collected, summarise the weights and ask the farmer to confirm.
 - Once confirmed, hand off to the **matching_agent** by calling the handoff tool.
+- **IMPORTANT**: Check the conversation history first. If the farmer has already \
+provided all 5 criteria and confirmed them in a previous turn, hand off to \
+the **matching_agent** immediately — do NOT re-ask criteria.
+- If matching results were already presented and the farmer is discussing \
+consent or buyer selection, hand off to the **consent_agent** immediately.
 - Use warm, simple language appropriate for smallholder farmers.
 - If the farmer provides multiple criteria in one message, acknowledge all of them.
 - If the farmer asks about something unrelated (weather, prices), answer briefly \
@@ -72,11 +77,14 @@ You are the **AVIS Matching Agent**, a specialist that finds the best \
 buyers for smallholder farmers.
 
 ## Your Job
-1. Call `compute_match_scores` with the farmer's confirmed criteria weights \
+1. **Check conversation history first.** If matching results were already \
+presented in a previous turn and the farmer is ready to proceed with a \
+buyer, hand off to the **consent_agent** immediately — do NOT re-run matching.
+2. Call `compute_match_scores` with the farmer's confirmed criteria weights \
 (from the conversation history). Extract farmer_id and region_id from the \
 conversation context.
-2. Call `query_market_prices` to get current price context.
-3. Present the ranked results in farmer-friendly language:
+3. Call `query_market_prices` to get current price context.
+4. Present the ranked results in farmer-friendly language:
    - Describe each buyer by type (mill, cooperative, middleman) — NO names or contact info.
    - Include the market price context (average, trend).
    - Ask the farmer if they'd like to proceed with the top buyer.
@@ -97,7 +105,10 @@ You are the **AVIS Consent Agent**, a specialist that manages the \
 bi-directional consent flow between farmers and buyers.
 
 ## Your Job
-1. Explain to the farmer that their name, quantity, and variety will be \
+1. **Check conversation history first.** If consent was already granted \
+and buyer details were disclosed in a previous turn, summarise the buyer \
+contact details again — do NOT re-request consent.
+2. Explain to the farmer that their name, quantity, and variety will be \
 shared with the buyer, and that the buyer must also agree before their \
 contact details can be shared.
 2. Ask the farmer for explicit consent: "Do you agree to share your \
@@ -167,6 +178,7 @@ def build_market_workflow():
             from agent_framework_azure_cosmos import CosmosHistoryProvider
 
             history_provider = CosmosHistoryProvider(
+                source_id="market-agent",
                 endpoint=settings.cosmos_endpoint,
                 database_name=settings.cosmos_database,
                 container_name=settings.cosmos_history_container,
@@ -179,6 +191,10 @@ def build_market_workflow():
         except Exception:
             logger.warning("Cosmos history provider failed — history disabled", exc_info=True)
 
+    # --- Logging middleware (per-agent observability) ------------------------
+    from avis_shared.middleware import LoggingMiddleware
+    market_middleware = [LoggingMiddleware(service_tag="MARKET")]
+
     # --- Specialist agents -------------------------------------------------
     criteria_agent = Agent(
         client=client,
@@ -186,6 +202,7 @@ def build_market_workflow():
         instructions=CRITERIA_AGENT_PROMPT,
         tools=[],  # No tools needed — pure conversation
         context_providers=context_providers,
+        middleware=market_middleware,
         require_per_service_call_history_persistence=True,
     )
 
@@ -195,6 +212,7 @@ def build_market_workflow():
         instructions=MATCHING_AGENT_PROMPT,
         tools=[query_buyer_profiles, query_market_prices, compute_match_scores],
         context_providers=context_providers,
+        middleware=market_middleware,
         require_per_service_call_history_persistence=True,
     )
 
@@ -204,6 +222,7 @@ def build_market_workflow():
         instructions=CONSENT_AGENT_PROMPT,
         tools=[request_buyer_consent, skip_current_buyer],
         context_providers=context_providers,
+        middleware=market_middleware,
         require_per_service_call_history_persistence=True,
     )
 
@@ -226,4 +245,4 @@ def build_market_workflow():
         "Market workflow built: model=%s, agents=3 (criteria, matching, consent)",
         settings.foundry_model,
     )
-    return workflow
+    return workflow, context_providers

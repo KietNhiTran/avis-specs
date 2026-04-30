@@ -33,6 +33,12 @@ class LoggingA2AExecutor(A2AExecutor):
         self._tag = service_tag
 
     async def execute(self, context: Any, event_queue: Any) -> None:
+        # Clear stale pending_requests from previous turn.
+        # WorkflowAgent stores these as instance state (not session), so
+        # a singleton agent reused across A2A calls accumulates stale requests.
+        if hasattr(self._agent, "pending_requests"):
+            self._agent.pending_requests.clear()
+
         query = context.get_user_input() if context.message else ""
 
         # Extract farmer context from A2A message metadata (structured, not text)

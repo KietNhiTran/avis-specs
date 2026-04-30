@@ -18,8 +18,6 @@ import logging
 from agent_framework import Agent
 from agent_framework.foundry import FoundryChatClient
 from agent_framework_a2a import A2AAgent
-from agent_framework_azure_ai_search import AzureAISearchContextProvider
-from agent_framework_azure_cosmos import CosmosHistoryProvider
 from azure.identity import DefaultAzureCredential
 from azure.identity.aio import DefaultAzureCredential as AsyncDefaultAzureCredential
 
@@ -29,26 +27,47 @@ from orchestrator_agent.tools import query_agricultural_knowledge
 
 logger = logging.getLogger(__name__)
 
-# ContextVar for injecting farmer context into A2A calls at code level.
-# Set by the conversation endpoint, read by ContextAwareA2AAgent.
-farmer_context_var: contextvars.ContextVar[str] = contextvars.ContextVar(
-    "farmer_context", default=""
+# ContextVar for injecting farmer context into A2A calls.
+# Set by the /conversation endpoint, read by MetadataA2AAgent.
+farmer_context_var: contextvars.ContextVar[dict] = contextvars.ContextVar(
+    "farmer_context", default={}
 )
 
 
-class ContextAwareA2AAgent(A2AAgent):
-    """A2AAgent subclass that prepends a machine-parseable farmer context header.
+class MetadataA2AAgent(A2AAgent):
+    """A2AAgent subclass that injects farmer context as A2A message metadata.
 
-    The header uses ---AVIS_CONTEXT--- delimiters and key=value pairs.
-    Specialist agents parse this in code (not LLM) to extract farmer_id,
-    region_id, etc. reliably.
+    Instead of mutating the message text (anti-pattern), this sets structured
+    context on the A2A message's metadata field. The receiving agent's
+    LoggingA2AExecutor extracts it from metadata — no text parsing needed.
     """
 
-    def run(self, message, **kwargs):
-        ctx = farmer_context_var.get("")
+    def _prepare_message_for_a2a(self, message, *, context_id=None):
+        """Override to inject farmer context as A2A message metadata
+        and use the orchestrator's session_id as stable A2A context_id."""
+        ctx = farmer_context_var.get({})
+
+        # Use orchestrator's session_id as A2A context_id so specialist
+        # agents get a stable session identity across multi-turn calls.
+        # This enables CosmosHistoryProvider to load previous turns.
+        stable_context_id = ctx.get("session_id") or context_id
+
+        a2a_msg = super()._prepare_message_for_a2a(
+            message, context_id=stable_context_id,
+        )
+
         if ctx:
-            message = f"{ctx}\n\n{message}"
-        return super().run(message, **kwargs)
+            # Merge farmer context into A2A message metadata
+            existing = a2a_msg.metadata or {}
+            existing["avis_farmer_context"] = ctx
+            a2a_msg.metadata = existing
+            logger.info(
+                "[ORCHESTRATOR] → A2A metadata injected: farmer=%s region=%s corr=%s ctx_id=%s",
+                ctx.get("farmer_id", "?"), ctx.get("region_id", "?"),
+                ctx.get("correlation_id", "?"), stable_context_id,
+            )
+
+        return a2a_msg
 
 
 def _normalise_a2a_url(url: str) -> str:
@@ -72,7 +91,7 @@ def build_agent() -> Agent:
 
     if settings.climate_agent_url:
         climate_url = _normalise_a2a_url(settings.climate_agent_url)
-        climate_a2a = ContextAwareA2AAgent(
+        climate_a2a = MetadataA2AAgent(
             url=climate_url,
             name="Climate Risk Agent",
             description="Specialist climate risk assessment agent",
@@ -97,7 +116,7 @@ def build_agent() -> Agent:
 
     if settings.market_agent_url:
         market_url = _normalise_a2a_url(settings.market_agent_url)
-        market_a2a = ContextAwareA2AAgent(
+        market_a2a = MetadataA2AAgent(
             url=market_url,
             name="Market Intelligence Agent",
             description="Specialist market intelligence and buyer-matching agent",
@@ -127,6 +146,8 @@ def build_agent() -> Agent:
     context_providers: list = []
     if settings.azure_search_endpoint:
         try:
+            from agent_framework_azure_ai_search import AzureAISearchContextProvider
+
             search_provider = AzureAISearchContextProvider(
                 endpoint=settings.azure_search_endpoint,
                 index_name=settings.azure_search_index_name,
@@ -152,7 +173,10 @@ def build_agent() -> Agent:
     # --- Conversation history (Cosmos DB) ----------------------------------
     if settings.cosmos_endpoint:
         try:
+            from agent_framework_azure_cosmos import CosmosHistoryProvider
+
             history_provider = CosmosHistoryProvider(
+                source_id="orchestrator-agent",
                 endpoint=settings.cosmos_endpoint,
                 database_name=settings.cosmos_database,
                 container_name=settings.cosmos_history_container,
@@ -167,6 +191,9 @@ def build_agent() -> Agent:
     else:
         logger.info("COSMOS_ENDPOINT not set — conversation history disabled")
 
+    # --- Middleware ---------------------------------------------------------
+    from avis_shared.middleware import LoggingMiddleware
+
     # --- Agent -------------------------------------------------------------
     agent = Agent(
         client=client,
@@ -174,6 +201,7 @@ def build_agent() -> Agent:
         instructions=SYSTEM_PROMPT,
         tools=tools,
         context_providers=context_providers,
+        middleware=[LoggingMiddleware(service_tag="ORCHESTRATOR")],
     )
 
     logger.info(
