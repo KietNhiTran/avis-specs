@@ -500,6 +500,7 @@ module rbacAppInsights 'rbac-appinsights.bicep' = {
       dashboardApp.outputs.principalId
     ]
     dashboardPrincipalId: dashboardApp.outputs.principalId
+    logAnalyticsWorkspaceName: logAnalyticsWorkspaceName
   }
 }
 
