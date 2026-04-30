@@ -10,6 +10,7 @@ import re
 from datetime import timedelta
 from typing import Any
 
+from azure.core.exceptions import HttpResponseError
 from azure.identity import DefaultAzureCredential
 from azure.monitor.query import LogsQueryClient, LogsQueryStatus
 
@@ -55,11 +56,23 @@ class AppInsightsReader:
         if not self._workspace_id:
             raise RuntimeError("App Insights workspace ID not configured")
 
-        response = self._client.query_workspace(
-            workspace_id=self._workspace_id,
-            query=kql,
-            timespan=timespan,
-        )
+        try:
+            response = self._client.query_workspace(
+                workspace_id=self._workspace_id,
+                query=kql,
+                timespan=timespan,
+            )
+        except HttpResponseError as e:
+            # Handle missing tables (SEM0100) — occurs when App Insights
+            # hasn't ingested data yet or workspace isn't linked.
+            if "SemanticError" in str(e) or "SEM0100" in str(e):
+                logger.warning(
+                    "KQL table not found (no telemetry ingested yet): %s",
+                    e.message,
+                )
+                return []
+            raise
+
         if response.status == LogsQueryStatus.SUCCESS:
             rows: list[dict[str, Any]] = []
             for table in response.tables:

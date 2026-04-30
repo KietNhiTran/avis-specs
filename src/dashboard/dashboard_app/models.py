@@ -57,10 +57,10 @@ class AgentRegistryItem(BaseModel):
     version: str = ""
     status: AgentStatus
     capabilities: list[str] = []
-    endpoint: str = ""
+    endpoint: str | None = ""
     protocol: str = ""
-    registered_at: str = Field(default="", alias="registeredAt")
-    last_heartbeat: str = Field(default="", alias="lastHeartbeat")
+    registered_at: str | None = Field(default="", alias="registeredAt")
+    last_heartbeat: str | None = Field(default="", alias="lastHeartbeat")
 
     model_config = {"populate_by_name": True}
 
