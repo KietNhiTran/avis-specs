@@ -10,7 +10,6 @@ Endpoints:
 from __future__ import annotations
 
 import logging
-import os
 import time
 import uuid
 from contextlib import asynccontextmanager
@@ -68,10 +67,7 @@ async def lifespan(app: FastAPI):
     # 4. Build agent
     _agent = build_agent()
 
-    # 5. Self-register in agent-registry
-    _register_agent(settings, _cosmos)
-
-    # 6. Mount A2A sub-application (shared helper)
+    # 5. Build A2A agent card (single source of truth for endpoint URL)
     agent_card = build_agent_card(
         name=settings.agent_name,
         description="Climate risk assessment with severity-classified alerts and agronomic remediation.",
@@ -87,6 +83,11 @@ async def lifespan(app: FastAPI):
             ),
         ],
     )
+
+    # 6. Self-register in agent-registry (uses agent_card.url for consistency)
+    _register_agent(settings, _cosmos, agent_card.url)
+
+    # 7. Mount A2A sub-application
     mount_a2a(app, _agent, agent_card, service_tag="CLIMATE")
 
     logger.info("Climate Agent started — %s", settings.agent_name)
@@ -94,25 +95,9 @@ async def lifespan(app: FastAPI):
     logger.info("Climate Agent shutting down")
 
 
-def _resolve_endpoint(settings) -> str:
-    """Derive the agent endpoint from Azure Container Apps runtime or config.
-
-    Azure injects CONTAINER_APP_HOSTNAME into every container at runtime.
-    Falls back to settings.agent_endpoint for local development.
-    """
-    hostname = os.environ.get("CONTAINER_APP_HOSTNAME", "")
-    if hostname:
-        return f"https://{hostname}/api/v1/assess"
-    if settings.agent_endpoint:
-        base = settings.agent_endpoint.rstrip("/")
-        return f"{base}/api/v1/assess"
-    return ""
-
-
-def _register_agent(settings, cosmos: CosmosService) -> None:
+def _register_agent(settings, cosmos: CosmosService, endpoint: str) -> None:
     """Upsert the agent card into Cosmos DB agent-registry."""
     now = datetime.now(timezone.utc).isoformat()
-    endpoint = _resolve_endpoint(settings)
     entry = AgentRegistryEntry(
         id=settings.agent_id,
         agentId=settings.agent_id,

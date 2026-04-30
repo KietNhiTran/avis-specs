@@ -6,10 +6,6 @@ Endpoints:
   GET  /api/v1/agents                    — registered agent listing
   GET  /healthz                          — liveness probe
   GET  /readyz                           — readiness probe
-
-A2A endpoint:
-  POST /a2a     — A2A JSON-RPC (mounted as sub-application)
-  GET  /a2a/.well-known/agent-card.json  — A2A agent card discovery
 """
 from __future__ import annotations
 
@@ -21,11 +17,8 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 
 from agent_framework import AgentSession
-from a2a.types import AgentSkill
 from fastapi import FastAPI, HTTPException
 from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
-
-from avis_shared.a2a_helpers import build_agent_card, mount_a2a
 
 from orchestrator_agent.agent import build_agent
 from orchestrator_agent.config import get_settings
@@ -82,24 +75,6 @@ async def lifespan(app: FastAPI):
     # 4. Self-register in agent-registry
     _register_agent(settings)
 
-    # 5. Mount A2A sub-application (shared helper)
-    agent_card = build_agent_card(
-        name=settings.agent_name,
-        description="Central orchestrator — classifies farmer intents and routes to specialist agents.",
-        version=settings.service_version,
-        agent_endpoint=settings.agent_endpoint,
-        default_port=8002,
-        skills=[
-            AgentSkill(
-                id="orchestrate",
-                name="Orchestrate Farmer Query",
-                description="Route farmer questions to the appropriate specialist agent",
-                tags=["orchestration", "intent-routing"],
-            ),
-        ],
-    )
-    mount_a2a(app, _agent, agent_card, service_tag="ORCHESTRATOR")
-
     logger.info("Orchestrator Agent started — %s", settings.agent_name)
     yield
     logger.info("Orchestrator Agent shutting down")
@@ -141,7 +116,7 @@ def _register_agent(settings) -> None:
             "agronomic-fallback",
         ],
         endpoint=endpoint,
-        protocol="a2a",
+        protocol="rest",
         registeredAt=now,
         lastHeartbeat=now,
     )
@@ -251,11 +226,17 @@ async def conversation(request: ConversationRequest):
         context_dict, farmer_name, crops_str = _build_farmer_context(farmer_profile)
         context_dict["correlation_id"] = correlation_id
         context_dict["session_id"] = session_id  # stable A2A context_id for specialist history
-        # Include farmer info inline for the orchestrator LLM
+        # Structured blocks matching the system prompt's expected format.
+        # Farmer name is deliberately excluded from the LLM message to
+        # prevent Vietnamese names from biasing response language.
+        # The name is still propagated to specialist agents via A2A metadata.
         enriched_message = (
-            f"Farmer {farmer_name} ({request.farmer_id}), "
-            f"crops: {crops_str}. "
-            f"Message: {request.message}"
+            f"[Farmer Context]\n"
+            f"id={request.farmer_id} "
+            f"region={context_dict.get('region_id', '')} "
+            f"crops={crops_str}\n"
+            f"[Farmer Message]\n"
+            f"{request.message}"
         )
         # Set ContextVar so MetadataA2AAgent injects structured context
         # as A2A message metadata (not text) for specialist agents
