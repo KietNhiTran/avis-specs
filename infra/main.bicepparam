@@ -36,3 +36,11 @@ param searchServiceName = 'zd-srch-avis-dev-sea'
 param searchSku = 'basic'
 param searchReplicaCount = 1
 param searchPartitionCount = 1
+
+// --- Entra ID (Dashboard Authentication) ---
+// Created via: az ad app create --display-name "AVIS Dashboard (dev)" ...
+// Set via environment variable or override on deploy:
+//   export ENTRA_TENANT_ID=$(az account show --query tenantId -o tsv)
+//   export ENTRA_CLIENT_ID=<app-registration-client-id>
+param entraTenantId = readEnvironmentVariable('ENTRA_TENANT_ID', '')
+param entraClientId = readEnvironmentVariable('ENTRA_CLIENT_ID', '')

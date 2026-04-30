@@ -6,7 +6,7 @@ FROM node:22-slim AS frontend
 
 WORKDIR /frontend
 COPY src/dashboard/frontend/package.json src/dashboard/frontend/package-lock.json* ./
-RUN npm ci --ignore-scripts
+RUN npm ci
 COPY src/dashboard/frontend/ ./
 RUN npx vite build
 

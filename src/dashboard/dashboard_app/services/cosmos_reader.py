@@ -44,10 +44,12 @@ class CosmosReader:
     def get_all_agents(self) -> list[dict[str, Any]]:
         """Read all agents from agent-registry container."""
         container = self._container("agent-registry")
-        return list(container.query_items(
-            query="SELECT * FROM c ORDER BY c.name",
+        results = list(container.query_items(
+            query="SELECT * FROM c",
             enable_cross_partition_query=True,
         ))
+        results.sort(key=lambda a: a.get("name", ""))
+        return results
 
     # --- Climate Alerts (#66) ---
 
@@ -68,14 +70,17 @@ class CosmosReader:
             params.append({"name": "@severity", "value": severity})
 
         where = f" WHERE {' AND '.join(conditions)}" if conditions else ""
-        query = f"SELECT * FROM c{where} ORDER BY c.severity DESC, c.triggeredAt DESC"
+        query = f"SELECT * FROM c{where}"
 
         container = self._container("alert-records")
-        return list(container.query_items(
+        results = list(container.query_items(
             query=query,
             parameters=params or None,
             enable_cross_partition_query=True,
         ))
+        # Sort in Python — multi-field ORDER BY requires composite index in Cosmos
+        results.sort(key=lambda a: (-a.get("severity", 0), a.get("triggeredAt", "")), reverse=False)
+        return results
 
     def review_alert(
         self,
@@ -101,37 +106,45 @@ class CosmosReader:
     def get_recent_conversations(self, limit: int = 50) -> list[dict[str, Any]]:
         """Read recent conversations ordered by last message time."""
         container = self._container("conversations")
-        return list(container.query_items(
-            query=f"SELECT TOP {limit} * FROM c ORDER BY c.lastMessageAt DESC",
+        results = list(container.query_items(
+            query="SELECT * FROM c",
             enable_cross_partition_query=True,
         ))
+        results.sort(key=lambda c: c.get("lastMessageAt", ""), reverse=True)
+        return results[:limit]
 
     # --- Matching Records (#67) ---
 
     def get_recent_matching_activity(self, limit: int = 50) -> list[dict[str, Any]]:
         """Read recent matching records ordered by last update."""
         container = self._container("matching-records")
-        return list(container.query_items(
-            query=f"SELECT TOP {limit} * FROM c ORDER BY c.lastUpdated DESC",
+        results = list(container.query_items(
+            query="SELECT * FROM c",
             enable_cross_partition_query=True,
         ))
+        results.sort(key=lambda m: m.get("lastUpdated", ""), reverse=True)
+        return results[:limit]
 
     # --- Farmer History (#67) ---
 
     def get_farmer_conversations(self, farmer_id: str) -> list[dict[str, Any]]:
         """Read all conversations for a specific farmer."""
         container = self._container("conversations")
-        return list(container.query_items(
-            query="SELECT * FROM c WHERE c.farmerId = @fid ORDER BY c.lastMessageAt DESC",
+        results = list(container.query_items(
+            query="SELECT * FROM c WHERE c.farmerId = @fid",
             parameters=[{"name": "@fid", "value": farmer_id}],
             partition_key=farmer_id,
         ))
+        results.sort(key=lambda c: c.get("lastMessageAt", ""), reverse=True)
+        return results
 
     def get_farmer_matches(self, farmer_id: str) -> list[dict[str, Any]]:
         """Read all matching records for a specific farmer."""
         container = self._container("matching-records")
-        return list(container.query_items(
-            query="SELECT * FROM c WHERE c.farmerId = @fid ORDER BY c.lastUpdated DESC",
+        results = list(container.query_items(
+            query="SELECT * FROM c WHERE c.farmerId = @fid",
             parameters=[{"name": "@fid", "value": farmer_id}],
             partition_key=farmer_id,
         ))
+        results.sort(key=lambda m: m.get("lastUpdated", ""), reverse=True)
+        return results
