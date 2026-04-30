@@ -19,6 +19,7 @@ class Settings(BaseSettings):
 
     # --- Application Insights (query) ---
     applicationinsights_connection_string: str = ""
+    log_analytics_workspace_id: str = ""
 
     # --- Entra ID auth ---
     entra_tenant_id: str = ""

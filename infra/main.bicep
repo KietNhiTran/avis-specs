@@ -140,6 +140,16 @@ param apimPublisherName string = 'AVIS Prototype Team'
 param apimPublisherEmail string = 'avis-admin@example.com'
 
 // ============================================================================
+// Entra ID Parameters (Dashboard Authentication)
+// ============================================================================
+
+@description('Entra ID tenant ID for dashboard SSO (empty = auth disabled)')
+param entraTenantId string = ''
+
+@description('Entra ID app registration client ID for dashboard (empty = auth disabled)')
+param entraClientId string = ''
+
+// ============================================================================
 // Tags
 // ============================================================================
 
@@ -269,6 +279,8 @@ module compute 'modules/stamp/compute/compute.bicep' = {
     apimName: apimName
     apimPublisherName: apimPublisherName
     apimPublisherEmail: apimPublisherEmail
+    entraTenantId: entraTenantId
+    entraClientId: entraClientId
   }
 }
 

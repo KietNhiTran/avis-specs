@@ -129,6 +129,14 @@ param apimPublisherName string = 'AVIS Prototype Team'
 @description('APIM publisher email address')
 param apimPublisherEmail string = 'avis-admin@example.com'
 
+// --- Entra ID auth for Dashboard ---
+
+@description('Entra ID tenant ID for dashboard authentication (empty = auth disabled)')
+param entraTenantId string = ''
+
+@description('Entra ID app registration client ID for dashboard (empty = auth disabled)')
+param entraClientId string = ''
+
 // ============================================================================
 // Variables — Resource Names
 // ============================================================================
@@ -346,6 +354,9 @@ module dashboardApp 'container-app.bicep' = {
       { name: 'COSMOS_ENDPOINT', value: cosmosAccountEndpoint }
       { name: 'COSMOS_DATABASE', value: 'avis-db' }
       { name: 'APPLICATIONINSIGHTS_CONNECTION_STRING', value: appInsightsConnectionString }
+      { name: 'LOG_ANALYTICS_WORKSPACE_ID', value: logAnalyticsCustomerId }
+      { name: 'ENTRA_TENANT_ID', value: entraTenantId }
+      { name: 'ENTRA_CLIENT_ID', value: entraClientId }
       { name: 'SERVICE_NAME', value: 'avis-dashboard' }
       { name: 'SERVICE_VERSION', value: '0.1.0' }
     ]
@@ -367,6 +378,37 @@ module apim 'apim.bicep' = {
     publisherName: apimPublisherName
     publisherEmail: apimPublisherEmail
     logAnalyticsWorkspaceId: logAnalyticsWorkspace.id
+  }
+}
+
+// ============================================================================
+// Dashboard: EasyAuth — Entra ID SSO (browser login redirect)
+// Only deployed when Entra ID is configured (entraTenantId + entraClientId)
+// ============================================================================
+
+module dashboardAuth 'container-app-auth.bicep' = if (!empty(entraTenantId) && !empty(entraClientId)) {
+  name: 'ca-dashboard-auth-${uniqueString(deployment().name)}'
+  dependsOn: [dashboardApp]
+  params: {
+    containerAppName: dashboardAppName
+    entraClientId: entraClientId
+    entraTenantId: entraTenantId
+  }
+}
+
+// ============================================================================
+// APIM: Dashboard API with Entra ID JWT validation
+// Only deployed when Entra ID is configured
+// ============================================================================
+
+module apimDashboard 'apim-dashboard.bicep' = if (!empty(entraTenantId) && !empty(entraClientId)) {
+  name: 'apim-dashboard-${uniqueString(deployment().name)}'
+  dependsOn: [apim]
+  params: {
+    apimName: apimName
+    dashboardFqdn: dashboardApp.outputs.fqdn
+    entraTenatId: entraTenantId
+    entraClientId: entraClientId
   }
 }
 

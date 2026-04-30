@@ -68,7 +68,11 @@ async def lifespan(app: FastAPI):
         try:
             from dashboard_app.services.appinsights_reader import AppInsightsReader
             _appinsights = AppInsightsReader()
-            logger.info("App Insights query client initialised")
+            if settings.log_analytics_workspace_id:
+                _appinsights.configure(settings.log_analytics_workspace_id)
+                logger.info("App Insights query client initialised — workspace=%s", settings.log_analytics_workspace_id)
+            else:
+                logger.warning("App Insights client created but LOG_ANALYTICS_WORKSPACE_ID not set — KQL queries disabled")
         except Exception:
             logger.warning("App Insights client init failed", exc_info=True)
 
