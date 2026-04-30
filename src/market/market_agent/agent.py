@@ -76,6 +76,7 @@ def build_agent() -> Agent:
             from agent_framework_azure_cosmos import CosmosHistoryProvider
 
             history_provider = CosmosHistoryProvider(
+                source_id="market-agent",
                 endpoint=settings.cosmos_endpoint,
                 database_name=settings.cosmos_database,
                 container_name=settings.cosmos_history_container,
