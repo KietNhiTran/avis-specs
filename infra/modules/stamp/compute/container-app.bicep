@@ -72,6 +72,9 @@ param acrPullIdentityId string = ''
 @description('ACR name for registry server reference (optional)')
 param acrName string = ''
 
+@description('Container App secrets (optional, array of {name, value} or {name, keyVaultUrl, identity})')
+param secrets array = []
+
 // ============================================================================
 // Container App
 // ============================================================================
@@ -92,6 +95,7 @@ resource containerApp 'Microsoft.App/containerApps@2024-03-01' = {
     environmentId: environmentId
     workloadProfileName: 'Consumption'
     configuration: {
+      secrets: !empty(secrets) ? secrets : []
       ingress: ingress.external || (!ingress.external) ? {
         external: ingress.external
         targetPort: ingress.targetPort

@@ -350,6 +350,13 @@ module dashboardApp 'container-app.bicep' = {
     maxReplicas: 1
     acrPullIdentityId: acrPullIdentityId
     acrName: acrName
+    secrets: (!empty(entraTenantId) && !empty(entraClientId)) ? [
+      {
+        name: 'microsoft-provider-authentication-secret'
+        keyVaultUrl: 'https://${keyVaultName}${az.environment().suffixes.keyvaultDns}/secrets/dashboard-entra-client-secret'
+        identity: 'system'
+      }
+    ] : []
     environmentVariables: [
       { name: 'COSMOS_ENDPOINT', value: cosmosAccountEndpoint }
       { name: 'COSMOS_DATABASE', value: 'avis-db' }
