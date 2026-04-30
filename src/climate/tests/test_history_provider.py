@@ -104,8 +104,8 @@ class TestBuildAgentHistoryProvider:
     @patch("climate_agent.agent.Agent")
     @patch("climate_agent.agent.AsyncDefaultAzureCredential")
     @patch("climate_agent.agent.DefaultAzureCredential")
-    @patch("climate_agent.agent.CosmosHistoryProvider")
-    @patch("climate_agent.agent.AzureAISearchContextProvider")
+    @patch("agent_framework_azure_cosmos.CosmosHistoryProvider")
+    @patch("agent_framework_azure_ai_search.AzureAISearchContextProvider")
     @patch("climate_agent.agent.FoundryChatClient")
     @patch("climate_agent.agent.get_settings")
     def test_history_provider_passed_to_agent(

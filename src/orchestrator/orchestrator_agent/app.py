@@ -21,13 +21,11 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 
 from agent_framework import AgentSession
-from agent_framework_a2a import A2AExecutor
-from a2a.server.apps import A2AStarletteApplication
-from a2a.server.request_handlers import DefaultRequestHandler
-from a2a.server.tasks import InMemoryTaskStore
-from a2a.types import AgentCapabilities, AgentCard, AgentSkill
+from a2a.types import AgentSkill
 from fastapi import FastAPI, HTTPException
 from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
+
+from avis_shared.a2a_helpers import build_agent_card, mount_a2a
 
 from orchestrator_agent.agent import build_agent
 from orchestrator_agent.config import get_settings
@@ -55,38 +53,6 @@ _agent = None
 _cosmos_client = None
 
 
-def _build_agent_card(settings) -> AgentCard:
-    """Build the A2A agent card for discovery."""
-    hostname = os.environ.get("CONTAINER_APP_HOSTNAME", "")
-    if hostname:
-        base_url = f"https://{hostname}"
-    elif settings.agent_endpoint:
-        base_url = settings.agent_endpoint.rstrip("/")
-    else:
-        base_url = "http://localhost:8002"
-
-    return AgentCard(
-        name=settings.agent_name,
-        description=(
-            "Central orchestrator for AVIS — classifies farmer intents and "
-            "routes to specialist climate, market, and agronomic agents."
-        ),
-        url=f"{base_url}/a2a",
-        version=settings.service_version,
-        capabilities=AgentCapabilities(),
-        defaultInputModes=["text"],
-        defaultOutputModes=["text"],
-        skills=[
-            AgentSkill(
-                id="orchestrate",
-                name="Orchestrate Farmer Query",
-                description="Route farmer questions to the appropriate specialist agent",
-                tags=["orchestration", "intent-routing"],
-            ),
-        ],
-    )
-
-
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Startup / shutdown lifecycle for the Orchestrator Agent."""
@@ -99,22 +65,6 @@ async def lifespan(app: FastAPI):
 
     # 2. Build agent (wires A2A tools, RAG, history)
     _agent = build_agent()
-
-    # 2a. Wrap agent.run for logging
-    _original_run = _agent.run
-
-    async def _logged_run(message, **kwargs):
-        logger.info("[ORCHESTRATOR-LLM] ← INPUT  message=%.200s", str(message).replace('\n', ' '))
-        try:
-            result = await _original_run(message, **kwargs)
-        except Exception:
-            logger.exception("[ORCHESTRATOR-LLM] ✗ EXCEPTION during agent.run")
-            raise
-        out = result.text if hasattr(result, 'text') else str(result)
-        logger.info("[ORCHESTRATOR-LLM] → OUTPUT response=%.300s", out.replace('\n', ' '))
-        return result
-
-    _agent.run = _logged_run
 
     # 3. Cosmos DB client for agent registry reads
     if settings.cosmos_endpoint:
@@ -132,18 +82,23 @@ async def lifespan(app: FastAPI):
     # 4. Self-register in agent-registry
     _register_agent(settings)
 
-    # 5. Mount A2A sub-application
-    agent_card = _build_agent_card(settings)
-    executor = A2AExecutor(agent=_agent, stream=False)
-    request_handler = DefaultRequestHandler(
-        agent_executor=executor,
-        task_store=InMemoryTaskStore(),
+    # 5. Mount A2A sub-application (shared helper)
+    agent_card = build_agent_card(
+        name=settings.agent_name,
+        description="Central orchestrator — classifies farmer intents and routes to specialist agents.",
+        version=settings.service_version,
+        agent_endpoint=settings.agent_endpoint,
+        default_port=8002,
+        skills=[
+            AgentSkill(
+                id="orchestrate",
+                name="Orchestrate Farmer Query",
+                description="Route farmer questions to the appropriate specialist agent",
+                tags=["orchestration", "intent-routing"],
+            ),
+        ],
     )
-    a2a_app = A2AStarletteApplication(
-        agent_card=agent_card,
-        http_handler=request_handler,
-    )
-    app.mount("/a2a", a2a_app.build())
+    mount_a2a(app, _agent, agent_card, service_tag="ORCHESTRATOR")
 
     logger.info("Orchestrator Agent started — %s", settings.agent_name)
     yield
@@ -233,11 +188,9 @@ def _lookup_farmer_profile(farmer_id: str) -> dict | None:
 def _build_farmer_context(profile: dict) -> tuple[str, str]:
     """Build farmer context: returns (a2a_header, llm_context_block).
 
-    a2a_header: machine-parseable ---AVIS_CONTEXT--- block for code-level extraction
-    llm_context_block: human-readable context for the orchestrator LLM
+    Returns (context_dict, farmer_name, crops_str).
+    context_dict: structured dict for A2A metadata injection
     """
-    from avis_shared.context_header import build_context_header
-
     name = profile.get("name", "Unknown")
     region_id = profile.get("regionId", "unknown")
     farmer_id = profile.get("farmerId", profile.get("id", "unknown"))
@@ -258,22 +211,15 @@ def _build_farmer_context(profile: dict) -> tuple[str, str]:
 
     crops_str = " | ".join(crops) if crops else "No active crops"
 
-    # Machine-parseable header for A2A (parsed by specialist agent code)
-    a2a_header = build_context_header(
-        farmer_id=farmer_id,
-        region_id=region_id,
-        farmer_name=name,
-        crops=crops_str,
-    )
+    # Structured context dict for A2A metadata (replaces text header)
+    context_dict = {
+        "farmer_id": farmer_id,
+        "region_id": region_id,
+        "farmer_name": name,
+        "crops": crops_str,
+    }
 
-    # Human-readable context for the orchestrator LLM
-    llm_block = (
-        f"[Farmer Context]\n"
-        f"Farmer: {name} ({farmer_id}), Region: {region_id}\n"
-        f"Crops: {crops_str}\n"
-    )
-
-    return a2a_header, llm_block
+    return context_dict, name, crops_str
 
 
 # ---------------------------------------------------------------------------
@@ -288,8 +234,11 @@ async def conversation(request: ConversationRequest):
     if _agent is None:
         raise HTTPException(status_code=503, detail="Agent not initialised")
 
-    # Build session — session_id for history, service_session_id is managed
-    # by FoundryChatClient (stores the resp_ ID from Responses API).
+    # Generate correlation_id for this turn (flows through A2A metadata → logs)
+    correlation_id = str(uuid.uuid4())
+
+    # Build session — service_session_id is managed by FoundryChatClient
+    # (it stores the resp_ ID from the Responses API automatically)
     session_id = request.session_id or str(uuid.uuid4())
     session = AgentSession(
         session_id=session_id,
@@ -299,18 +248,36 @@ async def conversation(request: ConversationRequest):
     enriched_message = request.message
     farmer_profile = _lookup_farmer_profile(request.farmer_id)
     if farmer_profile:
-        a2a_header, llm_block = _build_farmer_context(farmer_profile)
-        enriched_message = f"{llm_block}\n[Farmer Message]\n{request.message}"
-        # Set ContextVar so ContextAwareA2AAgent prepends the machine-parseable
-        # header to every A2A call (specialist agents parse this in code)
+        context_dict, farmer_name, crops_str = _build_farmer_context(farmer_profile)
+        context_dict["correlation_id"] = correlation_id
+        context_dict["session_id"] = session_id  # stable A2A context_id for specialist history
+        # Include farmer info inline for the orchestrator LLM
+        enriched_message = (
+            f"Farmer {farmer_name} ({request.farmer_id}), "
+            f"crops: {crops_str}. "
+            f"Message: {request.message}"
+        )
+        # Set ContextVar so MetadataA2AAgent injects structured context
+        # as A2A message metadata (not text) for specialist agents
         from orchestrator_agent.agent import farmer_context_var
-        farmer_context_var.set(a2a_header)
+        farmer_context_var.set(context_dict)
+        logger.info(
+            "[ORCHESTRATOR] Farmer context set: %s",
+            {k: v[:50] if isinstance(v, str) else v for k, v in context_dict.items()},
+        )
     else:
         logger.info("No farmer profile found for %s — sending raw message", request.farmer_id)
+        # Still propagate correlation_id and session_id even without farmer profile
+        from orchestrator_agent.agent import farmer_context_var
+        farmer_context_var.set({
+            "correlation_id": correlation_id,
+            "session_id": session_id,
+        })
 
     logger.info(
-        "[ORCHESTRATOR] ← REQUEST  farmer=%s session=%s message=%.200s",
-        request.farmer_id, session_id, enriched_message.replace('\n', ' | '),
+        "[ORCHESTRATOR] ← REQUEST  farmer=%s session=%s corr=%s message=%.200s",
+        request.farmer_id, session_id, correlation_id,
+        enriched_message.replace('\n', ' | '),
     )
 
     try:
@@ -336,6 +303,7 @@ async def conversation(request: ConversationRequest):
     )
 
     return ConversationResponse(
+        correlationId=correlation_id,
         sessionId=session_id,
         farmerId=request.farmer_id,
         message=response_text,

@@ -9,9 +9,7 @@ import logging
 
 from agent_framework import Agent
 from agent_framework.foundry import FoundryChatClient
-from agent_framework_azure_ai_search import AzureAISearchContextProvider
 from azure.identity import DefaultAzureCredential
-from agent_framework_azure_cosmos import CosmosHistoryProvider
 from azure.identity.aio import DefaultAzureCredential as AsyncDefaultAzureCredential
 
 from climate_agent.config import get_settings
@@ -32,33 +30,56 @@ def build_agent() -> Agent:
         credential=DefaultAzureCredential(),
     )
 
-    # --- RAG context provider (agentic mode via Foundry IQ) ----------------
-    search_provider = AzureAISearchContextProvider(
-        endpoint=settings.azure_search_endpoint,
-        index_name=settings.azure_search_index_name,
-        credential=AsyncDefaultAzureCredential(),
-        mode="agentic",
-        azure_openai_resource_url=settings.azure_search_azure_openai_resource_url,
-        model=settings.foundry_model,
-        knowledge_base_output_mode="extractive_data",
-        retrieval_reasoning_effort=settings.retrieval_reasoning_effort,
-        retrieval_instructions=(
-            "Search the agricultural knowledge base for pest and disease management, "
-            "climate adaptation techniques, water management, and crop "
-            "best practices relevant to the farmer's region."
-        ),
-    )
+    # --- Context providers (RAG + history) ---------------------------------
+    context_providers: list = []
 
-    # --- Conversation history (Cosmos DB) ----------------------------------
-    history_provider = CosmosHistoryProvider(
-        endpoint=settings.cosmos_endpoint,
-        database_name=settings.cosmos_database,
-        container_name=settings.cosmos_history_container,
-        credential=AsyncDefaultAzureCredential(),
-        store_inputs=True,
-        store_outputs=True,
-        load_messages=True,
-    )
+    if settings.azure_search_endpoint:
+        try:
+            from agent_framework_azure_ai_search import AzureAISearchContextProvider
+
+            search_provider = AzureAISearchContextProvider(
+                endpoint=settings.azure_search_endpoint,
+                index_name=settings.azure_search_index_name,
+                credential=AsyncDefaultAzureCredential(),
+                mode="agentic",
+                azure_openai_resource_url=settings.azure_search_azure_openai_resource_url,
+                model=settings.foundry_model,
+                knowledge_base_output_mode="extractive_data",
+                retrieval_reasoning_effort=settings.retrieval_reasoning_effort,
+                retrieval_instructions=(
+                    "Search the agricultural knowledge base for pest and disease management, "
+                    "climate adaptation techniques, water management, and crop "
+                    "best practices relevant to the farmer's region."
+                ),
+            )
+            context_providers.append(search_provider)
+        except Exception:
+            logger.warning("AI Search provider failed — RAG disabled", exc_info=True)
+    else:
+        logger.info("AZURE_SEARCH_ENDPOINT not set — RAG disabled")
+
+    if settings.cosmos_endpoint:
+        try:
+            from agent_framework_azure_cosmos import CosmosHistoryProvider
+
+            history_provider = CosmosHistoryProvider(
+                source_id="climate-agent",
+                endpoint=settings.cosmos_endpoint,
+                database_name=settings.cosmos_database,
+                container_name=settings.cosmos_history_container,
+                credential=AsyncDefaultAzureCredential(),
+                store_inputs=True,
+                store_outputs=True,
+                load_messages=True,
+            )
+            context_providers.append(history_provider)
+        except Exception:
+            logger.warning("Cosmos history provider failed — history disabled", exc_info=True)
+    else:
+        logger.info("COSMOS_ENDPOINT not set — conversation history disabled")
+
+    # --- Middleware ---------------------------------------------------------
+    from avis_shared.middleware import LoggingMiddleware
 
     # --- Agent -------------------------------------------------------------
     agent = Agent(
@@ -66,7 +87,8 @@ def build_agent() -> Agent:
         name=settings.agent_name,
         instructions=SYSTEM_PROMPT,
         tools=[get_active_alerts, query_weather_data, create_alert, send_simulated_sms],
-        context_providers=[search_provider, history_provider],
+        context_providers=context_providers,
+        middleware=[LoggingMiddleware(service_tag="CLIMATE")],
     )
 
     logger.info(
