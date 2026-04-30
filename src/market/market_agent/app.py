@@ -14,7 +14,6 @@ Endpoints:
 from __future__ import annotations
 
 import logging
-import os
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 
@@ -64,10 +63,7 @@ async def lifespan(app: FastAPI):
     #    continuity. Matching records in Cosmos provide phase state.
     _agent = build_agent()
 
-    # 5. Self-register in agent-registry
-    _register_agent(settings, _cosmos)
-
-    # 6. Mount A2A sub-application (shared helper)
+    # 5. Build A2A agent card (single source of truth for endpoint URL)
     agent_card = build_agent_card(
         name=settings.agent_name,
         description="Market intelligence and buyer-seller matching with privacy-by-design consent flow.",
@@ -83,6 +79,11 @@ async def lifespan(app: FastAPI):
             ),
         ],
     )
+
+    # 6. Self-register in agent-registry (uses agent_card.url for consistency)
+    _register_agent(settings, _cosmos, agent_card.url)
+
+    # 7. Mount A2A sub-application
     mount_a2a(app, _agent, agent_card, service_tag="MARKET")
 
     logger.info("Market Agent started — %s", settings.agent_name)
@@ -90,16 +91,9 @@ async def lifespan(app: FastAPI):
     logger.info("Market Agent shutting down")
 
 
-def _register_agent(settings, cosmos: CosmosService) -> None:
+def _register_agent(settings, cosmos: CosmosService, endpoint: str) -> None:
     """Upsert the agent card into Cosmos DB agent-registry."""
     now = datetime.now(timezone.utc).isoformat()
-    hostname = os.environ.get("CONTAINER_APP_HOSTNAME", "")
-    if hostname:
-        endpoint = f"https://{hostname}/a2a"
-    elif settings.agent_endpoint:
-        endpoint = settings.agent_endpoint.rstrip("/") + "/a2a"
-    else:
-        endpoint = ""
 
     entry = AgentRegistryEntry(
         id=settings.agent_id,

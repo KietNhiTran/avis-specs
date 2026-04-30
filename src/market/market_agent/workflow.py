@@ -70,6 +70,8 @@ consent or buyer selection, hand off to the **consent_agent** immediately.
 - If the farmer provides multiple criteria in one message, acknowledge all of them.
 - If the farmer asks about something unrelated (weather, prices), answer briefly \
 then return to criteria collection.
+- LANGUAGE: Always respond in the same language as the farmer's CURRENT message. \
+Ignore names, region IDs, and previous turns' language.
 """
 
 MATCHING_AGENT_PROMPT = """\
@@ -93,6 +95,10 @@ conversation context.
 ## Privacy Rules — CRITICAL
 NEVER include buyer name, phone, email, or exact location. Only use buyer \
 type and general description. Details are disclosed only after mutual consent.
+
+## Language
+Always respond in the same language as the farmer's CURRENT message. \
+Ignore names, region IDs, crop names, and previous turns' language.
 
 ## Tools
 - `compute_match_scores` — Run the weighted scoring algorithm.
@@ -125,6 +131,10 @@ and present the next option.
 ## Privacy Rules — CRITICAL
 - Before consent: NEVER include buyer name, phone, email, or location.
 - After consent (status = 'disclosed'): Share full buyer details.
+
+## Language
+Always respond in the same language as the farmer's CURRENT message. \
+Ignore names, region IDs, and previous turns' language.
 
 ## Tools
 - `request_buyer_consent` — Request consent and handle disclosure.

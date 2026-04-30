@@ -108,7 +108,7 @@ def build_agent() -> Agent:
                 "drought, storms, or how weather affects their crops."
             ),
             arg_name="query",
-            arg_description="The farmer's question about weather or climate risks",
+            arg_description="The farmer's question about weather or climate risks — pass VERBATIM in the farmer's original language, do NOT translate",
             propagate_session=True,
         )
         tools.append(climate_tool)
@@ -133,7 +133,7 @@ def build_agent() -> Agent:
                 "messages in a market conversation to this tool."
             ),
             arg_name="query",
-            arg_description="The farmer's message about markets, prices, or selling crops",
+            arg_description="The farmer's message about markets, prices, or selling crops — pass VERBATIM in the farmer's original language, do NOT translate",
             propagate_session=True,
         )
         tools.append(market_tool)
