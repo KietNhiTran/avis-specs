@@ -44,3 +44,11 @@ param searchPartitionCount = 1
 //   export ENTRA_CLIENT_ID=<app-registration-client-id>
 param entraTenantId = readEnvironmentVariable('ENTRA_TENANT_ID', '')
 param entraClientId = readEnvironmentVariable('ENTRA_CLIENT_ID', '')
+
+// --- Entra ID (Orchestrator Authentication — APIM + EasyAuth) ---
+// Created via: scripts/setup-orchestrator-entra.ps1
+// Set via environment variable or override on deploy:
+//   export ORCHESTRATOR_ENTRA_TENANT_ID=$(az account show --query tenantId -o tsv)
+//   export ORCHESTRATOR_ENTRA_CLIENT_ID=<app-registration-client-id>
+param orchestratorEntraTenantId = readEnvironmentVariable('ORCHESTRATOR_ENTRA_TENANT_ID', '')
+param orchestratorEntraClientId = readEnvironmentVariable('ORCHESTRATOR_ENTRA_CLIENT_ID', '')

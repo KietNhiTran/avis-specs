@@ -10,6 +10,12 @@
 #   AZURE_TENANT_ID        — Entra tenant ID
 #   AZURE_SUBSCRIPTION_ID  — Target subscription
 #
+# Optional secrets (Entra ID auth — empty = feature disabled):
+#   ENTRA_TENANT_ID                 — Dashboard Entra tenant ID
+#   ENTRA_CLIENT_ID                 — Dashboard Entra app registration client ID
+#   ORCHESTRATOR_ENTRA_TENANT_ID    — Orchestrator Entra tenant ID
+#   ORCHESTRATOR_ENTRA_CLIENT_ID    — Orchestrator Entra app registration client ID
+#
 # Note: DEPLOYER_PRINCIPAL_ID is auto-resolved from AZURE_CLIENT_ID at deploy
 # time using `az ad sp show`.  Do NOT set it to the Application (app
 # registration) object ID — role assignments require the Service Principal
@@ -94,6 +100,12 @@ jobs:
         env:
           DEPLOYER_PRINCIPAL_ID: ${{ steps.resolve-deployer.outputs.deployer_principal_id }}
           DEPLOYER_PRINCIPAL_TYPE: ServicePrincipal
+          # Entra ID — Dashboard auth (optional, empty = auth disabled)
+          ENTRA_TENANT_ID: ${{ secrets.ENTRA_TENANT_ID }}
+          ENTRA_CLIENT_ID: ${{ secrets.ENTRA_CLIENT_ID }}
+          # Entra ID — Orchestrator APIM auth (optional, empty = auth disabled)
+          ORCHESTRATOR_ENTRA_TENANT_ID: ${{ secrets.ORCHESTRATOR_ENTRA_TENANT_ID }}
+          ORCHESTRATOR_ENTRA_CLIENT_ID: ${{ secrets.ORCHESTRATOR_ENTRA_CLIENT_ID }}
         run: |
           DEPLOY_NAME="stamp-$(date +%Y%m%d%H%M%S)"
 

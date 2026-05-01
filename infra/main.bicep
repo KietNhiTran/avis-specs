@@ -150,6 +150,16 @@ param entraTenantId string = ''
 param entraClientId string = ''
 
 // ============================================================================
+// Entra ID Parameters (Orchestrator Authentication — APIM + EasyAuth)
+// ============================================================================
+
+@description('Entra ID tenant ID for orchestrator auth (empty = auth disabled)')
+param orchestratorEntraTenantId string = ''
+
+@description('Entra ID app registration client ID for orchestrator (empty = auth disabled)')
+param orchestratorEntraClientId string = ''
+
+// ============================================================================
 // Tags
 // ============================================================================
 
@@ -281,6 +291,8 @@ module compute 'modules/stamp/compute/compute.bicep' = {
     apimPublisherEmail: apimPublisherEmail
     entraTenantId: entraTenantId
     entraClientId: entraClientId
+    orchestratorEntraTenantId: orchestratorEntraTenantId
+    orchestratorEntraClientId: orchestratorEntraClientId
   }
 }
 
@@ -327,6 +339,7 @@ output orchestratorPrincipalIdOutput string = compute.outputs.orchestratorPrinci
 output climatePrincipalIdOutput string = compute.outputs.climatePrincipalId
 output marketPrincipalIdOutput string = compute.outputs.marketPrincipalId
 output dashboardPrincipalIdOutput string = compute.outputs.dashboardPrincipalId
+output orchestratorFqdn string = compute.outputs.orchestratorFqdn
 output dashboardFqdn string = compute.outputs.dashboardFqdn
 output apimGatewayUrl string = compute.outputs.apimGatewayUrl
 output apimPrincipalIdOutput string = compute.outputs.apimPrincipalId
