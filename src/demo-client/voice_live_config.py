@@ -201,6 +201,6 @@ POST_AUTH_SESSION_CONFIG = {
         "silence_duration_ms": 600,
     },
     "tools": [SEND_TO_ORCHESTRATOR_TOOL],
-    "tool_choice": "required",
-    "temperature": 0.6,
+    "tool_choice": "auto",
+    "temperature": 0.7,
 }
