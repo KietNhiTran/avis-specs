@@ -245,8 +245,8 @@ module orchestratorApp 'container-app.bicep' = {
       { name: 'APPLICATIONINSIGHTS_CONNECTION_STRING', value: appInsightsConnectionString }
       { name: 'SERVICE_NAME', value: 'avis-orchestrator' }
       { name: 'SERVICE_VERSION', value: '0.1.0' }
-      { name: 'CLIMATE_AGENT_URL', value: 'https://${climateAppName}.${containerAppsEnvironment.outputs.defaultDomain}/a2a' }
-      { name: 'MARKET_AGENT_URL', value: 'https://${marketAppName}.${containerAppsEnvironment.outputs.defaultDomain}/a2a' }
+      { name: 'CLIMATE_AGENT_URL', value: 'https://${climateAppName}.internal.${containerAppsEnvironment.outputs.defaultDomain}/a2a' }
+      { name: 'MARKET_AGENT_URL', value: 'https://${marketAppName}.internal.${containerAppsEnvironment.outputs.defaultDomain}/a2a' }
     ]
     enableLivenessProbe: true
     enableReadinessProbe: true
