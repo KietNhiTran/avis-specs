@@ -194,7 +194,9 @@ async def _handle_send_to_orchestrator(arguments: dict) -> str:
     )
 
     try:
-        async with httpx.AsyncClient(timeout=60.0) as client:
+        # Use generous read timeout — orchestrator may take 30-90s for A2A routing
+        timeout = httpx.Timeout(connect=5.0, read=120.0, write=5.0, pool=5.0)
+        async with httpx.AsyncClient(timeout=timeout) as client:
             resp = await client.post(ORCHESTRATOR_URL, json=payload)
             resp.raise_for_status()
             data = resp.json()
@@ -406,6 +408,8 @@ async def main():
                 "Authorization": f"Bearer {token}",
             },
             max_size=2**24,  # 16 MB — audio frames can be large
+            ping_interval=30,  # send pings every 30s
+            ping_timeout=120,  # allow 120s before timeout (orchestrator can be slow)
         ) as ws:
             # Configure session with tools and instructions
             await _send_session_update(ws)
