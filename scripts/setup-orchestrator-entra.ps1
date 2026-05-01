@@ -140,3 +140,20 @@ Write-Host ""
 Write-Host "  `$env:ORCHESTRATOR_CLIENT_ID = `"$clientId`""
 Write-Host "  `$env:APIM_GATEWAY_URL = `"https://$ApimName.azure-api.net`""
 Write-Host ""
+Write-Host "Set GitHub secrets for the CI/CD pipeline (deploy-infra.yml):" -ForegroundColor Cyan
+Write-Host ""
+Write-Host "  gh secret set ORCHESTRATOR_ENTRA_TENANT_ID --body `"$tenantId`" --repo KietNhiTran/avis-prototype"
+Write-Host "  gh secret set ORCHESTRATOR_ENTRA_CLIENT_ID --body `"$clientId`" --repo KietNhiTran/avis-prototype"
+Write-Host ""
+
+# ── 9. Optionally set GitHub secrets automatically ──────────────────
+$setSecrets = Read-Host "Set GitHub repository secrets now? (y/N)"
+if ($setSecrets -eq 'y') {
+    Write-Host "Setting GitHub secrets..." -ForegroundColor Cyan
+    gh secret set ORCHESTRATOR_ENTRA_TENANT_ID --body $tenantId --repo KietNhiTran/avis-prototype
+    gh secret set ORCHESTRATOR_ENTRA_CLIENT_ID --body $clientId --repo KietNhiTran/avis-prototype
+    Write-Host "GitHub secrets set successfully" -ForegroundColor Green
+}
+else {
+    Write-Host "Skipped. Run the gh commands above manually when ready." -ForegroundColor Yellow
+}
