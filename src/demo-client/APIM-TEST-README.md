@@ -68,10 +68,10 @@ cd src/demo-client
 
 # Required
 $env:APIM_GATEWAY_URL = "https://zd-apim-gateway-dev-sea.azure-api.net"
-$env:ORCHESTRATOR_CLIENT_ID = "<orchestrator-entra-app-client-id>"
+$env:ORCHESTRATOR_CLIENT_ID = "2a8dc59c-ed6b-4ec5-891e-378f25f5b705" 
 
 # Optional overrides
-$env:FARMER_ID = "farmer-001"
+$env:FARMER_ID = "farmer-001-minh"
 $env:TEST_MESSAGE = "What is the weather forecast for my rice crops?"
 
 python test_orchestrator_apim.py
