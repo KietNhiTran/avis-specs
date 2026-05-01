@@ -1,7 +1,10 @@
 """Voice Live API session configuration and tool definitions.
 
-Defines the verify_farmer function calling tool and system prompt
-for the AVIS voice authentication flow via Azure AI Foundry Realtime API.
+Defines two session phases for the AVIS voice pipeline:
+1. AUTH phase — verify_farmer tool + authentication system prompt
+2. POST-AUTH phase — send_to_orchestrator relay tool + relay system prompt
+
+Used by demo_call.py to swap Voice Live session config after farmer authentication.
 """
 
 from __future__ import annotations
@@ -106,6 +109,81 @@ SESSION_CONFIG = {
         "silence_duration_ms": 600,
     },
     "tools": [VERIFY_FARMER_TOOL],
+    "tool_choice": "auto",
+    "temperature": 0.7,
+}
+
+
+# ── Phase 2: Post-Authentication (Voice Relay) ──────────────────────
+
+POST_AUTH_INSTRUCTIONS = """\
+You are AVIS, an Agricultural Voice Intelligence System relay for verified farmers.
+
+## Your Role
+You are a voice relay. Your ONLY job is to:
+1. Listen to the farmer's spoken message.
+2. Forward the farmer's message to the orchestrator using the `send_to_orchestrator` \
+tool — pass their message exactly as spoken.
+3. Speak the orchestrator's response back to the farmer naturally in their language.
+
+## Rules
+- ALWAYS call `send_to_orchestrator` with the farmer's message. Never answer \
+agricultural, weather, market, or crop questions yourself.
+- If the orchestrator returns an error, tell the farmer: "I'm having trouble \
+connecting, please try again in a moment."
+- Speak naturally — adjust the orchestrator's text response to sound conversational \
+when spoken aloud (e.g., read numbers clearly, expand abbreviations).
+- Keep the farmer's language consistent throughout the call.
+- If the farmer says goodbye or wants to end the call, respond warmly and do NOT \
+call the orchestrator.
+"""
+
+SEND_TO_ORCHESTRATOR_TOOL = {
+    "type": "function",
+    "name": "send_to_orchestrator",
+    "description": (
+        "Forward the farmer's spoken message to the AVIS orchestrator agent "
+        "for processing. The orchestrator routes to specialist agents (climate, "
+        "market, agronomic) and returns a text response. Call this for EVERY "
+        "farmer message about agriculture, weather, markets, crops, or farming."
+    ),
+    "parameters": {
+        "type": "object",
+        "properties": {
+            "message": {
+                "type": "string",
+                "description": (
+                    "The farmer's message to forward to the orchestrator, "
+                    "transcribed exactly as spoken."
+                ),
+            },
+        },
+        "required": ["message"],
+    },
+}
+
+POST_AUTH_SESSION_CONFIG = {
+    "modalities": ["text", "audio"],
+    "instructions": POST_AUTH_INSTRUCTIONS,
+    "voice": {
+        "name": "vi-VN-HoaiMyNeural",
+        "type": "azure-standard",
+    },
+    "input_audio_format": "pcm16",
+    "output_audio_format": "pcm16",
+    "input_audio_transcription": {
+        "model": "azure-speech",
+        "language": "vi",
+    },
+    "input_audio_noise_reduction": {"type": "azure_deep_noise_suppression"},
+    "input_audio_echo_cancellation": {"type": "server_echo_cancellation"},
+    "turn_detection": {
+        "type": "azure_semantic_vad",
+        "threshold": 0.6,
+        "prefix_padding_ms": 400,
+        "silence_duration_ms": 600,
+    },
+    "tools": [SEND_TO_ORCHESTRATOR_TOOL],
     "tool_choice": "auto",
     "temperature": 0.7,
 }
