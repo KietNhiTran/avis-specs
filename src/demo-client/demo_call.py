@@ -1,11 +1,12 @@
 """AVIS Voice Live demo client — WebSocket-based Voice Live API.
 
-Connects to Azure AI Foundry Voice Live API, sends microphone audio,
-handles verify_farmer function calls locally against Cosmos DB,
-and plays back synthesised speech.
+Two-phase voice pipeline:
+  1. AUTH — Voice Live collects farmer identity, verify_farmer tool checks Cosmos DB
+  2. RELAY — Voice Live transcribes speech, send_to_orchestrator tool forwards to
+     the orchestrator REST API, response is spoken back via TTS
 
 Usage:
-    pip install websockets pyaudio azure-cosmos azure-identity
+    pip install websockets pyaudio azure-cosmos azure-identity httpx
     export AZURE_AI_ENDPOINT=https://zd-ais-avis-dev-sea.services.ai.azure.com
     export COSMOS_ENDPOINT=https://zd-cosmos-avis-dev-sea.documents.azure.com:443/
     python demo_call.py
@@ -13,6 +14,7 @@ Usage:
 Requires:
     - Azure CLI login (az login) with appropriate RBAC roles
     - Microphone + speaker hardware
+    - Orchestrator agent running (default http://localhost:8002) for post-auth relay
 """
 
 from __future__ import annotations
@@ -23,8 +25,11 @@ import json
 import logging
 import os
 import sys
+import uuid
+from dataclasses import dataclass, field
 from pathlib import Path
 
+import httpx
 import pyaudio
 import websockets
 from azure.cosmos import CosmosClient
@@ -35,7 +40,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared"))
 
 from avis_shared.models.farmer_profile import FarmerProfile  # noqa: E402
 from avis_shared.verification.verify_farmer import verify_farmer  # noqa: E402
-from voice_live_config import SESSION_CONFIG  # noqa: E402
+from voice_live_config import POST_AUTH_SESSION_CONFIG, SESSION_CONFIG  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger(__name__)
@@ -51,6 +56,10 @@ COSMOS_ENDPOINT = os.environ.get(
 )
 MODEL = os.environ.get("VOICE_LIVE_MODEL", "gpt-4.1")
 API_VERSION = "2025-10-01"
+ORCHESTRATOR_URL = os.environ.get(
+    "ORCHESTRATOR_URL",
+    "http://localhost:8002/api/v1/conversation",
+)
 
 # ── Audio settings (PCM 16-bit, 24 kHz mono — Realtime API default) ─
 SAMPLE_RATE = 24_000
@@ -61,6 +70,22 @@ CHUNK_BYTES = CHUNK_FRAMES * CHANNELS * SAMPLE_WIDTH
 
 DATABASE_NAME = "avis-db"
 CONTAINER_NAME = "farmer-profiles"
+
+
+@dataclass
+class CallState:
+    """Tracks call state across auth → relay phases."""
+
+    authenticated: bool = False
+    farmer_id: str = ""
+    farmer_name: str = ""
+    region_id: str = ""
+    preferred_language: str = "vi"
+    session_id: str = field(default_factory=lambda: str(uuid.uuid4()))
+
+
+# Module-level call state — reset per run
+_call_state = CallState()
 
 
 # ── Cosmos DB helpers ────────────────────────────────────────────────
@@ -119,29 +144,78 @@ def _handle_verify_farmer(arguments: dict) -> str:
         phone_answer=arguments.get("phone_number"),
     )
 
-    return json.dumps(
-        {
-            "verified": result.authenticated,
-            "farmer_id": result.farmer_id,
-            "farmer_name": farmer.name,
-            "preferred_language": farmer.language,
-            "fields_matched": result.fields_matched_count,
-            "match_details": [
-                {
-                    "field": r.field_name,
-                    "matched": r.matched,
-                    "score": r.similarity_score or 0.0,
-                }
-                for r in result.match_results
-            ],
-        }
+    response = {
+        "verified": result.authenticated,
+        "farmer_id": result.farmer_id,
+        "farmer_name": farmer.name,
+        "preferred_language": farmer.language,
+        "fields_matched": result.fields_matched_count,
+        "match_details": [
+            {
+                "field": r.field_name,
+                "matched": r.matched,
+                "score": r.similarity_score or 0.0,
+            }
+            for r in result.match_results
+        ],
+    }
+
+    # Populate call state on successful verification
+    if result.authenticated:
+        _call_state.authenticated = True
+        _call_state.farmer_id = result.farmer_id or ""
+        _call_state.farmer_name = farmer.name
+        _call_state.region_id = getattr(farmer, "region_id", "")
+        _call_state.preferred_language = farmer.language or "vi"
+        logger.info(
+            "Farmer authenticated: %s (%s) — session %s",
+            farmer.name, result.farmer_id, _call_state.session_id,
+        )
+
+    return json.dumps(response)
+
+
+# ── Orchestrator bridge ──────────────────────────────────────────
+
+async def _handle_send_to_orchestrator(arguments: dict) -> str:
+    """Forward farmer message to the orchestrator REST API and return response."""
+    message = arguments.get("message", "")
+    if not message:
+        return json.dumps({"error": "Empty message"})
+
+    payload = {
+        "farmerId": _call_state.farmer_id,
+        "message": message,
+        "sessionId": _call_state.session_id,
+    }
+    logger.info(
+        "→ Orchestrator: farmer=%s session=%s message=%s",
+        _call_state.farmer_id, _call_state.session_id, message[:80],
     )
+
+    try:
+        # Use generous read timeout — orchestrator may take 30-90s for A2A routing
+        timeout = httpx.Timeout(connect=5.0, read=120.0, write=5.0, pool=5.0)
+        async with httpx.AsyncClient(timeout=timeout) as client:
+            resp = await client.post(ORCHESTRATOR_URL, json=payload)
+            resp.raise_for_status()
+            data = resp.json()
+            orchestrator_reply = data.get("message", "")
+            logger.info("← Orchestrator: %s", orchestrator_reply[:120])
+            return json.dumps({"response": orchestrator_reply})
+    except httpx.HTTPStatusError as exc:
+        logger.error("Orchestrator HTTP %s: %s", exc.response.status_code, exc.response.text[:200])
+        return json.dumps({"error": f"Orchestrator returned {exc.response.status_code}"})
+    except Exception as exc:
+        logger.error("Orchestrator call failed: %s", exc)
+        return json.dumps({"error": "Could not reach orchestrator"})
 
 
 # ── WebSocket event handlers ────────────────────────────────────────
 
 TOOL_HANDLERS = {
     "verify_farmer": _handle_verify_farmer,
+    "send_to_orchestrator": _handle_send_to_orchestrator,
 }
 
 
@@ -164,7 +238,11 @@ async def _handle_function_call(ws, call_id: str, name: str, arguments_json: str
     else:
         try:
             arguments = json.loads(arguments_json)
-            output = handler(arguments)
+            # send_to_orchestrator is async; verify_farmer is sync
+            if asyncio.iscoroutinefunction(handler):
+                output = await handler(arguments)
+            else:
+                output = handler(arguments)
         except Exception as exc:
             logger.exception("Error executing %s", name)
             output = json.dumps({"error": str(exc)})
@@ -182,9 +260,26 @@ async def _handle_function_call(ws, call_id: str, name: str, arguments_json: str
             }
         )
     )
+    # If farmer just got verified, swap session to relay mode
+    if name == "verify_farmer" and _call_state.authenticated:
+        await _transition_to_relay(ws)
+
     # Ask the model to continue generating a response
     await ws.send(json.dumps({"type": "response.create"}))
     logger.info("Returned function output and requested continuation")
+
+
+async def _transition_to_relay(ws):
+    """Swap Voice Live session from auth phase to orchestrator relay phase."""
+    event = {
+        "type": "session.update",
+        "session": POST_AUTH_SESSION_CONFIG,
+    }
+    await ws.send(json.dumps(event))
+    logger.info(
+        "Session transitioned to RELAY mode — farmer=%s session=%s",
+        _call_state.farmer_id, _call_state.session_id,
+    )
 
 
 async def _stream_microphone(ws, stop_event: asyncio.Event):
@@ -313,6 +408,8 @@ async def main():
                 "Authorization": f"Bearer {token}",
             },
             max_size=2**24,  # 16 MB — audio frames can be large
+            ping_interval=30,  # send pings every 30s
+            ping_timeout=120,  # allow 120s before timeout (orchestrator can be slow)
         ) as ws:
             # Configure session with tools and instructions
             await _send_session_update(ws)
