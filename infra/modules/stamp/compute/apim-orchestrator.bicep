@@ -74,7 +74,10 @@ resource orchestratorApi 'Microsoft.ApiManagement/service/apis@2023-09-01-previe
 #disable-next-line no-hardcoded-env-urls // Entra ID login URL is fixed for v2.0 endpoint
 var openIdConfigUrl = 'https://login.microsoftonline.com/${entraTenantId}/v2.0/.well-known/openid-configuration'
 #disable-next-line no-hardcoded-env-urls // Entra ID issuer URL is fixed for v2.0 endpoint
-var issuerUrl = 'https://login.microsoftonline.com/${entraTenantId}/v2.0'
+var issuerUrlV2 = 'https://login.microsoftonline.com/${entraTenantId}/v2.0'
+// v1.0 issuer — DefaultAzureCredential / Azure CLI tokens use this format
+#disable-next-line no-hardcoded-env-urls // Entra ID v1.0 issuer URL is fixed
+var issuerUrlV1 = 'https://sts.windows.net/${entraTenantId}/'
 
 // The orchestrator app registration's Application ID URI (audience for MI token)
 var orchestratorResourceUri = 'api://${entraClientId}'
@@ -84,7 +87,7 @@ resource orchestratorApiPolicy 'Microsoft.ApiManagement/service/apis/policies@20
   name: 'policy'
   properties: {
     format: 'xml'
-    value: '<policies>\r\n  <inbound>\r\n    <base />\r\n    <validate-jwt header-name="Authorization" failed-validation-httpcode="401" failed-validation-error-message="Unauthorized — valid Entra ID token required">\r\n      <openid-config url="${openIdConfigUrl}" />\r\n      <audiences>\r\n        <audience>${entraClientId}</audience>\r\n        <audience>${orchestratorResourceUri}</audience>\r\n      </audiences>\r\n      <issuers>\r\n        <issuer>${issuerUrl}</issuer>\r\n      </issuers>\r\n    </validate-jwt>\r\n    <rate-limit calls="60" renewal-period="60" />\r\n    <set-backend-service backend-id="${orchestratorBackend.name}" />\r\n    <authentication-managed-identity resource="${entraClientId}" />\r\n  </inbound>\r\n  <backend>\r\n    <base />\r\n  </backend>\r\n  <outbound>\r\n    <base />\r\n  </outbound>\r\n  <on-error>\r\n    <base />\r\n  </on-error>\r\n</policies>'
+    value: '<policies>\r\n  <inbound>\r\n    <base />\r\n    <validate-jwt header-name="Authorization" failed-validation-httpcode="401" failed-validation-error-message="Unauthorized — valid Entra ID token required">\r\n      <openid-config url="${openIdConfigUrl}" />\r\n      <audiences>\r\n        <audience>${entraClientId}</audience>\r\n        <audience>${orchestratorResourceUri}</audience>\r\n      </audiences>\r\n      <issuers>\r\n        <issuer>${issuerUrlV2}</issuer>\r\n        <issuer>${issuerUrlV1}</issuer>\r\n      </issuers>\r\n    </validate-jwt>\r\n    <rate-limit calls="60" renewal-period="60" />\r\n    <set-backend-service backend-id="${orchestratorBackend.name}" />\r\n  </inbound>\r\n  <backend>\r\n    <base />\r\n  </backend>\r\n  <outbound>\r\n    <base />\r\n  </outbound>\r\n  <on-error>\r\n    <base />\r\n  </on-error>\r\n</policies>'
   }
 }
 

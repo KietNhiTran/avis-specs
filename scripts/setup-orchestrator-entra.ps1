@@ -78,6 +78,46 @@ else {
     Write-Host "Service principal already exists"
 }
 
+# ── 5b. Add OAuth2 scope + pre-authorize Azure CLI ─────────────────
+# Required so that DefaultAzureCredential (Azure CLI) can acquire tokens
+# for api://<clientId>/.default without a manual consent prompt.
+Write-Host "Configuring OAuth2 scope and Azure CLI pre-authorization..."
+$objectId = az ad app show --id $clientId --query id -o tsv
+$scopeId = [guid]::NewGuid().ToString()
+
+# Add access_as_user scope
+$scopeBody = [System.IO.Path]::GetTempFileName()
+@"
+{
+  "api": {
+    "oauth2PermissionScopes": [
+      {
+        "adminConsentDescription": "Allow the application to access AVIS Orchestrator on behalf of the signed-in user.",
+        "adminConsentDisplayName": "Access AVIS Orchestrator",
+        "id": "$scopeId",
+        "isEnabled": true,
+        "type": "User",
+        "userConsentDescription": "Allow the application to access AVIS Orchestrator on your behalf.",
+        "userConsentDisplayName": "Access AVIS Orchestrator",
+        "value": "access_as_user"
+      }
+    ],
+    "preAuthorizedApplications": [
+      {
+        "appId": "04b07795-8ddb-461a-bbee-02f9e1bf7b46",
+        "delegatedPermissionIds": ["$scopeId"]
+      }
+    ]
+  }
+}
+"@ | Set-Content -Path $scopeBody -Encoding utf8
+az rest --method PATCH `
+    --url "https://graph.microsoft.com/v1.0/applications/$objectId" `
+    --headers "Content-Type=application/json" `
+    --body "@$scopeBody" 2>$null
+Remove-Item $scopeBody
+Write-Host "OAuth2 scope + Azure CLI pre-authorization configured" -ForegroundColor Green
+
 # ── 6. Create client secret and store in Key Vault ──────────────────
 $secretName = "orchestrator-entra-client-secret"
 Write-Host "Creating client secret (2-year expiry)..."
