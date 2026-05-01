@@ -30,6 +30,9 @@ def setup_telemetry() -> None:
     # so exports fail fast instead of blocking threads for 5 minutes.
     os.environ.setdefault("OTEL_BSP_EXPORT_TIMEOUT", "10000")
     os.environ.setdefault("OTEL_BLRP_EXPORT_TIMEOUT", "10000")
+    # Reduce Azure SDK HTTP transport timeouts (default 300s → 10s)
+    os.environ.setdefault("AZURE_MONITOR_OPENTELEMETRY_CONNECTION_TIMEOUT", "10")
+    os.environ.setdefault("AZURE_MONITOR_OPENTELEMETRY_READ_TIMEOUT", "10")
 
     conn_str = settings.applicationinsights_connection_string
     if conn_str:
@@ -46,8 +49,6 @@ def setup_telemetry() -> None:
                 connection_string=conn_str,
                 logger_name="market_agent",
                 resource=resource,
-                connection_timeout=10,
-                read_timeout=10,
             )
             logging.getLogger("market_agent").setLevel(logging.INFO)
             logger.info("Azure Monitor telemetry configured — cloud_RoleName=%s", settings.service_name)
