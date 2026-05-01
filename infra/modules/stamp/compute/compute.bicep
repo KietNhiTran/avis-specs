@@ -234,13 +234,6 @@ module orchestratorApp 'container-app.bicep' = {
     maxReplicas: 1
     acrPullIdentityId: acrPullIdentityId
     acrName: acrName
-    secrets: (!empty(orchestratorEntraTenantId) && !empty(orchestratorEntraClientId)) ? [
-      {
-        name: 'microsoft-provider-authentication-secret'
-        keyVaultUrl: 'https://${keyVaultName}${az.environment().suffixes.keyvaultDns}/secrets/orchestrator-entra-client-secret'
-        identity: 'system'
-      }
-    ] : []
     environmentVariables: [
       { name: 'FOUNDRY_PROJECT_ENDPOINT', value: foundryProjectEndpoint }
       { name: 'FOUNDRY_MODEL', value: 'gpt-4.1' }
@@ -433,22 +426,15 @@ module apimDashboard 'apim-dashboard.bicep' = if (!empty(entraTenantId) && !empt
 }
 
 // ============================================================================
-// Orchestrator: EasyAuth — Entra ID (service-to-service JWT, no browser redirect)
-// Only deployed when orchestrator Entra ID is configured
+// Orchestrator: EasyAuth is NOT deployed (MVP decision).
+// APIM validate-jwt secures the gateway; the Container App FQDN is not
+// advertised. EasyAuth was blocking APIM MI tokens (service-to-service
+// requires app-role based auth, not delegated scopes).
+// TODO: Re-add EasyAuth with app-role based validation for defense-in-depth.
 // ============================================================================
 
-module orchestratorAuth 'container-app-auth.bicep' = if (!empty(orchestratorEntraTenantId) && !empty(orchestratorEntraClientId)) {
-  name: 'ca-orchestrator-auth-${uniqueString(deployment().name)}'
-  dependsOn: [orchestratorApp]
-  params: {
-    containerAppName: orchestratorAppName
-    entraClientId: orchestratorEntraClientId
-    entraTenantId: orchestratorEntraTenantId
-  }
-}
-
 // ============================================================================
-// APIM: Orchestrator API with Entra ID JWT + MI Auth
+// APIM: Orchestrator API with Entra ID JWT validation
 // Only deployed when orchestrator Entra ID is configured
 // ============================================================================
 
