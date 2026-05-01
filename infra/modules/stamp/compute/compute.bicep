@@ -137,6 +137,12 @@ param entraTenantId string = ''
 @description('Entra ID app registration client ID for dashboard (empty = auth disabled)')
 param entraClientId string = ''
 
+@description('Entra ID tenant ID for orchestrator authentication (empty = auth disabled)')
+param orchestratorEntraTenantId string = ''
+
+@description('Entra ID app registration client ID for orchestrator (empty = auth disabled)')
+param orchestratorEntraClientId string = ''
+
 // ============================================================================
 // Variables — Resource Names
 // ============================================================================
@@ -217,7 +223,7 @@ module orchestratorApp 'container-app.bicep' = {
     environmentId: containerAppsEnvironment.outputs.environmentId
     imageReference: orchestratorImageTag
     ingress: {
-      external: false
+      external: true
       targetPort: 8000
       transport: 'http'
       allowInsecure: false
@@ -420,6 +426,37 @@ module apimDashboard 'apim-dashboard.bicep' = if (!empty(entraTenantId) && !empt
 }
 
 // ============================================================================
+// Orchestrator: EasyAuth — Entra ID (service-to-service JWT, no browser redirect)
+// Only deployed when orchestrator Entra ID is configured
+// ============================================================================
+
+module orchestratorAuth 'container-app-auth.bicep' = if (!empty(orchestratorEntraTenantId) && !empty(orchestratorEntraClientId)) {
+  name: 'ca-orchestrator-auth-${uniqueString(deployment().name)}'
+  dependsOn: [orchestratorApp]
+  params: {
+    containerAppName: orchestratorAppName
+    entraClientId: orchestratorEntraClientId
+    entraTenantId: orchestratorEntraTenantId
+  }
+}
+
+// ============================================================================
+// APIM: Orchestrator API with Entra ID JWT + MI Auth
+// Only deployed when orchestrator Entra ID is configured
+// ============================================================================
+
+module apimOrchestrator 'apim-orchestrator.bicep' = if (!empty(orchestratorEntraTenantId) && !empty(orchestratorEntraClientId)) {
+  name: 'apim-orchestrator-${uniqueString(deployment().name)}'
+  dependsOn: [apim]
+  params: {
+    apimName: apimName
+    orchestratorFqdn: orchestratorApp.outputs.fqdn
+    entraTenantId: orchestratorEntraTenantId
+    entraClientId: orchestratorEntraClientId
+  }
+}
+
+// ============================================================================
 // RBAC: Cosmos DB — Container Apps → Cosmos DB
 // ============================================================================
 
@@ -552,6 +589,9 @@ output dashboardAppId string = dashboardApp.outputs.containerAppId
 
 @description('Dashboard Container App principal ID')
 output dashboardPrincipalId string = dashboardApp.outputs.principalId
+
+@description('Orchestrator Container App FQDN (external ingress)')
+output orchestratorFqdn string = orchestratorApp.outputs.fqdn
 
 @description('Dashboard Container App FQDN (external ingress)')
 output dashboardFqdn string = dashboardApp.outputs.fqdn
