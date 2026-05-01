@@ -26,6 +26,11 @@ def setup_telemetry() -> None:
     # Agent Framework OTel setup (traces + metrics providers)
     configure_otel_providers()
 
+    # Reduce OTel batch processor export timeouts (default 30s → 10s)
+    # so exports fail fast instead of blocking threads for 5 minutes.
+    os.environ.setdefault("OTEL_BSP_EXPORT_TIMEOUT", "10000")
+    os.environ.setdefault("OTEL_BLRP_EXPORT_TIMEOUT", "10000")
+
     conn_str = settings.applicationinsights_connection_string
     if conn_str:
         try:
@@ -40,6 +45,8 @@ def setup_telemetry() -> None:
                 connection_string=conn_str,
                 logger_name="orchestrator_agent",
                 resource=resource,
+                connection_timeout=10,
+                read_timeout=10,
             )
             logging.getLogger("orchestrator_agent").setLevel(logging.INFO)
             logger.info("Azure Monitor telemetry configured — cloud_RoleName=%s", settings.service_name)
