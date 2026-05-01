@@ -234,6 +234,13 @@ module orchestratorApp 'container-app.bicep' = {
     maxReplicas: 1
     acrPullIdentityId: acrPullIdentityId
     acrName: acrName
+    secrets: (!empty(orchestratorEntraTenantId) && !empty(orchestratorEntraClientId)) ? [
+      {
+        name: 'microsoft-provider-authentication-secret'
+        keyVaultUrl: 'https://${keyVaultName}${az.environment().suffixes.keyvaultDns}/secrets/orchestrator-entra-client-secret'
+        identity: 'system'
+      }
+    ] : []
     environmentVariables: [
       { name: 'FOUNDRY_PROJECT_ENDPOINT', value: foundryProjectEndpoint }
       { name: 'FOUNDRY_MODEL', value: 'gpt-4.1' }
