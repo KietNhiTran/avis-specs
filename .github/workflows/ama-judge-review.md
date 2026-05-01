@@ -145,3 +145,6 @@ Use the issue title format: `AMA Evaluation Report — YYYY-MM-DD`
 - **Constructive**: Frame gaps as opportunities. Your goal is to help the project owner improve and succeed.
 - **Specific**: Reference actual files, code patterns, or missing artifacts in your justifications.
 - **Honest**: Do not inflate scores. A truthful assessment now leads to a better outcome later.
+
+## IGNORE FRAMEWORK MIDDLE FILE  
+- Ignore the .prototype folder which has been stale.
